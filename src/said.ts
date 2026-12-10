@@ -56,13 +56,14 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
     if (PERSON.test(thing)) return null;
     const v = clean(m[2]);
     if (!/^\p{Lu}/u.test(v) && !/^favourite/i.test(thing) && !COLOURS.test(v)) return null;
+    if (COLOURS.test(v) && !/colou?r$/i.test(thing)) return { s: 'you', rel: `${relOf(thing)} colour`, o: v.toLowerCase(), fix };
     return { s: 'you', rel: relOf(thing), o: v, fix };
   }
   if ((m = /^i\s+(?:drive|have)\s+(?:a|an)\s+(.{1,40})$/i.exec(t)) && /^(?:drive)/i.test(t.split(/\s+/)[1])) return { s: 'you', rel: 'car', o: clean(m[1]), fix };
   if ((m = /^i\s+live\s+in\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix };
-  if ((m = /^i(?:'m| am)\s+from\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'from', o: cap(clean(m[1])), fix };
+  if ((m = /^i(?:'m|m| am)\s+from\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'from', o: cap(clean(m[1])), fix };
   if ((m = /^i\s+work\s+(?:at|for)\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'employer', o: clean(m[1]), fix };
-  if ((m = /^i(?:'m| am)\s+(?:a|an)\s+([a-z]+(?:\s+[a-z]+)?)$/i.exec(t)) && !/\b(?:bit|little|lot)\b/i.test(m[1])) return { s: 'you', rel: 'job', o: clean(m[1]), fix };
+  if ((m = /^i(?:'m|m| am)\s+(?:a|an)\s+([a-z]+(?:\s+[a-z]+)?)$/i.exec(t)) && !/\b(?:bit|little|lot)\b/i.test(m[1])) return { s: 'you', rel: 'job', o: clean(m[1]), fix };
   if ((m = /^i\s+(?:prefer|like|want)\s+(short|shorter|long|longer|brief|detailed)\s+(?:answers|replies)$/i.exec(t)) || (m = /^(?:keep|make)\s+(?:your\s+)?(?:answers|replies)\s+(short|brief|long|detailed)(?:\s+please)?$/i.exec(t))) return { s: 'you', rel: 'prefers', o: `${/short|brief/i.test(m[1]) ? 'short' : 'detailed'} answers`, fix };
   /* about people: "John manages Sarah", "Sarah reports to John", "John is Sarah's father", "Sarah is 29" */
   const rx = new RegExp(`^(${NAME})\\s+(manages|supervises|leads|is the manager of|is the boss of|is in charge of|reports to|works for|works under|is married to)\\s+(${NAME})$`, 'u');
@@ -73,6 +74,10 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
   if ((m = age.exec(t)) && Number(m[2]) < 130) return { s: m[1], rel: 'age', o: m[2], fix };
   return null;
 }
+
+/** "my password is …", "my PIN is …": never kept, and said plainly. */
+export const secretSaid = (text: string) => /\bmy\s+(?:\w+\s+)?(?:password|passcode|pin|pin number|card number|credit card(?: number)?|bank account(?: number)?|account number|ssn|social insurance number|sin)\s+(?:is|=|:)/i.test(text);
+export const SECRET = 'I don\'t keep passwords, PINs or card numbers, even when you tell me. A password manager is the safe place for them.';
 
 /** Keeps a fact you stated; a newer one for the same subject and relation replaces the older (one value each, except
  *  people relations, where Sarah can manage two people). */
@@ -96,7 +101,7 @@ export function forgetOf(text: string): number | null {
     const my = /^(?:my|about my)\s+(.+)$/i.exec(m[1]);
     if (!my) return null;
     const rel = relOf(my[1].replace(/^fav(?:ou?rite)?\b/i, 'favourite'));
-    left = before.filter(x => !(x.s === 'you' && x.rel === rel));
+    left = before.filter(x => !(x.s === 'you' && (x.rel === rel || x.rel.startsWith(`${rel} `))));
   }
   if (left.length === before.length) return null;
   keep(left);
@@ -108,6 +113,10 @@ export function askOf(text: string): { s: string; rel: string } | null {
   const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '').replace(/^(?:so|and|ok|okay|hey|um+)\b[,\s]*/i, '');
   let m: RegExpExecArray | null;
   if (/^(?:what|which)\s+car\s+do\s+i\s+(?:have|drive|own)|^what\s+do\s+i\s+drive$/i.test(t)) return { s: 'you', rel: 'car' };
+  if ((m = /^what\s+(colou?r|year|make|model|size|brand|kind|type)\s+is\s+my\s+([a-z]+)(?:\s+again)?$/i.exec(t))) return { s: 'you', rel: `${relOf(m[2])} ${relOf(m[1])}` };
+  if (/^how\s+old\s+am\s+i|^what(?:'s|\s+is)\s+my\s+age/i.test(t)) return { s: 'you', rel: 'age' };
+  if (/^when\s+(?:is|was)\s+my\s+birthday|^when\s+was\s+i\s+born/i.test(t)) return { s: 'you', rel: 'birthday' };
+  if (/^what(?:'s|\s+is)\s+my\s+(?:phone|mobile|cell)(?:\s+number)?/i.test(t)) return { s: 'you', rel: 'phone' };
   if (/^where\s+do\s+i\s+live|^where(?:'s| is)\s+my\s+home|^what\s+city\s+do\s+i\s+live\s+in/i.test(t)) return { s: 'you', rel: 'home' };
   if (/^where\s+am\s+i\s+from|^where\s+(?:do|did)\s+i\s+come\s+from/i.test(t)) return { s: 'you', rel: 'from' };
   if (/^where\s+do\s+i\s+work|^who\s+do\s+i\s+work\s+for/i.test(t)) return { s: 'you', rel: 'employer' };
@@ -124,9 +133,16 @@ export function answerAbout(q: { s: string; rel: string }): { text: string; foun
   const f = factsOf(q.s, q.rel).at(-1);
   if (f) {
     const v = f.o;
-    const text = q.rel === 'home' ? `You live in ${v}.` : q.rel === 'from' ? `You're from ${v}.` : q.rel === 'employer' ? `You work at ${v}.` : q.rel === 'car' ? `You drive a ${v}.` : q.rel === 'prefers' ? `You prefer ${v}.` : `Your ${own(q.rel)} is ${v}.`;
+    const two = /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(q.rel);
+    if (two) return { text: `Your ${two[1]} is ${v}.`.replace(/is (\d{4})\.$/, 'is from $1.'), found: true };
+    const text = q.rel === 'home' ? `You live in ${v}.` : q.rel === 'from' ? `You're from ${v}.` : q.rel === 'employer' ? `You work at ${v}.` : q.rel === 'car' ? `You drive a ${v}.` : q.rel === 'prefers' ? `You prefer ${v}.` : q.rel === 'job' ? `You're ${/^[aeiou]/i.test(v) ? 'an' : 'a'} ${v}.` : `Your ${own(q.rel)} is ${v}.`;
     return { text, found: true };
   }
+  const two = /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(q.rel);
+  if (two) return { text: `You haven't told me what ${two[2]} your ${two[1]} is.`, found: false };
+  if (/password|passcode|pin|card|account|ssn|sin\b/.test(q.rel)) return { text: SECRET, found: false };
+  if (q.rel === 'age') return { text: 'You haven\'t told me how old you are.', found: false };
+  if (q.rel === 'birthday') return { text: 'You haven\'t told me your birthday. Say "my birthday is …" and I\'ll remember it.', found: false };
   return { text: `You haven't told me your ${own(q.rel)} yet.`, found: false };
 }
 

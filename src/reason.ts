@@ -135,7 +135,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString('en-US') : n.
  *  "I have 3 books and buy 2 more, how many do I have?": one taking away or adding, worked out and shown. */
 export function wordProblem(text: string): string | null {
   const t = text.trim().replace(/[’`]/g, '\'');
-  const m = /^(?:if\s+)?i\s+(?:had|have|got)\s+(\$?\s*[\d.]+|\w+)\s+([a-z]+(?:\s+[a-z]+)?)\s*,?\s+(?:and\s+(?:then\s+)?|then\s+)?(?:i\s+)?([a-z]+(?:\s+away)?)\s+(\$?\s*[\d.]+|\w+)(?:\s+(?:more|of\s+them|of\s+those))?\s*,?\s+(?:how\s+(?:many|much)\b.*|what(?:'s|\s+is)\s+left.*)$/i.exec(t);
+  const m = /^(?:if\s+)?i\s+(?:had|have|got)\s+(\$?\s*[\d.]+|\w+)\s+([a-z]+)\s*,?\s+(?:and\s+(?:then\s+)?|then\s+)?(?:i\s+)?([a-z]+(?:\s+away)?)\s+(\$?\s*[\d.]+|\w+)(?:\s+(?:more|of\s+them|of\s+those))?\s*,?\s+(?:how\s+(?:many|much)\b.*|what(?:'s|\s+is)\s+left.*)$/i.exec(t);
   if (!m) return null;
   const a = numOf(m[1].replace(/[$\s]/g, '')), b = numOf(m[4].replace(/[$\s]/g, '')), what = m[2].toLowerCase(), verb = m[3].toLowerCase();
   if (a === undefined || b === undefined) return null;
@@ -143,8 +143,9 @@ export function wordProblem(text: string): string | null {
   const add = /^(?:got|get|bought|buy|found|find|received|receive|earned|earn|made|make|added|add|picked|pick|won|win)$/.test(verb);
   if (!take && !add) return null;
   const r = take ? a - b : a + b, money = /^(?:dollars?|bucks|euros?|pounds?|taka)$/.test(what) || /\$/.test(m[1]);
-  const shown = money ? `$${fmt(r)}` : `${fmt(r)} ${r === 1 ? what.replace(/s$/, '') : what}`;
-  return `${shown}${take ? ' left' : ' in all'} (${fmt(a)} ${take ? '−' : '+'} ${fmt(b)}).`;
+  const cash = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  const shown = money ? cash(r) : `${fmt(r)} ${r === 1 ? what.replace(/s$/, '') : what}`;
+  return `${shown}${take ? ' left' : ' in all'} (${money ? cash(a) : fmt(a)} ${take ? '−' : '+'} ${money ? cash(b) : fmt(b)}).`;
 }
 
 const HOLIDAY: Record<string, [number, number]> = { christmas: [12, 25], xmas: [12, 25], 'christmas day': [12, 25], 'new year': [1, 1], "new year's": [1, 1], "new year's day": [1, 1], 'new years': [1, 1], halloween: [10, 31], "valentine's day": [2, 14], valentines: [2, 14], "valentine's": [2, 14], 'canada day': [7, 1], 'boxing day': [12, 26], "new year's eve": [12, 31], 'new years eve': [12, 31] };
@@ -168,7 +169,7 @@ export function daysUntil(text: string, now: Date): string | null {
   let target = new Date(now.getFullYear(), md[0] - 1, md[1]);
   if (target < today) target = new Date(now.getFullYear() + 1, md[0] - 1, md[1]);
   const days = Math.round((target.getTime() - today.getTime()) / 86_400_000);
-  const name = m[1].replace(/^the\s+/i, '').replace(/^\p{Ll}/u, c => c.toUpperCase());
+  const name = m[1].replace(/^the\s+/i, '').replace(/(^|\s)(\p{Ll})/gu, (_x, sp: string, c: string) => sp + c.toUpperCase()).replace(/'S\b/g, '\'s');
   return days === 0 ? `${name} is today!` : `${days} day${days === 1 ? '' : 's'} until ${name} (${target.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}).`;
 }
 
@@ -204,4 +205,21 @@ export function fileMath(text: string, lines: FileLine[]): { text: string; cites
   if (op === 'cmp') { const yes = x.v > y.v; return { text: `${yes ? 'Yes' : 'No'}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] }; }
   const big = op === 'cmp-big', first = (x.v > y.v) === big ? a : b;
   return { text: `The ${name(first)}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] };
+}
+
+/** "did I pay Acme?", "is the Acme invoice paid?": yes only when a file says it was paid; a bill is not a payment. */
+export function paidOf(text: string, lines: FileLine[]): { text: string; cites: FileLine[] } | null {
+  const t = text.trim().replace(/\s*\?+\s*$/, '');
+  const m = /^(?:did\s+(?:i|we)\s+(?:already\s+)?pay|have\s+(?:i|we)\s+paid|is\s+(?:the\s+)?(.+?)\s+(?:invoice|bill)\s+paid|was\s+(?:the\s+)?(.+?)\s+(?:invoice|bill)\s+paid)\s*(?:the\s+)?(.*?)(?:\s+(?:invoice|bill))?$/i.exec(t);
+  if (!m) return null;
+  const who = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+  if (!who) return null;
+  const re = new RegExp(`\\b${who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+  const files = [...new Set(lines.filter(l => re.test(l.text) || re.test(l.name)).map(l => l.path))];
+  if (!files.length) return null;
+  const inFiles = lines.filter(l => files.includes(l.path));
+  const paid = inFiles.find(l => /\b(?:paid(?:\s+in\s+full)?|payment\s+received|receipt|balance(?:\s+due)?:?\s*[$€£]?\s*0(?:\.00)?\b)/i.test(l.text) && !/\bun-?paid\b|amount\s+due|to\s+be\s+paid/i.test(l.text));
+  if (paid) return { text: `Yes: ${paid.name} says "${paid.text}".`, cites: [paid] };
+  const due = inFiles.find(l => /amount\s+due|balance\s+due|total\s+due|due\s+date/i.test(l.text)) ?? inFiles[0];
+  return { text: `Nothing in your files shows a payment. ${due.name} only shows the bill: "${due.text}". A bill isn't a payment.`, cites: [due] };
 }

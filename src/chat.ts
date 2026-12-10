@@ -151,6 +151,14 @@ export async function respond(text: string, src: Sources): Promise<Reply> {
   if (src.whole !== false) { const cs = 'cites' in r ? (r as { cites?: Cite[] }).cites : 'files' in r ? (r as { files?: Cite[] }).files : undefined; try { if (cs?.length) sessionStorage.setItem(LAST_CITES, JSON.stringify(cs.slice(0, 4))); else if (r.kind !== 'say' || !/^From /.test((r as { text: string }).text)) sessionStorage.removeItem(LAST_CITES); } catch { /* not kept */ } }
   /* the same question again with nothing found: said once how to teach it, instead of the same "not found" */
   if (r.kind === 'none' && src.whole !== false) { const Sd = await import('./said'); const q = Sd.askOf(text); if (q) return { kind: 'say', text: Sd.answerAbout(q).text }; }
+  /* nothing found and the question wasn't about files: "I don't know", not "not in your files" (checking) */
+  if (r.kind === 'none' && src.whole !== false && (r.text === NO_INDEX || r.text === NOT_FOUND)) {
+    const T = await import('./talk'), who = /^\s*(?:who\s+is|who's|what\s+does)\s+(\p{Lu}[\p{L}'-]+)(?:\s+do)?\s*\??\s*$/u.exec(text);
+    if (who) return { ...r, kind: 'say', text: `I don't know ${who[1]}. You haven't told me about them.` };
+    const none = !(await src.docs().catch(() => [])).length;
+    if (!T.techy(text) && !/\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|tell|show|find|give|list)\b/i.test(text) && text.trim().split(/\s+/).length <= 20) return { ...r, kind: 'say', text: 'Okay. If you want me to keep that, say "remember …".' };
+    if (!T.techy(text) && /\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would)\b/i.test(text)) return { ...r, text: none ? 'I don\'t know that. I only know what you tell me and what\'s in the files you add.' : 'I don\'t know that, and it isn\'t in your files.' };
+  }
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
   return r;
 }
@@ -203,6 +211,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
       note(n ? 'Answered from the name you gave.' : 'No name was given.');
       return { kind: 'say', text: n ? `You're ${n}.` : 'You haven\'t told me your name yet. Say "call me …".' };
     }
+    if (Sd.secretSaid(text)) { note('A secret: not kept.'); return { kind: 'say', text: Sd.SECRET }; }
     const told = Sd.tellOf(text);
     if (told) { if (told.s === 'you') session.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
     const q = Sd.askOf(text);
@@ -214,6 +223,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   { const R = await import('./reason');
     const wp = R.wordProblem(t); if (wp) { note('A word problem, worked out from its numbers.'); return { kind: 'say', text: wp }; }
     const du = R.daysUntil(t, src.now ?? new Date()); if (du) { note('Counted from today on this device\'s clock.'); return { kind: 'say', text: du }; }
+    if (/\b(?:pay|paid)\b/i.test(t)) { const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text }))); const pd = lines.length ? R.paidOf(t, lines) : null; if (pd) { note('Paid only when a file says so; a bill alone is not a payment.'); return { kind: 'answer', text: pd.text, cites: pd.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; } }
     if (/\b(?:plus|minus|together|combined|altogether|difference|which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)|(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than)\b/i.test(t)) {
       const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text })));
       const fm = lines.length ? R.fileMath(t, lines) : null;
@@ -231,7 +241,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     if (m && top && src.prev === top.said) { note(`"it" read as your ${top.rel}, from the message before.`); return { kind: 'say', text: `You haven't told me ${m[1].toLowerCase()} ${m[2].toLowerCase()} your ${top.rel} is.` }; } }
   /* the clock: "what year is it", "what's the date", "what day is it" */
   { const now = src.now ?? new Date(), m = /^\s*(?:what(?:'s|\s+is)\s+(?:the\s+)?(date|time|day|year|month)(?:\s+(?:today|now|it))?|what\s+(year|day|month|time)\s+is\s+it(?:\s+(?:today|now))?)\s*\??\s*$/i.exec(t);
-    if (m) { const k = (m[1] ?? m[2]).toLowerCase(); note('From this device\'s clock.'); return { kind: 'say', text: k === 'year' ? `It's ${now.getFullYear()}.` : k === 'month' ? `It's ${now.toLocaleDateString('en-CA', { month: 'long' })}.` : k === 'time' ? `It's ${now.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}.` : `It's ${now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.` }; } }
+    if (m) { const k = (m[1] ?? m[2]).toLowerCase(); note('From this device\'s clock.'); return { kind: 'say', text: k === 'year' ? `It's ${now.getFullYear()}.` : k === 'month' ? `It's ${now.toLocaleDateString('en-CA', { month: 'long' })}.` : k === 'time' ? `It's ${now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : `It's ${now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.` }; } }
   { const k = Tg.taughtFor(text); if (k) { note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: Tg.namesApp(k.a) ? (await Tg.selfText()) : k.a }; } }
   /* your language: "speak English", "speak Bangla", or a message written in another script */
   const L = await import('./lang');

@@ -22,7 +22,7 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   checking), the kinds Phases 1 to 5 build.
   - **Open set:** failures are listed to work on. Its per-kind floors may rise, never fall.
   - **Sealed set (seed 7331, other wordings):** only run and scored. Never look at what failed, never tune to it.
-    It started at 14/52.
+    It started at 14/52 and was 46/52 after Phase 5.
 - The chat page's header shows both sealed scores ("Talk" and "Files") against the start (site/baseline.json).
 - Don't overwrite an existing test file; add a new one.
 

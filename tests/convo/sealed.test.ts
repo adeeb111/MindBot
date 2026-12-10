@@ -6,7 +6,8 @@ import { it, expect } from 'vitest';
 import { cases, run, KINDS } from './convo';
 
 /* the score when the set was first run, before any change was made for it; it may rise, never fall */
-const FLOOR = 14;
+/* 14 at the start (Phase 0); 46 after Phase 5 */
+const FLOOR = 46;
 
 it('Conversation Academy: sealed set', async () => {
   const { score, total } = await run(cases(7331, 'B'));
