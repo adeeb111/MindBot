@@ -98,19 +98,34 @@ message ─▶ guardrails ─▶ about itself / what it can do (taught.ts)
 - **Page files.** Known by their content, not their name.
 - **No PDFBrick** in MindBot's own words.
 
+### Done after that (3c2c9ff and the rules commit)
+- **One store for file facts.** `src/store.ts` reads facts from files as Items (known "file") and keeps each line
+  as evidence.
+  - **Precision first:** it reads only "label: value" lines and "the X is Y" sentences. What it rejects is logged
+    with why (`rejected()`).
+  - **Kept in step with files:** a changed file is read again, a removed one takes its facts with it, and the store
+    resets on a namespace change.
+  - **Names resolved:** "Rogers Inc." is Rogers, "Rogers Internet" and "Rogers Communications" are related, and
+    "Mr. Rogers" is a person.
+  - **Disagreements shown:** files that disagree are both shown, newest first. Versions of one file are not a
+    disagreement.
+  - Sums and comparisons of amounts in files read from it.
+- **Reusable rules.** `src/rules.ts` has path (chains through a relation), reach (links both ways) and total (one
+  unit only). They work for "manages", "is part of" ("is Router A part of Site Ottawa?") and "connects to" ("can
+  Router A reach Router C?").
+- **How sure each answer is.** Reasoned answers record it (`Truth`: said, inferred, false, unknown) in "how it got
+  this".
+
 ### Still open from the reviews
-- **One knowledge store.** Facts from files (knowledge.ts, facts.ts, graph.ts) are still their own shapes, not
-  Items. Move them to Items with `known: 'file'`, with source, evidence span and confidence, and invalidate them
-  when their file changes (Phase 8). Item store (Grok #1–2, GPT P0).
-- **Which name is which.** "Rogers", "Rogers Communications" and "Mr. Rogers" are told apart by context, not only
-  by name. Entity resolution (GPT C).
-- **Rules apart from conversation code.** A small registry of reusable reasoning: transitive, aggregation, time
-  comparison, constraints, sets. reason.ts has the first of these, but written for people only. (GPT D)
-- **Open-world states.** True, false, unknown, conflicting, outdated, inferred: written explicitly on every answer.
-  Today it is partly in Gap and Item.negated.
-- **Extraction.** Prefer precision, attach the evidence span, log what was rejected (Grok #3).
+- **The older file readers.** knowledge.ts, facts.ts, graph.ts and ontology.ts still build their own shapes for the
+  answers they give (sums of invoices, rankings, notices). Move their output onto store.ts Items, one reader at a
+  time. Keep the Ask Academy sealed set from falling while doing it.
+- **Store on disk.** The store lives only while the app is open and is rebuilt from the files. Keep it in IndexedDB
+  through askdb.ts, keyed by file and version, so start-up doesn't re-read everything (Phase 8).
 - **Learning from corrections.** Sort each correction as understanding, knowledge, reasoning or wording. Keep it
   scoped, and promote it to a rule only after checking it on unrelated cases (GPT E).
+- **Truth on every answer.** File answers don't say yet whether they were stated or inferred; only reasoned answers
+  do.
 - **A sealed set outside the repo** (Phase 9).
 
 ## Rules that matter most

@@ -12,6 +12,7 @@ import { saidFacts } from './said';
 import type { Item } from './contracts';
 import { compose } from './compose';
 import { factsFor } from './store';
+import { path, reach, type Truth } from './rules';
 
 const NAME = '\\p{Lu}[\\p{L}\'-]*';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -28,23 +29,14 @@ function edges(): [string, string][] {
 }
 const bossesOf = (p: string) => edges().filter(([, b]) => same(b, p)).map(([a]) => a);
 const teamOf = (p: string) => edges().filter(([a]) => same(a, p)).map(([, b]) => b);
-/** the chain from the one above down to the one below, or null */
-function chain(top: string, bottom: string, seen = new Set<string>()): string[] | null {
-  for (const b of bossesOf(bottom)) {
-    if (seen.has(b.toLowerCase())) continue;
-    if (same(b, top)) return [top, bottom];
-    seen.add(b.toLowerCase());
-    const up = chain(top, b, seen);
-    if (up) return [...up, bottom];
-  }
-  return null;
-}
+/** the chain from the one above down to the one below, or null (rules.ts: path) */
+const chain = (top: string, bottom: string) => path(edges(), top, bottom);
 const parentOf = (p: string) => saidFacts().filter(f => f.s !== 'you' && /^(?:father|mother) of$/.test(f.rel) && same(f.o, p));
 const known = (p: string) => saidFacts().some(f => same(f.s, p) || same(f.o, p));
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 /** An answer reasoned from what you said, or null when the question isn't one it can reason about. */
-export function reasonOf(text: string): { text: string; using: Item[] } | null {
+export function reasonOf(text: string): { text: string; using: Item[]; truth?: Truth } | null {
   const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '');
   let m: RegExpExecArray | null;
   const N = `(${NAME})`;
@@ -111,6 +103,16 @@ export function reasonOf(text: string): { text: string; using: Item[] } | null {
     const c = chain(a, b);
     if (c) return { text: `${a} is above ${b} at work${c.length > 2 ? `, through ${list(c.slice(1, -1))}` : ''}.`, using: [] };
     return { text: `You haven't told me how ${a} and ${b} are related.`, using: [] };
+  }
+  /* "is the router part of rack B?", "can router A reach router C?": the same rules on other relations */
+  const PART = '(\\p{Lu}[\\p{L}\\p{N}\'-]*(?:\\s+[\\p{Lu}\\p{N}][\\p{L}\\p{N}\'-]*)?)';
+  if ((m = rx(`is\\s+${PART}\\s+(?:a\\s+)?part\\s+of\\s+${PART}`).exec(t))) {
+    const links = people('part of').map(f => [f.s, f.o] as [string, string]), p = path(links, m[1], m[2]);
+    return p ? { text: p.length === 2 ? `Yes, you told me ${m[1]} is part of ${m[2]}.` : `Yes, through ${list(p.slice(1, -1))}: ${p.slice(0, -1).map((x, k) => `${x} is part of ${p[k + 1]}`).join(', and ')}.`, using: [], truth: p.length === 2 ? 'said' : 'inferred' } : { text: `Not that you've told me.`, using: [], truth: 'unknown' };
+  }
+  if ((m = rx(`(?:can|does)\\s+${PART}\\s+(?:reach|connect\\s+to|get\\s+to)\\s+${PART}`).exec(t)) || (m = rx(`is\\s+there\\s+a\\s+(?:path|route|link)\\s+(?:from|between)\\s+${PART}\\s+(?:to|and)\\s+${PART}`).exec(t))) {
+    const links = people('connects to').map(f => [f.s, f.o] as [string, string]), p = reach(links, m[1], m[2]);
+    return p ? { text: p.length === 2 ? `Yes, they're connected directly.` : `Yes, through ${list(p.slice(1, -1))}: ${p.join(' → ')}.`, using: [], truth: p.length === 2 ? 'said' : 'inferred' } : { text: `Not through any link you've told me.`, using: [], truth: 'unknown' };
   }
   /* who is older, X or Y / is X older than Y / how old is X */
   const age = (p: string) => { const f = people('age').filter(x => same(x.s, p)).at(-1); return f ? Number(f.o) : null; };

@@ -72,6 +72,10 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
   /* about people: "John manages Sarah", "Sarah reports to John", "John is Sarah's father", "Sarah is 29" */
   const rx = new RegExp(`^(${NAME})\\s+(manages|supervises|leads|is the manager of|is the boss of|is in charge of|reports to|works for|works under|is married to)\\s+(${NAME})$`, 'u');
   if ((m = rx.exec(t))) return { s: m[1], rel: VERB_REL.find(([r]) => r.test(m![2]))![1], o: m[3], fix };
+  /* parts and links, for things as well as people: "Router A is part of Rack B", "Router A connects to Router B" */
+  const THING = '\\p{Lu}[\\p{L}\\p{N}\'-]*(?:\\s+[\\p{Lu}\\p{N}][\\p{L}\\p{N}\'-]*)?';
+  if ((m = new RegExp(`^(${THING})\\s+is\\s+(?:a\\s+)?part\\s+of\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'part of', o: m[2], fix };
+  if ((m = new RegExp(`^(${THING})\\s+(?:connects|is\\s+connected|links)\\s+to\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'connects to', o: m[2], fix };
   const fam = new RegExp(`^(${NAME})\\s+is\\s+(${NAME})'s\\s+([a-z]+)$`, 'u');
   if ((m = fam.exec(t)) && FAMILY.test(m[3])) return { s: m[1], rel: `${m[3].toLowerCase().replace(/^(?:dad)$/, 'father').replace(/^(?:mum|mom)$/, 'mother').replace(/^boss$/, 'manager')} of`, o: m[2], fix };
   const age = new RegExp(`^(${NAME})\\s+is\\s+(\\d{1,3})(?:\\s+years?\\s+old)?$`, 'u');
@@ -88,7 +92,7 @@ export const SECRET = 'I don\'t keep passwords, PINs or card numbers, even when 
 export function tell(f: { s: string; rel: string; o: string; neg?: boolean }, said: string): Item {
   /* a no replaces the yes it contradicts (and the other way round); everything reasoned from it changes with it,
      because conclusions are worked out from the facts each time they are asked, never stored (reason.ts) */
-  const many = f.s !== 'you' && !['age', 'married to', 'reports to'].includes(f.rel) && !/ of$/.test(f.rel) ? true : false;
+  const many = f.s !== 'you' && !['age', 'married to', 'reports to'].includes(f.rel) && (!/ of$/.test(f.rel) || f.rel === 'part of');
   const item: Item = { id: `said-${Date.now()}-${Math.round(Math.random() * 1e6)}`, s: f.s, rel: f.rel, o: f.o, known: 'said', source: { from: 'you', said: said.slice(0, 200), at: Date.now() }, at: Date.now(), confidence: 1, ...(f.neg ? { negated: true } : {}) };
   const same = (x: Item) => x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && (f.neg || !many || x.o.toLowerCase() === f.o.toLowerCase()) && (!f.neg || x.o.toLowerCase() === f.o.toLowerCase());
   keep([...all().filter(x => !same(x)), item]);

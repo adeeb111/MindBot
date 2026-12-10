@@ -218,7 +218,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     if (q) { sess.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
   }
   /* reasoned from what you said about people (reason.ts) */
-  { const why = (await import('./reason')).reasonOf(text); if (why) { note('Reasoned from what you stated about people: no files used.'); return { kind: 'say', text: why.text }; } }
+  { const why = (await import('./reason')).reasonOf(text); if (why) { note(`Reasoned from what you stated: no files used.${why.truth ? ` (${({ said: 'as you said it', inferred: 'worked out through other facts', false: 'you said it does not hold', unknown: 'nothing you said settles it', conflicting: 'what you said disagrees', outdated: 'no longer holds' } as Record<string, string>)[why.truth]})` : ''}`); return { kind: 'say', text: why.text }; } }
   /* word problems, days until a date, and sums or comparisons of amounts in your files (reason.ts) */
   { const R = await import('./reason');
     const wp = R.wordProblem(t); if (wp) { note('A word problem, worked out from its numbers.'); return { kind: 'say', text: wp }; }

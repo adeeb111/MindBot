@@ -45,7 +45,7 @@ function aboutYou(f: Fact, style: Style): string {
 }
 /* a relation between people: the verb, agreeing with how many do it */
 function verb(rel: string, many: boolean, neg: boolean): string {
-  const v: Record<string, [string, string, string]> = { manages: ['manages', 'manage', "doesn't manage"], 'reports to': ['reports to', 'report to', "doesn't report to"], 'married to': ['is married to', 'are married to', "isn't married to"] };
+  const v: Record<string, [string, string, string]> = { manages: ['manages', 'manage', "doesn't manage"], 'reports to': ['reports to', 'report to', "doesn't report to"], 'married to': ['is married to', 'are married to', "isn't married to"], 'part of': ['is part of', 'are part of', "isn't part of"], 'connects to': ['connects to', 'connect to', "doesn't connect to"] };
   const w = v[rel];
   if (w) return neg ? (many ? w[2].replace("doesn't", "don't").replace("isn't", "aren't") : w[2]) : many ? w[1] : w[0];
   return `${neg ? (many ? "aren't" : "isn't") : many ? 'are' : 'is'} ${rel}`;
@@ -57,7 +57,7 @@ export function realize(p: Plan, style: Style = styleNow()): string {
     case 'facts': {
       const f = p.facts[0];
       if (f.s === 'you') return aboutYou(f, style);
-      if (/ of$/.test(f.rel)) return style === 'short' ? `${list(p.facts.map(x => x.s))}.` : `${list(p.facts.map(x => x.s))} ${p.facts.length > 1 ? 'are' : 'is'} ${f.o}'s ${f.rel.slice(0, -3)}${p.facts.length > 1 ? 's' : ''}.`;
+      if (/ of$/.test(f.rel) && f.rel !== 'part of') return style === 'short' ? `${list(p.facts.map(x => x.s))}.` : `${list(p.facts.map(x => x.s))} ${p.facts.length > 1 ? 'are' : 'is'} ${f.o}'s ${f.rel.slice(0, -3)}${p.facts.length > 1 ? 's' : ''}.`;
       if (f.rel === 'age') return style === 'short' ? `${f.o}.` : `${f.s} is ${f.o}.`;
       /* the same relation and object: the subjects joined ("Sarah and Omar manage David") */
       const sameO = p.facts.every(x => x.o === f.o && x.rel === f.rel), sameS = p.facts.every(x => x.s === f.s && x.rel === f.rel);
