@@ -50,3 +50,21 @@ One run took 1.44–3.66 ms per condition and 1.91–10.59 ms of process CPU acc
 ## Resume here
 
 Migrate the managed source ingestion and four-state report paths to a single MIR evidence record with source span, observation time, lineage and extraction status. Add persisted reverse dependencies and revision-bound rule witnesses before expanding the compiler. Provision the examiner independently before running qualification. Keep the existing research and production entry points separate while migrating.
+
+## V1 integration follow-up
+
+The repository's V1 SDK supports an explicit `createMindBot({ host, space, research: { engine, curriculum } })` option. Pass an opened V2 engine dedicated to that host and user. `/study Is Nirel a member of Vela?` queries that engine. `/study What about Arin?` follows up in the same conversation. Ordinary messages continue through the V1 engine. Calling `forget()` on this opt-in wrapper clears both its V1 and attached V2 memory. The ordinary V1 path still uses its existing storage and response behavior.
+
+The site build includes `research.html`, linked from MindBot Chat. Open a named instance and paste a controlled source to study it. The browser uses IndexedDB with generation-checked writes. For corrections, submit the same source ID with a new revision. The playground keeps structured reports and study history across reopen, and displays hypotheses separately. Serve `dist` over localhost or HTTPS for Web Crypto and IndexedDB.
+
+The compiler now searches bounded single-slot guards against contrastive examples. The runtime can also expose an undisputed multi-hop taxonomy hypothesis and recheck its source revisions. Shared controlled-text ingestion preserves line spans in both the Node and browser adapters. Candidate reasoning does not contribute additional reported facts.
+
+The local stdio bridge exposes one read tool for the selected database namespace and startup snapshot. It accepts MCP protocol version 2025-06-18 and must be launched with explicit opt-in. Launch the Node command directly when configuring a client so npm's banner does not enter the protocol stream.
+
+```sh
+node scripts/research-mcp.ts --enable-local-read ./mindbot-research.sqlite research
+```
+
+The combined suite passed 218 tests with 2 skipped. The static site build, typecheck and comment check passed. The stdio handshake, tool listing and evidence query passed against SQLite. An isolated IndexedDB emulator smoke test passed reopen, stale-writer and namespace checks. The executor's Chromium launcher had no Chromium executable, so live-browser UI execution was not verified.
+
+Still open under the original mandate: unify legacy engines on semantic memory, broaden acquisition and qualified execution, add provider permissions and accounting, complete the independent examiner runner and protected corpus, and qualify the combined system. The integration is opt-in and has not been deployed.

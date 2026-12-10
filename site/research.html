@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>MindBot Research</title>
+  <link rel="stylesheet" href="research.css">
+</head>
+<body>
+  <header>
+    <a href="index.html">MindBot Chat</a>
+    <h1>Research playground</h1>
+  </header>
+  <main>
+    <form id="instance">
+      <label>Instance <input name="instance" value="research" required pattern="[a-z0-9][a-z0-9_-]{0,63}"></label>
+      <button>Open or restart</button>
+    </form>
+    <p id="status" role="status">Open a local instance to begin.</p>
+    <div class="columns">
+      <section aria-labelledby="study-heading">
+        <h2 id="study-heading">Study a source</h2>
+        <form id="study">
+          <label>Source ID <input name="source" required maxlength="128"></label>
+          <label>Revision <input name="revision" value="1" required maxlength="128"></label>
+          <label>Controlled text <textarea name="text" rows="5" required maxlength="65536" placeholder="Nirel is a member of Vela."></textarea></label>
+          <button>Study source</button>
+          <button id="forget" type="button">Forget this source</button>
+        </form>
+      </section>
+      <section aria-labelledby="ask-heading">
+        <h2 id="ask-heading">Ask and practice</h2>
+        <form id="ask">
+          <label>Question <input name="question" required maxlength="200" placeholder="Is Nirel a member of Vela?"></label>
+          <button>Ask</button>
+        </form>
+        <form id="practice">
+          <label>Labelled lesson (JSON) <textarea name="lesson" rows="4" required maxlength="4096" placeholder='{"id":"example","positive":true,"before":{"relation":"owns","args":["nirel"]},"after":{"relation":"has","args":["nirel"]}}'></textarea></label>
+          <button>Add practice example</button>
+        </form>
+      </section>
+    </div>
+    <section>
+      <h2>Evidence and candidates</h2>
+      <button id="inspect" type="button">Inspect instance</button>
+      <form id="explain">
+        <label>Premise (JSON) <input name="premise" required maxlength="1024" placeholder='{"relation":"owns","args":["nirel"]}'></label>
+        <button>Show candidate proofs</button>
+      </form>
+      <pre id="result" tabindex="0" aria-label="Research result"></pre>
+    </section>
+  </main>
+  <script type="module" src="research.js"></script>
+</body>
+</html>

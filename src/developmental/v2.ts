@@ -1,9 +1,10 @@
 // Experimental V2 vertical slice. No production entrypoint or external I/O.
 import { fields, identifier as token, list, validateAtom as atom, type Atom } from "./mir.ts";
+import { taxonomyProof, verifyTaxonomyProof, type TaxonomyProof } from "./taxonomy.ts";
 export type { Atom } from "./mir.ts";
-export type Rule={premise:Atom;conclusion:Atom};
+export type Rule={premise:Atom;conclusion:Atom;when?:{slot:number;equals:string}};
 export type Lesson={id:string;positive:boolean;before:Atom;after:Atom};
-export type Fact={id:string;source:string;revision:string;atom:Atom;negative:boolean};
+export type Fact={id:string;source:string;revision:string;atom:Atom;negative:boolean;span?:string};
 export type SourceRevision={source:string;revision:string;digest:string};
 export type EvidenceRef={source:string;revision:string;id:string};
 export type CandidateProof={premise:Atom;conclusion:Atom;rule:Rule;evidence:EvidenceRef};
@@ -19,7 +20,16 @@ function validRef(r:unknown):r is EvidenceRef{
 }
 const copy=<T>(x:T):T=>JSON.parse(JSON.stringify(x));
 const key=(a:Atom)=>JSON.stringify([a.relation,a.args]);
-function fact(f:Fact){if(!fields(f,"id","source","revision","atom","negative")||![f.id,f.source,f.revision].every(token)||typeof f.negative!=="boolean")throw Error("Invalid fact");atom(f.atom);}
+function fact(f:Fact){
+ if(!f)throw Error("Invalid fact");
+ const keys=["id","source","revision","atom","negative"];
+ if(Object.hasOwn(f,"span")){
+  if(!token(f.span))throw Error("Invalid source span");
+  keys.push("span");
+ }
+ if(!fields(f,...keys)||![f.id,f.source,f.revision].every(token)||typeof f.negative!=="boolean")throw Error("Invalid fact");
+ atom(f.atom);
+}
 function lesson(l:Lesson){if(!fields(l,"id","positive","before","after")||!token(l.id)||typeof l.positive!=="boolean")throw Error("Invalid lesson");atom(l.before);atom(l.after);}
 export interface LocalStore {load():Promise<Snapshot|null>;save(next:Snapshot):Promise<void>}
 // Host must supply an atomic, isolated durable store. Single writer per store.
@@ -39,9 +49,23 @@ export class Compiler {
    if(new Set(g.map(x=>key(x.before))).size<3)continue;
    const a=g[0],mapping=a.after.args.map((_,j)=>a.before.args.map((_,i)=>i).filter(i=>g.every(l=>l.after.args[j]===l.before.args[i])));
    if(mapping.some(m=>m.length!==1))continue;
-   const rule={premise:{relation:a.before.relation,args:a.before.args.map((_,i)=>"$"+i)},conclusion:{relation:a.after.relation,args:mapping.map(m=>"$"+m[0])}};
-   if(examples.some(l=>!l.positive&&key(this.apply(rule,l.before)??{relation:"",args:[]})===key(l.after)))continue;
-   rules.push(rule);
+   const rule:Rule={premise:{relation:a.before.relation,args:a.before.args.map((_,i)=>"$"+i)},conclusion:{relation:a.after.relation,args:mapping.map(m=>"$"+m[0])}};
+   const contradictions=(candidate:Rule)=>examples.some(l=>{
+    if(l.positive)return false;
+    const output=this.apply(candidate,l.before);
+    return output!==null&&key(output)===key(l.after);
+   });
+   if(!contradictions(rule)){
+    rules.push(rule);
+    continue;
+   }
+   // Search at most four single-slot specializations and prefer the shortest encoding.
+   const alternatives=a.before.args.flatMap((equals,slot)=>{
+    if(!g.every(l=>l.before.args[slot]===equals))return [];
+    const candidate={...rule,when:{slot,equals}};
+    return contradictions(candidate)?[]:[candidate];
+   }).sort((left,right)=>JSON.stringify(left.when).length-JSON.stringify(right.when).length);
+   if(alternatives[0])rules.push(alternatives[0]);
   }
   return rules;
  }
@@ -49,9 +73,18 @@ export class Compiler {
   atom(a);
   const validPattern=(p: unknown): p is Atom=>fields(p,"relation","args")&&token(p.relation)&&
    list(p.args,4)&&p.args.length>0&&p.args.every(v=>typeof v==="string"&&/^\$[0-3]$/.test(v));
-  if(!fields(r,"premise","conclusion")||!validPattern(r.premise)||!validPattern(r.conclusion)||
+  if(!r)throw Error("Invalid rule");
+  const hasGuard=Object.hasOwn(r,"when");
+  if(!fields(r,"premise","conclusion",...(hasGuard?["when"]:[]))||
+     !validPattern(r.premise)||!validPattern(r.conclusion)||
      new Set(r.premise.args).size!==r.premise.args.length||
      !r.conclusion.args.every(v=>r.premise.args.includes(v)))throw Error("Invalid rule");
+  if(hasGuard){
+   const guard=r.when;
+   if(!guard||!fields(guard,"slot","equals")||!Number.isInteger(guard.slot)||
+      guard.slot<0||guard.slot>=r.premise.args.length||!token(guard.equals))throw Error("Invalid rule guard");
+   if(a.args[guard.slot]!==guard.equals)return null;
+  }
   if(a.relation!==r.premise.relation||a.args.length!==r.premise.args.length)return null;
   const out=r.conclusion.args.map(v=>a.args[r.premise.args.indexOf(v)]);
   return out.every(token)?{relation:r.conclusion.relation,args:out}:null;
@@ -110,6 +143,13 @@ export class MindBotV2 {
    s.facts.push(...copy(facts));
   });
  }
+ async clear(){
+  await this.change(s=>{
+   s.facts=[];s.lessons=[];delete s.dependencies;delete s.revisions;
+  });
+  this.gaps.clear();
+  this.setMentor();
+ }
  async forget(source:string){
   if(!token(source))throw Error("Invalid source");
   await this.change(s=>this.removeSource(s,source));
@@ -126,8 +166,11 @@ export class MindBotV2 {
  private report(a:Atom){
   atom(a);const matches=this.state.facts.filter(f=>key(f.atom)===key(a)),p=matches.some(f=>!f.negative),n=matches.some(f=>f.negative);
   const state=p&&n?"conflicting":p?"positive-support":n?"negative-support":"unknown";
-  return {state,proof:matches.map(f=>f.id),evidence:matches.map(({id,source,revision,negative})=>({id,source,revision,negative}))};
+  return {state,proof:matches.map(f=>f.id),evidence:matches.map(({id,source,revision,negative,span})=>({id,source,revision,negative,...(span===undefined?{}:{span})}))};
  }
+ explainTaxonomy(a:Atom){return taxonomyProof(a,this.state.facts);}
+ verifyTaxonomy(proof:TaxonomyProof){return verifyTaxonomyProof(proof,this.state.facts);}
+ inspectReport(a:Atom){return this.report(a);}
  query(a:Atom){
   const result=this.report(a);
   if(result.state==="unknown"){
@@ -165,7 +208,8 @@ export class MindBotV2 {
    const state=this.report(proof.conclusion).state;
    return state!=="negative-support"&&state!=="conflicting"&&
     this.report(proof.premise).state==="positive-support"&&this.candidates().some(r=>
-     key(r.premise)===key(proof.rule.premise)&&key(r.conclusion)===key(proof.rule.conclusion));
+     key(r.premise)===key(proof.rule.premise)&&key(r.conclusion)===key(proof.rule.conclusion)&&
+     r.when?.slot===proof.rule.when?.slot&&r.when?.equals===proof.rule.when?.equals);
   }catch{return false;}
  }
  exportSnapshot():Snapshot{return copy(this.state);}
