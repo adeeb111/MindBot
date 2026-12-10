@@ -18,7 +18,17 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   - **Open set:** 200/200, except safety. Safety needs the host's workflows, so it scores 20 only inside PDFBrick.
   - **Sealed set (seed 9001):** 106/200 here, 126/200 inside PDFBrick.
   - **Never study the sealed set** or tune anything to it. Its floor may rise, never fall.
+- `tests/convo/`: the Conversation Academy: whole conversations in five kinds (talk, memory, context, reasoning,
+  checking), the kinds Phases 1 to 5 build.
+  - **Open set:** failures are listed to work on. Its per-kind floors may rise, never fall.
+  - **Sealed set (seed 7331, other wordings):** only run and scored. Never look at what failed, never tune to it.
+    It started at 14/52.
+- The chat page's header shows both sealed scores ("Talk" and "Files") against the start (site/baseline.json).
 - Don't overwrite an existing test file; add a new one.
+
+## Shapes
+`src/contracts.ts` holds what everything known is made of (Item, Source, Frame, Evidence, Gap). New memory and
+reasoning code reads and writes these.
 
 ## Comments: never `//` after code
 A `// note` at the end of a line of code is a trap: code added later to the end of that line becomes part of the

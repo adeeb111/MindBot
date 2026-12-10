@@ -1,0 +1,51 @@
+/* The shapes everything MindBot knows and says is built from (docs/THEORY.md, sections 4, 8 and 10). Each part of the
+   engine reads and writes these, so knowledge, reasoning and wording can change on their own. */
+
+/** Where a piece of knowledge came from: a place in a file, something you said, or what it worked out from others. */
+export type Source =
+  | { from: 'file'; path: string; where: string; ver?: number }
+  | { from: 'you'; said: string; at: number }
+  | { from: 'concluded'; rule: string; using: string[] };
+
+/** What kind of knowing it is. Kept apart: a file's word, your word, its own conclusion, and how you like answers. */
+export type Known = 'file' | 'said' | 'concluded' | 'preference';
+
+/** One thing known: a fact as subject, relation, object ("Sarah" · "manages" · "David", "you" · "name" · "Sam").
+ *  `when` is the time the fact is about, if any; `at` is when it was learned. */
+export interface Item {
+  id: string;
+  s: string;
+  rel: string;
+  o: string;
+  known: Known;
+  source: Source;
+  at: number;
+  when?: string;
+  /** how sure: 1 for your own word or an exact table cell, lower for a pattern read from prose */
+  confidence: number;
+  /** which app or part it belongs to; none: everywhere */
+  scope?: string;
+}
+
+/** A message understood: what it asks for, about what, when, and what "it" or "that" stood for. */
+export interface Frame {
+  act: 'ask' | 'tell' | 'teach' | 'correct' | 'forget' | 'do' | 'talk';
+  /** the relation asked or told ("name", "manages", "amount"), when there is one */
+  rel?: string;
+  s?: string;
+  o?: string;
+  when?: string;
+  /** words that stood for something earlier ("it" → "my car") */
+  resolved?: [string, string][];
+}
+
+/** Why an answer is what it is: the items used and how they were combined. Every number and name in the answer is in
+ *  one of these, or worked out from them by the named rule. */
+export interface Evidence { items: Item[]; rule?: string }
+
+/** What can come back instead of an answer, said plainly rather than guessed past. */
+export type Gap =
+  | { gap: 'unknown'; about: string }
+  | { gap: 'ambiguous'; options: string[] }
+  | { gap: 'conflict'; items: Item[] }
+  | { gap: 'unsupported'; claim: string };
