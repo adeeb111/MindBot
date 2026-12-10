@@ -90,3 +90,18 @@ it("specializes a learned rule against a contrast and rejects a broadened proof"
   })).toBe(false);
   expect(memory.preview(premise("tag", "unseen"))).toEqual([]);
 });
+
+it("answers from research in ordinary chat when V1 has no answer", async () => {
+  const memory = await engine();
+  await memory.study([evidence]);
+  const bot = createMindBot({
+    space: "plain-research", research: { engine: memory, curriculum: "test", conversation: true }
+  });
+  expect(await bot.respond("Is Nirel a member of Vela?", sources)).toMatchObject({
+    text: "The study sources report that nirel is a member of vela."
+  });
+  expect(await bot.respond("What about Daran?", sources)).toMatchObject({
+    text: "I have no report about whether nirel is a member of daran."
+  });
+  expect((await bot.respond("hello", sources)).kind).toBe("say");
+});

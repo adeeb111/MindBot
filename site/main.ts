@@ -1,6 +1,6 @@
 // The MindBot chat page: MindBot itself (src/), a small host for the browser, and the screen around them.
 // Everything runs in this browser; files and memory stay in its storage.
-import { createMindBot, type Reply } from '../src/index';
+import { createMindBot, type Host, type Reply } from '../src/index';
 
 // ---------------------------------------------------------------- the host for a browser page
 
@@ -19,11 +19,33 @@ async function idOf(text: string) {
   return Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const bot = createMindBot({ space: 'mindbot', host: {
+const host: Host = {
   keepConversation: false,
-  about: 'I\'m MindBot. I talk, remember what you tell me, and answer from the files you add, saying where each answer came from. No AI model: I run in this browser and nothing leaves it.',
+  about: "I'm MindBot. I talk, remember what you tell me, and answer from the files you add, saying where each answer came from. I run in this browser.",
   textUnits: (_name, bytes) => unitsOf(new TextDecoder().decode(bytes)),
-} });
+};
+
+const botReady = (async () => {
+  try {
+    const [{ BrowserStore }, { MindBotV2 }] = await Promise.all([
+      import('../src/developmental/browser-store'),
+      import('../src/developmental/v2')
+    ]);
+    const store = await BrowserStore.open('research');
+    const engine = new MindBotV2(store);
+    try {
+      await engine.open();
+    } catch (error) {
+      store.close();
+      throw error;
+    }
+    return createMindBot({ space: 'mindbot', host, research: {
+      engine, curriculum: 'playground', conversation: true, refresh: () => engine.open()
+    } });
+  } catch {
+    return createMindBot({ space: 'mindbot', host });
+  }
+})();
 
 // ---------------------------------------------------------------- the screen
 
@@ -92,7 +114,7 @@ async function send(text: string) {
   const prev = [...turns].reverse().find(x => x !== turn)?.me, last = turns[turns.length - 2]?.reply;
   const t0 = performance.now();
   try {
-    turn.reply = await bot.respond(text, { docs: async () => docs(), attached: [], model: false, prev, lastKind: last?.kind, why: turn.why, now: new Date() });
+    turn.reply = await (await botReady).respond(text, { docs: async () => docs(), attached: [], model: false, prev, lastKind: last?.kind, why: turn.why, now: new Date() });
   } catch (err) {
     turn.reply = { kind: 'none', text: `Something went wrong: ${(err as Error).message}` };
   }
@@ -127,7 +149,7 @@ $('copy').addEventListener('click', async () => {
 
 $('forget').addEventListener('click', () => {
   if (!confirm('Forget this chat, the files you added and everything MindBot learned here?')) return;
-  void bot.forget().then(() => { try { localStorage.removeItem(FILES); } catch { /* nothing kept */ } files = []; turns = []; draw(); });
+  void botReady.then(bot => bot.forget()).then(() => { try { localStorage.removeItem(FILES); } catch { /* nothing kept */ } files = []; turns = []; draw(); });
 });
 
 // ---------------------------------------------------------------- this build, and how far it has come since the start

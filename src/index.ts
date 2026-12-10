@@ -27,23 +27,36 @@ function inTurn<T>(host: Host, space: string, work: () => Promise<T>): Promise<T
 export function createMindBot(o: {
   host?: Host;
   space?: string;
-  research?: { engine: MindBotV2; curriculum: string };
+  research?: { engine: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void> };
 } = {}): MindBot {
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
   const research = o.research;
   let dialogue: ResearchDialogue | undefined;
   return {
     respond: (text, src) => inTurn(host, space, async () => {
-      if (!text.startsWith('/study ') || !research) {
+      const explicit = text.startsWith('/study ');
+      if (!research || (!explicit && !research.conversation)) {
         dialogue?.reset();
         return respondOnce(text, src);
+      }
+      // Keep V1 answers and actions authoritative in the ordinary chat path.
+      const original = explicit ? undefined : await respondOnce(text, src);
+      if (original && original.kind !== 'none') {
+        dialogue?.reset();
+        return original;
       }
       if (!dialogue) {
         const { ResearchDialogue } = await import('./developmental/dialogue');
         dialogue = new ResearchDialogue(research.engine, research.curriculum);
       }
-      const reply = dialogue.answer(text.slice('/study '.length));
-      if (!reply) return { kind: 'none', text: 'Ask “Is X a member of Y?” or follow up with “What about Z?”' };
+      try {
+        await research.refresh?.();
+      } catch (error) {
+        if (original) return original;
+        throw error;
+      }
+      const reply = dialogue.answer(explicit ? text.slice('/study '.length) : text);
+      if (!reply) return original ?? { kind: 'none', text: 'Ask “Is X a member of Y?” or follow up with “What about Z?”' };
       return {
         kind: 'answer', text: reply.text, from: 'files', fixed: [],
         cites: reply.evidence.map(e => ({
@@ -52,6 +65,7 @@ export function createMindBot(o: {
       };
     }),
     forget: () => inTurn(host, space, async () => {
+      await research?.refresh?.();
       await research?.engine.clear();
       dialogue?.reset();
       local.clear();
