@@ -1,26 +1,33 @@
-import {SemanticMemory} from "./semantic";
+import {SemanticMemory} from "./semantic.ts";
 export type Book={id:string;revision:string;text:string};
 export type Question={subject:string;object:string;predicate:"subclass"|"member"};
 const label=/^[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*){0,5}$/;
 const valid=(s:string)=>label.test(s)&&s.length<=80&&!/\b(not|may|might|former|alleged|fictional|and|or|if|is|are|was|were|every|some|all|no|never|a|an|the)\b/.test(s);
 type Edge={id:string;subject:string;object:string;predicate:"subclass"|"member";negative:boolean;source:{id:string;revision:string;span:string}};
-export class StudyPipeline{
- private books=new Map<string,{revision:string;edges:Edge[]}>();
- private memory=new SemanticMemory();
- private revisions=new Set<string>();
- constructor(private readonly learning=true){}
- study(book:Book){
-  if(!book||typeof book.id!=="string"||typeof book.revision!=="string"||typeof book.text!=="string"||Object.keys(book).length!==3||!book.id||book.id.length>80||!book.revision||book.revision.length>80||book.text.length>65536||(!this.books.has(book.id)&&this.books.size>=32))throw new Error("Book budget");
-  const revisionKey=JSON.stringify([book.id,book.revision]);if(this.revisions.has(revisionKey)||this.revisions.size>=8192)throw new Error("Revision reused or history budget");
+// Controlled curriculum extraction, shared by the in-memory experiment and durable runtime adapter.
+export function extractTaxonomy(book:Book,learning=true){
+ if(typeof book?.text!=="string"||book.text.length>65536)throw new Error("Book budget");
   const lines=book.text.split(/\r?\n/);if(lines.length>512)throw new Error("Line budget");
   const edges:Edge[]=[];
-  if(this.learning)for(let i=0;i<lines.length;i++){
+  if(learning)for(let i=0;i<lines.length;i++){
    const m=/^([a-z0-9 -]+) is (not )?(a subclass of|a member of) ([a-z0-9 -]+)\.$/.exec(lines[i].trim().toLowerCase());
    if(!m||!valid(m[1])||!valid(m[4]))continue;
    edges.push({id:JSON.stringify([book.id,book.revision,i]),subject:m[1],object:m[4],predicate:m[3]==="a subclass of"?"subclass":"member",negative:!!m[2],source:{id:book.id,revision:book.revision,span:String(i+1)}});
   }
+ return {edges,unresolved:lines.length-edges.length};
+}
+export class StudyPipeline{
+ private books=new Map<string,{revision:string;edges:Edge[]}>();
+ private memory=new SemanticMemory();
+ private revisions=new Set<string>();
+ private readonly learning:boolean;
+ constructor(learning=true){this.learning=learning;}
+ study(book:Book){
+  if(!book||typeof book.id!=="string"||typeof book.revision!=="string"||typeof book.text!=="string"||Object.keys(book).length!==3||!book.id||book.id.length>80||!book.revision||book.revision.length>80||book.text.length>65536||(!this.books.has(book.id)&&this.books.size>=32))throw new Error("Book budget");
+  const revisionKey=JSON.stringify([book.id,book.revision]);if(this.revisions.has(revisionKey)||this.revisions.size>=8192)throw new Error("Revision reused or history budget");
+  const {edges,unresolved}=extractTaxonomy(book,this.learning);
   const next=new Map(this.books);next.set(book.id,{revision:book.revision,edges});this.replace(next);this.revisions.add(revisionKey);
-  return {accepted:edges.length,unresolved:lines.length-edges.length};
+  return {accepted:edges.length,unresolved};
  }
  private replace(next:typeof this.books){
   const memory=new SemanticMemory(),seen=new Set<string>();
@@ -38,8 +45,12 @@ export class StudyPipeline{
   const edges=[...this.books.values()].flatMap(b=>b.edges);
   const groups=new Map<string,Edge[]>();
   for(const e of edges){const k=JSON.stringify([e.predicate,e.subject]);const a=groups.get(k)??[];a.push(e);groups.set(k,a);}
-  const direct=(groups.get(JSON.stringify([q.predicate,q.subject]))??[]).filter(e=>e.object===q.object);
-  const negative=direct.filter(e=>e.negative).map(e=>e.id);
+  const reported=this.memory.inspect({
+   subject:(q.predicate==="member"?"individual:":"class:")+q.subject,
+   object:"class:"+q.object,predicate:q.predicate,scope:"controlled-curriculum",
+   time:"unspecified",modality:"asserted"
+  });
+  const negative=reported.claims.filter(c=>c.meaning.polarity==="negative").map(c=>c.id);
   const queue=[{node:q.subject,first:true,conflict:false,proof:[] as string[]}],seen=new Set<string>();
   let steps=0;let disputed:string[]|undefined;
   for(let i=0;i<queue.length;i++){
