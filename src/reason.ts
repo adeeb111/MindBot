@@ -10,6 +10,7 @@
    says what it does know. */
 import { saidFacts } from './said';
 import type { Item } from './contracts';
+import { compose } from './compose';
 
 const NAME = '\\p{Lu}[\\p{L}\'-]*';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -52,20 +53,20 @@ export function reasonOf(text: string): { text: string; using: Item[] } | null {
   /* who manages X / who is X's manager or boss */
   if ((m = rx(`who\\s+(?:manages|supervises|is\\s+in\\s+charge\\s+of)\\s+${N}`).exec(t)) || (m = rx(`who\\s+is\\s+${N}'s\\s+(?:manager|boss|direct\\s+manager)`).exec(t)) || (m = rx(`who\\s+does\\s+${N}\\s+report\\s+to`).exec(t))) {
     const b = bossesOf(m[1]);
-    return { text: b.length ? `${list(b)} manage${b.length === 1 ? 's' : ''} ${m[1]}.` : known(m[1]) ? `You haven't told me who manages ${m[1]}.` : `I don't know ${m[1]} yet.`, using: [] };
+    return { text: b.length ? compose({ say: 'facts', facts: b.map(x => ({ s: x, rel: 'manages', o: m![1] })), given: 'o' }) : known(m[1]) ? compose({ say: 'unknown', s: m[1], rel: 'manages' }) : `I don't know ${m[1]} yet.`, using: [] };
   }
   /* who does X manage / who is under X / who reports to X */
   if ((m = rx(`who\\s+does\\s+${N}\\s+(?:manage|supervise|lead)`).exec(t)) || (m = rx(`who\\s+(?:is|are)\\s+(?:under|below)\\s+${N}`).exec(t)) || (m = rx(`who\\s+reports\\s+to\\s+${N}`).exec(t))) {
     const team = teamOf(m[1]);
-    return { text: team.length ? `${m[1]} manages ${list(team)}.` : `You haven't told me anyone ${m[1]} manages.`, using: [] };
+    return { text: team.length ? compose({ say: 'facts', facts: team.map(x => ({ s: m![1], rel: 'manages', o: x })), given: 's' }) : `You haven't told me anyone ${m[1]} manages.`, using: [] };
   }
   /* does X directly manage Y / is X Y's direct manager */
   if ((m = rx(`(?:does|is)\\s+${N}\\s+(?:directly\\s+manage|(?:the\\s+)?direct\\s+manager\\s+of)\\s+${N}`).exec(t)) || ((m = rx(`is\\s+${N}\\s+${N}'s\\s+direct\\s+(?:manager|boss)`).exec(t)))) {
     const [a, b] = [m[1], m[2]];
     if (denied(a, b)) return { text: `No: you told me ${a} doesn't manage ${b}.`, using: [] };
-    if (bossesOf(b).some(x => same(x, a))) return { text: `Yes, ${a} manages ${b} directly.`, using: [] };
+    if (bossesOf(b).some(x => same(x, a))) return { text: compose({ say: 'chain', top: a, bottom: b, via: [], asked: 'direct' }), using: [] };
     const c = chain(a, b);
-    return { text: c ? `Not directly, as far as you've told me: ${c.slice(0, -1).map((x, k) => `${x} manages ${c[k + 1]}`).join(', and ')}.` : `Not that you've told me.`, using: [] };
+    return { text: c ? compose({ say: 'chain', top: a, bottom: b, via: c.slice(1, -1), asked: 'direct' }) : `Not that you've told me.`, using: [] };
   }
   /* does X manage Y / is X Y's boss */
   if ((m = rx(`does\\s+${N}\\s+manage\\s+${N}`).exec(t)) || (m = rx(`is\\s+${N}\\s+${N}'s\\s+(?:boss|manager)`).exec(t))) {
@@ -73,7 +74,7 @@ export function reasonOf(text: string): { text: string; using: Item[] } | null {
     if (denied(a, b)) return { text: `No: you told me ${a} doesn't manage ${b}.`, using: [] };
     if (bossesOf(b).some(x => same(x, a))) return { text: `Yes, ${a} manages ${b}.`, using: [] };
     const c = chain(a, b);
-    if (c) return { text: `Yes, through ${list(c.slice(1, -1))}: ${c.slice(0, -1).map((x, k) => `${x} manages ${c[k + 1]}`).join(', and ')}.`, using: [] };
+    if (c) return { text: compose({ say: 'chain', top: a, bottom: b, via: c.slice(1, -1), asked: 'yes-no' }), using: [] };
     if (chain(b, a)) return { text: `No, it's the other way round: ${b} is above ${a}.`, using: [] };
     return { text: `Not that you've told me.`, using: [] };
   }
@@ -82,7 +83,7 @@ export function reasonOf(text: string): { text: string; using: Item[] } | null {
   if (over || under) {
     const [a, b] = over ? [over[1], over[2]] : [under![2], under![1]];
     const c = chain(a, b);
-    if (c) return { text: c.length === 2 ? `Yes, ${a} manages ${b} directly.` : `Yes, through ${list(c.slice(1, -1))}: ${c.slice(0, -1).map((x, k) => `${x} manages ${c[k + 1]}`).join(', and ')}.`, using: [] };
+    if (c) return { text: compose({ say: 'chain', top: a, bottom: b, via: c.slice(1, -1), asked: 'yes-no' }), using: [] };
     if (chain(b, a)) return { text: `No, it's the other way round: ${b} is above ${a}.`, using: [] };
     return { text: `Not that you've told me.`, using: [] };
   }
@@ -201,14 +202,13 @@ export function fileMath(text: string, lines: FileLine[]): { text: string; cites
   const x = amountOf(a, lines), y = amountOf(b, lines);
   if (!x || !y) return null;
   if (x.cur !== y.cur) return { text: `They're in different currencies (${x.cur} and ${y.cur}), so I won't add or compare them.`, cites: [x.at, y.at] };
-  const money = (v: number) => `${x.cur}${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
   const name = (s: string) => s.replace(/^(?:the|my|our)\s+/i, '');
-  if (op === '+') return { text: `${money(x.v + y.v)}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] };
-  if (op === '-') return { text: `${money(Math.abs(x.v - y.v))}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] };
-  if (x.v === y.v) return { text: `They're the same: ${money(x.v)} each.`, cites: [x.at, y.at] };
-  if (op === 'cmp') { const yes = x.v > y.v; return { text: `${yes ? 'Yes' : 'No'}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] }; }
-  const big = op === 'cmp-big', first = (x.v > y.v) === big ? a : b;
-  return { text: `The ${name(first)}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] };
+  const plan = (o: 'sum' | 'difference' | 'more' | 'less' | 'is-more' | 'is-less') => ({ text: compose({ say: 'amounts', op: o, a: { label: name(a), v: x.v }, b: { label: name(b), v: y.v }, unit: x.cur }), cites: [x.at, y.at] });
+  if (op === '+') return plan('sum');
+  if (op === '-') return plan('difference');
+  if (op === 'cmp') return plan('is-more');
+  if (op === 'cmp-small' && /^is\s/i.test(t)) return plan('is-less');
+  return plan(op === 'cmp-big' ? 'more' : 'less');
 }
 
 /** "did I pay Acme?", "is the Acme invoice paid?": yes only when a file says it was paid; a bill is not a payment. */

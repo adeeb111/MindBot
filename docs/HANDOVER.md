@@ -1,6 +1,7 @@
 # Handover: Phases 6 to 9
 
-Phases 0 to 5 were done on 9 December 2026 (commits 3d436c8 to the Phase 5 commit). This file is for the session that
+Phases 0 to 5 were done on 9 December 2026 (commits 3d436c8 to 87d153d). Then came the fixes from the GPT and
+Grok architecture reviews (4576759) and the first part of Phase 6 (English). This file is for the session that
 does the rest. Read CLAUDE.md first; its rules hold.
 
 ## Where it stands
@@ -38,16 +39,24 @@ message ─▶ guardrails ─▶ about itself / what it can do (taught.ts)
 
 ## Phases 6 to 9
 
-### Phase 6: its own sentences
-- Answers are still fixed lines or file quotes. Build content plan → sentence plan → realization (docs/THEORY.md
-  section 8), using the internal meaning format, not jsRealB's.
-- Start with the answers reason.ts and said.ts already make. They hold structured facts, so they are the easiest to
-  plan.
-- Add both meaning checks (THEORY section 10). A sentence must keep the subject, relation, object, negation, units,
-  direction and paid-vs-billed of its facts.
-- Languages: the five of PDFBrick's UI. Wording rules go per language; never translate English sentence shapes.
-- **Done when:** new Conversation Academy kinds (for example "wording": the same facts said briefly or in full,
-  numbers kept) pass on the open set. The sealed sets don't fall.
+### Phase 6: its own sentences (English done; the rest to do)
+
+**Done: `src/compose.ts`.**
+- **Plan → realize → check.** The plans are facts (joined, with the verb agreeing), unknown, chain and amounts.
+- **Brief or full.** "I prefer short answers" (kept by said.ts) makes answers brief. "Not known" stays in full.
+- **Check.** `keeps()` makes sure the sentence holds every name and value, keeps a "no" a no and never turns a yes
+  into a no, and keeps the sums' numbers. A sentence that fails is never shown; the plain facts are shown instead.
+- **Where it's used.** said.ts (facts about you, what's kept), reason.ts (who manages, teams, chains) and the amounts
+  in files.
+- **Tests.** `tests/compose.test.ts`.
+
+**To do.**
+- **More answers through compose:** the file answers in chat.ts (sum, ranked, compare), family and ages in
+  reason.ts, and talk where it states a fact.
+- **Other languages:** a realize per language (fr, es, ar, bn, zh), written in that language's grammar, never as a
+  translation of English shapes. The plans stay the same.
+- **A wider check:** units and currencies, dates and their order, paid vs billed in sentences that name both.
+- **Done when:** every answer built from facts goes through compose, and the sealed sets don't fall.
 
 ### Phase 7: the app layer
 - Fill `Host` for PDFBrick (src/mindbot-host.ts there):
@@ -76,6 +85,33 @@ message ─▶ guardrails ─▶ about itself / what it can do (taught.ts)
 - Someone who has not seen the code writes new sealed conversations and documents, using the proof kit in THEORY
   section 14: 100 unseen documents, 50 taught facts, 200 turns, 50 reasoning problems, contradictions.
 - Score it. It must not be tuned to pass.
+
+## Architecture fixed after the reviews (4576759)
+- **createMindBot.** Each instance has its own host and namespace, and turns run one at a time. All storage goes
+  through `src/space.ts`.
+- **Authority.** A taught answer never overrides a file.
+- **Same question.** Two questions are never treated as the same if their negation, numbers or names differ.
+- **Sums.** Fixed: -2^2 = -4, plus limits on length and nesting.
+- **Truth maintenance.** "No longer" and "doesn't" replace the fact they contradict. Conclusions are recomputed each
+  time, and a said "no" is stored as one.
+- **Retention.** `Host.keepConversation`.
+- **Page files.** Known by their content, not their name.
+- **No PDFBrick** in MindBot's own words.
+
+### Still open from the reviews
+- **One knowledge store.** Facts from files (knowledge.ts, facts.ts, graph.ts) are still their own shapes, not
+  Items. Move them to Items with `known: 'file'`, with source, evidence span and confidence, and invalidate them
+  when their file changes (Phase 8). Item store (Grok #1–2, GPT P0).
+- **Which name is which.** "Rogers", "Rogers Communications" and "Mr. Rogers" are told apart by context, not only
+  by name. Entity resolution (GPT C).
+- **Rules apart from conversation code.** A small registry of reusable reasoning: transitive, aggregation, time
+  comparison, constraints, sets. reason.ts has the first of these, but written for people only. (GPT D)
+- **Open-world states.** True, false, unknown, conflicting, outdated, inferred: written explicitly on every answer.
+  Today it is partly in Gap and Item.negated.
+- **Extraction.** Prefer precision, attach the evidence span, log what was rejected (Grok #3).
+- **Learning from corrections.** Sort each correction as understanding, knowledge, reasoning or wording. Keep it
+  scoped, and promote it to a rule only after checking it on unrelated cases (GPT E).
+- **A sealed set outside the repo** (Phase 9).
 
 ## Rules that matter most
 - **The sealed sets are only scored.** Never read what failed and never tune to them. If the sealed sets fall while

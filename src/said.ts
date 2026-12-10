@@ -10,6 +10,7 @@
    neither is anything about health, money owed or feelings said in passing: those are said back with care, not kept. */
 import { read, store } from './memory';
 import type { Item } from './contracts';
+import { compose } from './compose';
 
 const all = (): Item[] => read<Item>('said');
 const keep = (l: Item[]) => store('said', l.slice(-500));
@@ -131,29 +132,19 @@ export function askOf(text: string): { s: string; rel: string } | null {
 }
 
 export const factsOf = (s: string, rel: string) => all().filter(x => x.s.toLowerCase() === s.toLowerCase() && x.rel === rel);
-const own = (rel: string) => ({ isp: 'internet provider', 'favourite colour': 'favourite colour', home: 'home', from: 'hometown' } as Record<string, string>)[rel] ?? rel;
 
-/** The answer to a question about you from what you said, or how to say it isn't known. */
+/** The answer to a question about you from what you said (worded by compose.ts), or how to say it isn't known. */
 export function answerAbout(q: { s: string; rel: string }): { text: string; found: boolean } {
   const f = factsOf(q.s, q.rel).at(-1);
-  if (f) {
-    const v = f.o;
-    const two = /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(q.rel);
-    if (two) return { text: `Your ${two[1]} is ${v}.`.replace(/is (\d{4})\.$/, 'is from $1.'), found: true };
-    const text = q.rel === 'home' ? `You live in ${v}.` : q.rel === 'from' ? `You're from ${v}.` : q.rel === 'employer' ? `You work at ${v}.` : q.rel === 'car' ? `You drive a ${v}.` : q.rel === 'prefers' ? `You prefer ${v}.` : q.rel === 'job' ? `You're ${/^[aeiou]/i.test(v) ? 'an' : 'a'} ${v}.` : `Your ${own(q.rel)} is ${v}.`;
-    return { text, found: true };
-  }
-  const two = /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(q.rel);
-  if (two) return { text: `You haven't told me what ${two[2]} your ${two[1]} is.`, found: false };
-  if (/password|passcode|pin|card|account|ssn|sin\b/.test(q.rel)) return { text: SECRET, found: false };
-  if (q.rel === 'age') return { text: 'You haven\'t told me how old you are.', found: false };
+  if (f) return { text: compose({ say: 'facts', facts: [{ s: 'you', rel: q.rel, o: f.o, neg: f.negated }] }), found: true };
   if (q.rel === 'birthday') return { text: 'You haven\'t told me your birthday. Say "my birthday is …" and I\'ll remember it.', found: false };
-  return { text: `You haven't told me your ${own(q.rel)} yet.`, found: false };
+  if (/password|passcode|pin|card|account|ssn|sin\b/.test(q.rel)) return { text: SECRET, found: false };
+  return { text: compose({ say: 'unknown', s: 'you', rel: q.rel }), found: false };
 }
 
 /** What a stated fact is said back as, when kept. */
 export function keptLine(f: { s: string; rel: string; o: string; neg?: boolean }): string {
-  if (f.neg) return `Got it: ${f.s} doesn't ${f.rel === 'reports to' ? 'report to' : 'manage'} ${f.o}. Anything I worked out from that before no longer holds.`;
-  if (f.s !== 'you') return f.rel === 'age' ? `Got it: ${f.s} is ${f.o}.` : `Got it: ${f.s} ${f.rel.endsWith(' of') ? `is ${f.o}'s ${f.rel.slice(0, -3)}` : `${f.rel} ${f.o}`}.`;
-  return f.rel === 'prefers' ? `Got it: ${f.o} from now on.` : `Got it, I'll remember that. ${answerAbout({ s: 'you', rel: f.rel }).text}`;
+  if (f.neg) return `Got it: ${compose({ say: 'facts', facts: [f] }, 'full')} Anything I worked out from it before no longer holds.`;
+  if (f.s === 'you' && f.rel === 'prefers') return `Got it: ${f.o} from now on.`;
+  return `Got it${f.s === 'you' ? ', I\'ll remember that' : ''}. ${compose({ say: 'facts', facts: [f] }, 'full')}`;
 }
