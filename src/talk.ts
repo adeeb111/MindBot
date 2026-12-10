@@ -15,7 +15,7 @@ export interface Talk { text: string; key: string }
 
 // ---- what was said
 
-const HOW_ARE_YOU = /^\s*(?:hi|hey|hello|salam\w*|good \w+)?[,!\s]*(how are (?:you|u|things)|how(?:'s| is) it going|how(?:'s| is) (?:your|the) day|what'?s up|wassup|sup|how have you been|how do you do|you (?:ok|good|alright))\b[^\n]{0,20}\??\s*$/i;
+const HOW_ARE_YOU = /^\s*(?:hi|hey|hello|salam\w*|good \w+)?[,!\s]*(how are (?:you|u|things)|how(?:'s| is) it going|how(?:'s| is) (?:your|the) day|what'?s up|wassup|sup|how have you been|how do you do|you (?:ok|good|alright)|wyd|what(?:'re| are| r) (?:you|u) (?:doing|up to)|whatcha (?:doing|up to)|how(?:'s| is) life|how(?:'s| is) everything)\b[^\n]{0,20}\??\s*$/i;
 const FEEL: [string, RegExp][] = [
   ['good', /^\s*(?:i'?m |i am |all |pretty |doing |feeling )*(good|great|fine|well|ok(?:ay)?|not bad|alright|awesome|excellent|fantastic|can'?t complain|all good)\b[^?]{0,40}$/i],
   ['tired', /\b(tired|sleepy|exhausted|drained|worn out|long day|didn'?t sleep|no sleep)\b/i],
@@ -55,7 +55,7 @@ const HOLIDAY: [string, RegExp][] = [
 ];
 const MISC: [string, RegExp][] = [
   ['joke', /\b(tell me a joke|say something funny|make me laugh|know any jokes)\b/i],
-  ['praise', /^\s*(you'?re (?:the best|great|awesome|smart|amazing|a lifesaver)|good (?:job|bot|work)|nice work|well done|love (?:you|it))\b/i],
+  ['praise', /^\s*(you(?:'?re| are) (?:(?:pretty|so|really|very|quite) )?(?:the best|great|awesome|smart|clever|amazing|brilliant|helpful|good|a genius|a lifesaver)|(?:this|that) (?:was|is) (?:helpful|great|perfect)|good (?:job|bot|work)|nice (?:work|one)|well done|love (?:you|it))\b/i],
   ['thanks', /^\s*(thanks?(?: you)?(?: so much| a lot)?|thx|ty|cheers)\s*[.!]*\s*$/i],
   ['bye', /^\s*(bye|good ?night|see you(?: tomorrow| later)?|see ya|later|signing off|logging off|i'?m (?:off|done) for (?:the )?(?:day|today|now))\b/i],
   ['food', /\b(hungry|lunch (?:time|break)|going (?:for|to) (?:lunch|eat|coffee)|coffee break|need (?:a )?coffee)\b/i],
@@ -66,6 +66,7 @@ const MISC: [string, RegExp][] = [
 ];
 const FRUST = /\b(ugh+|argh+|wtf|ffs|why (?:does|is|won'?t) (?:this|it) (?:keep|always|still)?|keeps? (?:failing|crashing|breaking|freezing)|still (?:broken|failing|not working)|nothing works|been at (?:this|it) (?:for|all)|for hours|frustrat\w*|so annoying|driving me (?:crazy|nuts))\b/i;
 /* ("??" and "!!" on their own are how many people type, excited as often as annoyed: not read as frustration) */
+const TIRED = /\b(tired|exhausted|drained|worn out|wiped out|knackered|sleepy|no energy|so done|long day)\b/i;
 const STRESS = /\b(stressed|stressful|overwhelmed|rough day|bad day|terrible day|burn(?:ed|t) out|anxious|so much pressure|falling behind)\b/i;
 const WIN = /^\s*(?:i\s+)?(fixed it|got it working|it works(?: now)?|done|finally|nailed it|that worked|sorted)\s*[.!]*\s*$/i;
 const CRISIS = /\b(kill myself|killing myself|suicid\w*|end (?:my|it all|my life)|want to die|wanna die|don'?t want to (?:live|be here|be alive|exist|wake up)|self[- ]?harm|hurt(?:ing)? myself|cut(?:ting)? myself|no reason to live|no point (?:in )?living|leave (?:this|the) world|better off without me|better off dead|tak(?:e|ing) my (?:own )?life|end it(?: all)?(?: now| tonight| today)?$|can'?t go on|not want to wake up|never wake up again|disappear forever|i want to disappear)\b/i;
@@ -84,7 +85,7 @@ export function techy(text: string): boolean {
 // ---- what Ask says back ({addr} is what it calls you; empty until you say "call me …")
 
 export const SAY: Record<string, string[]> = {
-  how: ['Doing well, thanks. Quiet day here, just your files and me. How about you, {addr}?', 'Good, thanks! How is your day going so far?', 'All good on my side. How are things with you, {addr}?'],
+  how: ['Doing well, thanks. How about you, {addr}?', 'Good, thanks! How is your day going so far?', 'All good on my side. How are things with you, {addr}?'],
   feel_good: ['Glad to hear it. What are we working on?', 'Good! Let\'s keep it that way. What do you need?', 'Nice. Anything I can find for you?'],
   feel_tired: ['Sorry, {addr}. Let\'s keep it short today. What do you need first?', 'Long day, then. Tell me what to find and I\'ll save you some clicks.', 'Take a breather if you can. I\'ll do the searching.'],
   feel_busy: ['Busy days are long. Give me the boring parts, I\'ll find the pages.', 'Then let\'s be quick. What\'s first?', 'Got it. Point me at a file and I\'ll start.'],
@@ -156,8 +157,9 @@ export const SAY: Record<string, string[]> = {
   yes_alone: ['OK. What would you like me to look at?', 'Sure. What next?'],
   no_alone: ['OK.', 'Alright, no problem.'],
   thanks_lead: ['Any time.', 'Sure.', 'Happy to help.'],
-  who: ['I\'m Ask, PDFBrick\'s helper. I read your files here and answer with the page.', 'Ask, PDFBrick\'s helper. Not a person, but I remember what you teach me.'],
+  who: ['Not a person: a program. But I remember what you teach me.', 'A program, not a person. I learn from what you tell me and the files you give me.'],
   frust: ['That sounds frustrating. Let\'s take a look.', 'I know, that\'s annoying. Let\'s sort it out.', 'Let\'s get to the bottom of it.'],
+  tired: ['Sounds like a long day. Take a break if you can.', 'That sounds tiring. Go easy on yourself today, {addr}.', 'Rest when you can. I\'m here if you need anything.'],
   stress: ['Long day, I know. Let\'s make it smaller. Start with one thing, and I\'ll find it.', 'That sounds like a lot. One step at a time: what\'s the first thing you need?'],
   win: ['Nice work, {addr}! Want me to remember how? Say "remember" and the steps.', 'Well done. That one\'s sorted.'],
   greet: ['Hi, {addr}.', 'Hello!', 'Hey, {addr}.'],
@@ -299,6 +301,7 @@ export function reply(text: string, now = new Date()): Talk | null {
   if (WIN.test(t)) return say('win');
   /* stressed about the day, not about a file: a kind line and one small step */
   if (STRESS.test(t) && !tech) return say('stress');
+  if (TIRED.test(t) && !tech) return say('tired');
   return null;
 }
 

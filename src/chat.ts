@@ -173,6 +173,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   if (out) { note('Read as a big decision about family, a partner or a job: not weighed in on, and nothing kept.'); return { kind: 'say', text: out }; }
   /* "what's it doing", "what is this": about the app itself, said from its own description before any search */
   const Tg = await import('./taught');
+  if (Tg.canQuestion(text) || Tg.canQuestion(t)) { note('Read as: what can you do. Answered from its own description.'); return { kind: 'say', text: await Tg.canText() }; }
   if (Tg.selfQuestion(text, src.attached.length) || Tg.selfQuestion(t, src.attached.length)) { note('Read as a question about the app itself: answered from its own description.'); return { kind: 'say', text: (await Tg.selfText()) }; }
   /* "when I ask that, say …": an answer you taught, kept as yours (Memory ▸ Answers you taught); numbers, emails and
      passwords are not kept in one */
@@ -548,7 +549,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   note(what === 'act' ? `Read as something to do: ${own.steps.map(x => labelOf(x.step)).join(' → ') || 'no bricks found'}.` : what === 'find' ? 'Read as: find files.' : what === 'ask' ? 'Read as a question.' : `Read as: ${what}.`);
   if (own.fixed.length) note(`Spelling: ${own.fixed.map(x => `${x.said} → ${x.word}`).join(', ')}.`);
   if (what === 'hello') return { kind: 'say', text: HELLO };
-  if (what === 'help') return { kind: 'say', text: HELP };
+  if (what === 'help') return { kind: 'say', text: (await import('./host')).host().help ?? HELP };
   /* "last month", "in March", "since Monday": only files from then */
   const span = whenSaid(text, src.now);
   if (span) note(`Time: "${span.said}" is ${new Date(span.from).toDateString()} to ${new Date(span.to).toDateString()}.`);

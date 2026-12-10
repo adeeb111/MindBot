@@ -12,6 +12,11 @@ export interface Taught { q: string; a: string; at: number }
 /* what it says about itself when no host says otherwise (PDFBrick's host gives PDFBrick's own description) */
 export const SELF = 'I\'m MindBot. I talk, remember what you tell me, and answer from your files, saying where each answer came from. No AI model: everything stays on this device.';
 export const selfText = async () => (await import('./host')).host().about ?? SELF;
+/* what it can do, when no host says otherwise */
+export const CAN = 'I can chat, remember what you tell me (your name, your people, facts about you), answer from files you add and say where the answer came from, work out sums and dates, and say plainly when I don\'t know. Teach me anything: "when I ask X, say Y".';
+export const canText = async () => (await import('./host')).host().help ?? CAN;
+const CAN_Q = /^\W*(?:so\W+)?(?:what\s+(?:can|do)\s+(?:you|u)\s+(?:do|help with)|what\s+are\s+(?:you|u)\s+(?:able\s+to\s+do|good\s+(?:at|for))|how\s+can\s+(?:you|u)\s+help(?:\s+me)?|what\s+do\s+you\s+know\s+how\s+to\s+do|help|help me|what\s+are\s+your\s+(?:skills|features))\W*$/i;
+export const canQuestion = (text: string) => CAN_Q.test(text.trim().replace(/[’`]/g, '\''));
 export const TEACH_HINT = 'I still can\'t answer that. To teach me, say: when I ask that, say … (your answer).';
 export const TAUGHT_WHICH = 'Which question? Say: when I ask "…", say … (your answer).';
 export const TAUGHT_SECRET = 'I don\'t keep numbers, emails or passwords in a taught answer. Say it without them.';
@@ -19,7 +24,7 @@ export const TAUGHT_FULL = 'Your taught answers are full. Remove some in Memory 
 const MAX = 100;
 
 /* a question about the app itself, not about a file (when a file is attached or named, "what is this" is about it) */
-const SELF_Q = /^\W*(?:(?:hey|hi|ok|so|um+|and)\W+)*(?:what(?:'s|s| is| does)\s+(?:this|it|this app|the app|this thing|this program)(?:\s+(?:doing|do|for|about|actually|exactly|even))*|what\s+(?:app|program)\s+is\s+(?:this|it)|what\s+am\s+i\s+(?:using|looking at|in)|what\s+is\s+going\s+on(?:\s+here)?|where\s+am\s+i)\W*$/i;
+const SELF_Q = /^\W*(?:(?:hey|hi|ok|so|um+|and)\W+)*(?:what(?:'s|s| is| does)\s+(?:this|it|this app|the app|this thing|this program)(?:\s+(?:doing|do|for|about|actually|exactly|even))*|what\s+(?:app|program)\s+is\s+(?:this|it)|what\s+am\s+i\s+(?:using|looking at|in)|(?:who|what)\s+(?:are|r)\s+(?:you|u)(?:\s+(?:exactly|really|actually))?|what\s+is\s+your\s+name|tell\s+me\s+about\s+yourself|what\s+is\s+going\s+on(?:\s+here)?|where\s+am\s+i)\W*$/i;
 export const selfQuestion = (text: string, attached: number) => !attached && SELF_Q.test(text.trim().replace(/[’`]/g, '\''));
 
 const FILLER = new Set(['the', 'a', 'an', 'um', 'umm', 'ok', 'okay', 'hey', 'hi', 'please', 'so', 'actually', 'just', 'like']);
