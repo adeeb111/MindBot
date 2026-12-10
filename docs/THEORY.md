@@ -1,3 +1,5 @@
+> Historical specification. [Architecture V2](ARCHITECTURE-V2.md) governs developmental research; [Codex handover](CODEX-HANDOVER.md) governs new implementation. Existing production safety constraints remain binding.
+
 # MindBot: the theory
 
 How an engine can talk like a person without a language model, what it can and can't do, and the order to build it
