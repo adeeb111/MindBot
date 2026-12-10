@@ -7,10 +7,11 @@ type Edge={id:string;subject:string;object:string;predicate:"subclass"|"member";
 export class StudyPipeline{
  private books=new Map<string,{revision:string;edges:Edge[]}>();
  private memory=new SemanticMemory();
+ private revisions=new Set<string>();
  constructor(private readonly learning=true){}
  study(book:Book){
   if(!book||typeof book.id!=="string"||typeof book.revision!=="string"||typeof book.text!=="string"||Object.keys(book).length!==3||!book.id||book.id.length>80||!book.revision||book.revision.length>80||book.text.length>65536||(!this.books.has(book.id)&&this.books.size>=32))throw new Error("Book budget");
-  const prior=this.books.get(book.id);if(prior?.revision===book.revision)throw new Error("Revision reused");
+  const revisionKey=JSON.stringify([book.id,book.revision]);if(this.revisions.has(revisionKey)||this.revisions.size>=8192)throw new Error("Revision reused or history budget");
   const lines=book.text.split(/\r?\n/);if(lines.length>512)throw new Error("Line budget");
   const edges:Edge[]=[];
   if(this.learning)for(let i=0;i<lines.length;i++){
@@ -18,7 +19,7 @@ export class StudyPipeline{
    if(!m||!valid(m[1])||!valid(m[4]))continue;
    edges.push({id:JSON.stringify([book.id,book.revision,i]),subject:m[1],object:m[4],predicate:m[3]==="a subclass of"?"subclass":"member",negative:!!m[2],source:{id:book.id,revision:book.revision,span:String(i+1)}});
   }
-  const next=new Map(this.books);next.set(book.id,{revision:book.revision,edges});this.replace(next);
+  const next=new Map(this.books);next.set(book.id,{revision:book.revision,edges});this.replace(next);this.revisions.add(revisionKey);
   return {accepted:edges.length,unresolved:lines.length-edges.length};
  }
  private replace(next:typeof this.books){
@@ -34,24 +35,43 @@ export class StudyPipeline{
  forget(id:string){const next=new Map(this.books);if(!next.delete(id))return false;this.replace(next);return true;}
  answer(q:Question){
   if(!q||Object.keys(q).length!==3||typeof q.subject!=="string"||typeof q.object!=="string"||!valid(q.subject)||!valid(q.object)||!["member","subclass"].includes(q.predicate))return {state:"unknown" as const,proof:[] as string[]};
-  const inspect=(subject:string,object:string,predicate:Question["predicate"])=>this.memory.inspect({subject:(predicate==="member"?"individual:":"class:")+subject,object:"class:"+object,predicate,scope:"controlled-curriculum",time:"unspecified",modality:"asserted"});
-  const direct=inspect(q.subject,q.object,q.predicate);
-  if(direct.state==="conflicting")return {state:"conflicting" as const,proof:direct.claims.map(c=>c.id)};
-  const adjacency=new Map<string,Set<string>>();
-  for(const b of this.books.values())for(const e of b.edges){const key=JSON.stringify([e.predicate,e.subject]);let targets=adjacency.get(key);if(!targets){targets=new Set();adjacency.set(key,targets);}targets.add(e.object);}
-  let steps=0;
-  const queue=[{node:q.subject,proof:[] as string[],first:true}],seen=new Set<string>();
+  const edges=[...this.books.values()].flatMap(b=>b.edges);
+  const groups=new Map<string,Edge[]>();
+  for(const e of edges){const k=JSON.stringify([e.predicate,e.subject]);const a=groups.get(k)??[];a.push(e);groups.set(k,a);}
+  const direct=(groups.get(JSON.stringify([q.predicate,q.subject]))??[]).filter(e=>e.object===q.object);
+  const negative=direct.filter(e=>e.negative).map(e=>e.id);
+  const queue=[{node:q.subject,first:true,conflict:false,proof:[] as string[]}],seen=new Set<string>();
+  let steps=0;let disputed:string[]|undefined;
   for(let i=0;i<queue.length;i++){
-   const cur=queue[i];
-   for(const n of adjacency.get(JSON.stringify([cur.first?q.predicate:"subclass",cur.node]))??[]){
-    if(++steps>8192)return {state:"unknown" as const,proof:[] as string[]};
-    const hit=inspect(cur.node,n,cur.first?q.predicate:"subclass");
-    if(hit.state!=="positive-support")continue;
-    const proof=[...cur.proof,...hit.claims.map(c=>c.id)];
-    if(n===q.object)return {state:direct.state==="negative-support"?"conflicting" as const:"candidate" as const,proof:[...proof,...(direct.state==="negative-support"?direct.claims.map(c=>c.id):[])]};
-    if(!seen.has(n)){seen.add(n);queue.push({node:n,proof,first:false});}
+   const cur=queue[i],byTarget=new Map<string,Edge[]>();
+   for(const e of groups.get(JSON.stringify([cur.first?q.predicate:"subclass",cur.node]))??[]){
+    if(++steps>32768)return {state:"unknown" as const,proof:[] as string[]};
+    const a=byTarget.get(e.object)??[];a.push(e);byTarget.set(e.object,a);
+   }
+   for(const [node,group] of byTarget){
+    const positive=group.find(e=>!e.negative);if(!positive)continue;
+    const opposing=group.filter(e=>e.negative).map(e=>e.id);
+    const conflict=cur.conflict||opposing.length>0;
+    const proof=[...cur.proof,positive.id,...opposing];
+    if(node===q.object){
+     if(!conflict)return {state:negative.length?"conflicting" as const:"candidate" as const,proof:[...proof,...negative]};
+     disputed??=proof;
+    }
+    const key=JSON.stringify([node,conflict]);if(!seen.has(key)){seen.add(key);queue.push({node,first:false,conflict,proof});}
    }
   }
-  return {state:direct.state==="negative-support"?"negative-report" as const:"unknown" as const,proof:direct.claims.map(c=>c.id)};
+  if(disputed)return {state:"blocked-conflict" as const,proof:disputed};
+  return {state:negative.length?"negative-report" as const:"unknown" as const,proof:negative};
+ }
+ // Recheck a positive chain against current source revisions and opposing reports.
+ verify(q:Question,proof:string[]):boolean{
+  if(!q||typeof q.subject!=="string"||typeof q.object!=="string"||!valid(q.subject)||!valid(q.object)||!["member","subclass"].includes(q.predicate)||!Array.isArray(proof)||!proof.length||proof.length>4096)return false;
+  const edges=[...this.books.values()].flatMap(b=>b.edges),byId=new Map(edges.map(e=>[e.id,e]));
+  let node=q.subject;
+  for(let i=0;i<proof.length;i++){
+   const e=byId.get(proof[i]);if(!e||e.negative||e.subject!==node||e.predicate!==(i===0?q.predicate:"subclass")||edges.some(x=>x.negative&&x.subject===e.subject&&x.object===e.object&&x.predicate===e.predicate))return false;
+   node=e.object;
+  }
+  return node===q.object&&!edges.some(e=>e.negative&&e.subject===q.subject&&e.object===q.object&&e.predicate===q.predicate);
  }
 }
