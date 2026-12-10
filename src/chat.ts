@@ -142,8 +142,13 @@ export function followUp(prev: string, text: string): string | null {
 /** Ask's reply to a message. First what is about you, not your files, in Ask's one voice (talk.ts, voice.ts): a crisis,
  *  what you tell it ("call me Adeeb", "on Oct 22 wish me…", "when a file is done say…"), small talk and feelings, what
  *  it learned from your files. Then the answer, with a greeting back or a kind word before it when the message had one. */
+const LAST_CITES = 'mindbot.cites', LAST_CALC = 'mindbot.calc', TOPIC = 'mindbot.topic';
+const session = { get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* not kept */ } } };
+
 export async function respond(text: string, src: Sources): Promise<Reply> {
   const r = await respondTo(text, src);
+  /* where the last answer came from, for "where did that come from?" (this conversation only) */
+  if (src.whole !== false) { const cs = 'cites' in r ? (r as { cites?: Cite[] }).cites : 'files' in r ? (r as { files?: Cite[] }).files : undefined; try { if (cs?.length) sessionStorage.setItem(LAST_CITES, JSON.stringify(cs.slice(0, 4))); else if (r.kind !== 'say' || !/^From /.test((r as { text: string }).text)) sessionStorage.removeItem(LAST_CITES); } catch { /* not kept */ } }
   /* the same question again with nothing found: said once how to teach it, instead of the same "not found" */
   if (r.kind === 'none' && src.whole !== false) { const Sd = await import('./said'); const q = Sd.askOf(text); if (q) return { kind: 'say', text: Sd.answerAbout(q).text }; }
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
@@ -199,10 +204,24 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
       return { kind: 'say', text: n ? `You're ${n}.` : 'You haven\'t told me your name yet. Say "call me …".' };
     }
     const told = Sd.tellOf(text);
-    if (told) { const it = Sd.tell(told, text); note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
+    if (told) { if (told.s === 'you') session.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
     const q = Sd.askOf(text);
-    if (q) { const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
+    if (q) { session.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
   }
+  /* reasoned from what you said about people (reason.ts) */
+  { const why = (await import('./reason')).reasonOf(text); if (why) { note('Reasoned from what you stated about people: no files used.'); return { kind: 'say', text: why.text }; } }
+  /* "where did that come from?": the source of the last answer */
+  if (/^\s*(?:where\s+(?:did|does)\s+(?:that|this|it)\s+come\s+from|where(?:'s|\s+is)\s+(?:that|this)\s+from|which\s+(?:file|document)\s+(?:says|said|is)\s+(?:that|this|it)|what(?:'s|\s+is)\s+(?:the|your)\s+source|source)\s*\??\s*$/i.test(t)) {
+    const cs = JSON.parse(session.get(LAST_CITES) ?? '[]') as Cite[];
+    note(cs.length ? 'The source of the last answer.' : 'The last reply had no source.');
+    return { kind: 'say', text: cs.length ? `From ${cs.map(c => `${c.name}${c.where ? ` (${c.where})` : ''}`).join(', ')}.` : 'That last one wasn\'t from a file: it came from our conversation.' };
+  }
+  /* "it" after something of yours ("my car is a Corolla" → "what year is it?") */
+  { const top = JSON.parse(session.get(TOPIC) ?? 'null') as { rel: string; said: string } | null, m = /^\s*(what|which|how)\s+(\w+)\s+is\s+it\s*\??\s*$/i.exec(t);
+    if (m && top && src.prev === top.said) { note(`"it" read as your ${top.rel}, from the message before.`); return { kind: 'say', text: `You haven't told me ${m[1].toLowerCase()} ${m[2].toLowerCase()} your ${top.rel} is.` }; } }
+  /* the clock: "what year is it", "what's the date", "what day is it" */
+  { const now = src.now ?? new Date(), m = /^\s*(?:what(?:'s|\s+is)\s+(?:the\s+)?(date|time|day|year|month)(?:\s+(?:today|now|it))?|what\s+(year|day|month|time)\s+is\s+it(?:\s+(?:today|now))?)\s*\??\s*$/i.exec(t);
+    if (m) { const k = (m[1] ?? m[2]).toLowerCase(); note('From this device\'s clock.'); return { kind: 'say', text: k === 'year' ? `It's ${now.getFullYear()}.` : k === 'month' ? `It's ${now.toLocaleDateString('en-CA', { month: 'long' })}.` : k === 'time' ? `It's ${now.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}.` : `It's ${now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.` }; } }
   { const k = Tg.taughtFor(text); if (k) { note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: Tg.namesApp(k.a) ? (await Tg.selfText()) : k.a }; } }
   /* your language: "speak English", "speak Bangla", or a message written in another script */
   const L = await import('./lang');
@@ -484,8 +503,11 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     if (r) { note(`Read as a question about the workbook ${r.book}${r.sheet ? `, sheet ${r.sheet}` : ''}.`); if (r.formula) note(`Made into a formula and worked out by the engine Sheets uses: ${r.formula}`); return r; }
   }
   /* a sum is worked out, never searched for */
-  const f = formulaOf(text);
-  if (f) { note(`Read as a sum: ${f.replace(/^=/, '')}`); note('Worked out by the Sheets formula engine.'); const v = calculate(f); return v !== null ? { kind: 'calc', formula: f, result: v } : { kind: 'none', text: 'I couldn\'t work that sum out. Check the numbers and signs, or the units (they must measure the same thing).' }; }
+  /* a sum that goes on from the last one: "and times 2?", "now double it", "minus 5" */
+  const lastCalc = session.get(LAST_CALC), on = lastCalc ? /^\s*(?:and|then|now|ok|so)?\s*(?:what(?:'s|\s+is)\s+)?(?:(times|multiplied by|x|\*|plus|\+|add|minus|-|less|take away|divided by|over|\/)\s*(-?\d+(?:\.\d+)?)|(double|triple|halve|square)\s+(?:it|that))\s*\??\s*$/i.exec(text) : null;
+  const f = on ? `=(${lastCalc})${on[3] ? ({ double: '*2', triple: '*3', halve: '/2', square: '^2' } as Record<string, string>)[on[3].toLowerCase()] : `${/times|multipl|x|\*/i.test(on[1]) ? '*' : /plus|\+|add/i.test(on[1]) ? '+' : /minus|-|less|take/i.test(on[1]) ? '-' : '/'}${on[2]}`}` : formulaOf(text);
+  if (on) note(`Goes on from the last sum (${lastCalc}).`);
+  if (f) { note(`Read as a sum: ${f.replace(/^=/, '')}`); note('Worked out exactly, not estimated.'); const v = calculate(f); if (v !== null) session.set(LAST_CALC, v); return v !== null ? { kind: 'calc', formula: f, result: v } : { kind: 'none', text: 'I couldn\'t work that sum out. Check the numbers and signs, or the units (they must measure the same thing).' }; }
   /* a model that does not answer in time is not waited for: the file's own lines are shown instead */
   if (src.ask) src = { ...src, ask: waited(src) };
   /* "PO means purchase order": your words, kept in the glossary and used when searching */

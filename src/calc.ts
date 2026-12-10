@@ -34,11 +34,48 @@ export function formulaOf(text: string): string | null {
   }
   if ((r = /^([\d.,]+)\s*%\s*of\s+(-?[\d.,]+)$/i.exec(s))) return `=${r[1].replace(/,/g, '')}%*${r[2].replace(/,/g, '')}`;
   /* plain arithmetic: numbers (4,820 is four thousand), + - * / ^ %, brackets, x and × for times */
-  const e = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/(?<=[\d)\s])[x×]\s*(?=[\d(])/gi, '*').replace(/÷/g, '/').replace(/\bsqrt\s*\(/gi, 'SQRT(');
+  const e = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/\s+(?:times|multiplied by)\s+/gi, '*').replace(/\s+plus\s+/gi, '+').replace(/\s+minus\s+/gi, '-').replace(/\s+(?:divided by|over)\s+/gi, '/').replace(/\s+(?:to the power of|squared\b)/gi, m => (/squared/i.test(m) ? '^2' : '^')).replace(/(?<=[\d)\s])[x×]\s*(?=[\d(])/gi, '*').replace(/÷/g, '/').replace(/\bsqrt\s*\(/gi, 'SQRT(');
   if (/^[\d\s+\-*/^().%]*(SQRT\()?[\d\s+\-*/^().%]*$/.test(e) && /\d/.test(e) && /[+\-*/^%]|SQRT/.test(e.replace(/^\s*-/, ''))) return `=${e.replace(/\s+/g, '')}`;
   return null;
 }
 
 /** The answer, as Sheets would show it ("723", "3.106856"), or null when the sum cannot be worked out. */
-/** The formula worked out by the host's spreadsheet engine (exact), or null when there is none or it can't. */
-export const calculate = (formula: string): string | null => host().calculate?.(formula) ?? null;
+/** MindBot's own sums, when the host has no spreadsheet engine ("=12*(3+4)", "=SUM(3100,1720)", "=4820*15%"): + - * / ^ %, brackets, SUM, AVERAGE, MIN,
+ *  MAX, ROUND, ABS, SQRT. Anything else is not worked out (null), never guessed. */
+function basic(formula: string): string | null {
+  const src = formula.replace(/^=/, '').replace(/\s+/g, '');
+  let i = 0;
+  const FN: Record<string, (a: number[]) => number> = {
+    SUM: a => a.reduce((x, y) => x + y, 0), AVERAGE: a => a.reduce((x, y) => x + y, 0) / a.length,
+    MIN: a => Math.min(...a), MAX: a => Math.max(...a), ROUND: a => Number(a[0].toFixed(a[1] ?? 0)),
+    ABS: a => Math.abs(a[0]), SQRT: a => Math.sqrt(a[0]),
+  };
+  const fail = () => { throw new Error('not a sum'); };
+  const atom = (): number => {
+    if (src[i] === '(') { i++; const v = add(); if (src[i++] !== ')') fail(); return v; }
+    if (src[i] === '-') { i++; return -atom(); }
+    if (src[i] === '+') { i++; return atom(); }
+    const fn = /^[A-Z]+(?=\()/i.exec(src.slice(i));
+    if (fn) {
+      const f = FN[fn[0].toUpperCase()]; if (!f) fail();
+      i += fn[0].length + 1; const args: number[] = [];
+      while (src[i] !== ')') { args.push(add()); if (src[i] === ',') i++; else if (src[i] !== ')') fail(); }
+      i++; return f(args);
+    }
+    const n = /^\d+(?:\.\d+)?/.exec(src.slice(i)); if (!n) fail();
+    i += n![0].length; let v = Number(n![0]);
+    while (src[i] === '%') { v /= 100; i++; }
+    return v;
+  };
+  const pow = (): number => { const b = atom(); if (src[i] === '^') { i++; return b ** pow(); } return b; };
+  const mul = (): number => { let v = pow(); while (src[i] === '*' || src[i] === '/') { const op = src[i++], r = pow(); v = op === '*' ? v * r : v / r; } return v; };
+  const add = (): number => { let v = mul(); while (src[i] === '+' || src[i] === '-') { const op = src[i++], r = mul(); v = op === '+' ? v + r : v - r; } return v; };
+  try {
+    const v = add();
+    if (i !== src.length || !Number.isFinite(v)) return null;
+    return String(Math.round(v * 1e10) / 1e10);
+  } catch { return null; }
+}
+
+/** The formula worked out exactly: by the host's spreadsheet engine when it has one, else by MindBot's own. */
+export const calculate = (formula: string): string | null => (host().calculate ? host().calculate!(formula) : basic(formula));

@@ -4,43 +4,6 @@ import { respond, setHost, type Reply } from '../src/index';
 
 // ---------------------------------------------------------------- the host for a browser page
 
-/** Plain sums for the page ("=12*(3+4)", "=SUM(3100,1720)", "=4820*15%"): + - * / ^ %, brackets, SUM, AVERAGE, MIN,
- *  MAX, ROUND, ABS, SQRT. Anything else is not worked out (null), never guessed. */
-function calculate(formula: string): string | null {
-  const src = formula.replace(/^=/, '').replace(/\s+/g, '');
-  let i = 0;
-  const FN: Record<string, (a: number[]) => number> = {
-    SUM: a => a.reduce((x, y) => x + y, 0), AVERAGE: a => a.reduce((x, y) => x + y, 0) / a.length,
-    MIN: a => Math.min(...a), MAX: a => Math.max(...a), ROUND: a => Number(a[0].toFixed(a[1] ?? 0)),
-    ABS: a => Math.abs(a[0]), SQRT: a => Math.sqrt(a[0]),
-  };
-  const fail = () => { throw new Error('not a sum'); };
-  const atom = (): number => {
-    if (src[i] === '(') { i++; const v = add(); if (src[i++] !== ')') fail(); return v; }
-    if (src[i] === '-') { i++; return -atom(); }
-    if (src[i] === '+') { i++; return atom(); }
-    const fn = /^[A-Z]+(?=\()/i.exec(src.slice(i));
-    if (fn) {
-      const f = FN[fn[0].toUpperCase()]; if (!f) fail();
-      i += fn[0].length + 1; const args: number[] = [];
-      while (src[i] !== ')') { args.push(add()); if (src[i] === ',') i++; else if (src[i] !== ')') fail(); }
-      i++; return f(args);
-    }
-    const n = /^\d+(?:\.\d+)?/.exec(src.slice(i)); if (!n) fail();
-    i += n![0].length; let v = Number(n![0]);
-    while (src[i] === '%') { v /= 100; i++; }
-    return v;
-  };
-  const pow = (): number => { const b = atom(); if (src[i] === '^') { i++; return b ** pow(); } return b; };
-  const mul = (): number => { let v = pow(); while (src[i] === '*' || src[i] === '/') { const op = src[i++], r = pow(); v = op === '*' ? v * r : v / r; } return v; };
-  const add = (): number => { let v = mul(); while (src[i] === '+' || src[i] === '-') { const op = src[i++], r = mul(); v = op === '+' ? v + r : v - r; } return v; };
-  try {
-    const v = add();
-    if (i !== src.length || !Number.isFinite(v)) return null;
-    return String(Math.round(v * 1e10) / 1e10);
-  } catch { return null; }
-}
-
 interface Kept { name: string; text: string; modified: number }
 const FILES = 'mindbot.files';
 let files: Kept[] = [];
@@ -53,7 +16,6 @@ const docs = () => files.map(f => ({ path: `/files/${f.name}`, name: f.name, mod
 
 setHost({
   about: 'I\'m MindBot. I talk, remember what you tell me, and answer from the files you add, saying where each answer came from. No AI model: I run in this browser and nothing leaves it.',
-  calculate,
   textUnits: (_name, bytes) => unitsOf(new TextDecoder().decode(bytes)),
 });
 
