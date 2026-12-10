@@ -1,3 +1,5 @@
+> Historical specification. [Architecture V2](ARCHITECTURE-V2.md) governs developmental research; [Codex handover](CODEX-HANDOVER.md) governs new implementation. Existing production safety constraints remain binding.
+
 # Handover: Phases 6 to 9
 
 Phases 0 to 5 were done on 9 December 2026 (commits 3d436c8 to 87d153d). Then came the fixes from the GPT and
