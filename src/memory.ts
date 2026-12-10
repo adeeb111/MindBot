@@ -4,17 +4,18 @@
 // a new entry is refused until you remove one. The Memory panel shows every part against its budget, and each can
 // be looked through and cleared.
 
+import { local } from './space';
 export interface Glossed { term: string; means: string }
 export interface Pin { q: string; text: string; cites: { path: string; name: string; where: string; page?: number }[]; at: number }
 
-export const KEYS = { used: 'pdfbrick.agent.used', thread: 'pdfbrick.agent.chat', flows: 'pdfbrick.agent.memory', lessons: 'pdfbrick.agent.lessons', glossary: 'pdfbrick.agent.glossary', pins: 'pdfbrick.agent.pins', life: 'pdfbrick.agent.life', answers: 'pdfbrick.agent.answers', said: 'pdfbrick.agent.said' } as const;
+export const KEYS = { used: 'agent.used', thread: 'agent.chat', flows: 'agent.memory', lessons: 'agent.lessons', glossary: 'agent.glossary', pins: 'agent.pins', life: 'agent.life', answers: 'agent.answers', said: 'agent.said' } as const;
 export type Part = keyof typeof KEYS;
 /** Bytes each part may use (as stored: UTF-16 text, two bytes a character). */
 export const BUDGET: Record<Part, number> = { used: 64 * 1024, thread: 256 * 1024, flows: 128 * 1024, lessons: 32 * 1024, glossary: 64 * 1024, pins: 128 * 1024, life: 16 * 1024, answers: 32 * 1024, said: 64 * 1024 };
 /** Working memory while the app is open (the pieces of text searched, and their meaning numbers). */
 export const RAM_BUDGET = { pieces: 64 * 1024 * 1024, meaning: 48 * 1024 * 1024 };
 
-export const read = <T>(p: Part): T[] => { try { const v = JSON.parse(localStorage.getItem(KEYS[p]) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+export const read = <T>(p: Part): T[] => { try { const v = JSON.parse(local.getItem(KEYS[p]) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 const size = (s: string) => s.length * 2;
 
 /** How a part is brought back under its budget: which entries go first. */
@@ -44,13 +45,13 @@ export function store(p: Part, list: unknown[]): boolean {
       text = JSON.stringify(keep);
     }
   }
-  try { localStorage.setItem(KEYS[p], text); return true; } catch { return false; }
+  try { local.setItem(KEYS[p], text); return true; } catch { return false; }
 }
 
 export function usage(): { part: Part; used: number; budget: number; count: number }[] {
-  return (Object.keys(KEYS) as Part[]).map(p => { const raw = (() => { try { return localStorage.getItem(KEYS[p]) ?? ''; } catch { return ''; } })(); return { part: p, used: size(raw), budget: BUDGET[p], count: raw ? read(p).length : 0 }; });
+  return (Object.keys(KEYS) as Part[]).map(p => { const raw = (() => { try { return local.getItem(KEYS[p]) ?? ''; } catch { return ''; } })(); return { part: p, used: size(raw), budget: BUDGET[p], count: raw ? read(p).length : 0 }; });
 }
-export function clearPart(p: Part) { try { localStorage.removeItem(KEYS[p]); } catch { /* nothing kept */ } }
+export function clearPart(p: Part) { try { local.removeItem(KEYS[p]); } catch { /* nothing kept */ } }
 
 // ---- the glossary: your words ("PO means purchase order"), used when searching
 export const glossary = (): Glossed[] => read<Glossed>('glossary');
@@ -98,9 +99,9 @@ export class Capped<V> {
 
 // ---- learning: on unless you turn it off. What it learns: the flows you run and the words you use for bricks
 // (agent.ts), and which file and page answered a kind of question, when you open it (ranked first next time).
-const LEARN = 'pdfbrick.agent.learn';
-export const learningOn = () => { try { return localStorage.getItem(LEARN) !== 'off'; } catch { return true; } };
-export function setLearning(on: boolean) { try { localStorage.setItem(LEARN, on ? 'on' : 'off'); } catch { /* not kept */ } }
+const LEARN = 'agent.learn';
+export const learningOn = () => { try { return local.getItem(LEARN) !== 'off'; } catch { return true; } };
+export function setLearning(on: boolean) { try { local.setItem(LEARN, on ? 'on' : 'off'); } catch { /* not kept */ } }
 
 export interface Used { q: string; words: string[]; path: string; name: string; page?: number; at: number; times: number; /** you said an answer from it was not right: it is left out for questions like this */ wrong?: boolean; /** the line that was not right, and the version of the file it was in (only that line, in that version, is left out) */ line?: string; ver?: number }
 export const used = (): Used[] => read<Used>('used');

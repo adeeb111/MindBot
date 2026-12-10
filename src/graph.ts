@@ -2,6 +2,7 @@
 // payment, and which file is a newer version of which. Worked out from the files' own facts (no guessing: a receipt pays
 // a bill only when the company and the amount match and it is dated after it, or when they share a reference number),
 // kept between sessions, and rebuilt when the files change. Nothing leaves this computer.
+import { onSpace } from './space';
 import type { Doc } from './find';
 import { factsOf, sameName, versionKey, type Facts } from './ontology';
 import type { Pin } from './memory';
@@ -87,8 +88,9 @@ const order = (s: Stage) => ORDER.indexOf(s);
 
 // ---- kept between sessions
 
-const KEY = 'pdfbrick.ask.graph';
+const KEY = 'ask.graph';
 let kept: Graph | null | undefined;
+onSpace(() => { kept = undefined; });
 /* (kept in IndexedDB, askdb.ts; in memory once read) */
 export function saveGraph(g: Graph) { kept = g; void kvSet(KEY, g, 500_000); }
 /** Reads the kept connections into memory (once a session; Ask calls it before answering). */

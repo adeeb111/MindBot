@@ -14,10 +14,11 @@
 // sick, a loss) is answered with care and not kept. Your own words are used as you wrote them, whatever they are. The
 // one thing you cannot change is the crisis line. Facts never change with how Ask talks.
 
+import { local } from './space';
 import { store, KEYS } from './memory';
 
 export interface Card { q: string; a: string; year?: number; asked?: boolean; at: number }
-const cards = (): Card[] => { try { const v = JSON.parse(localStorage.getItem(KEYS.life) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const cards = (): Card[] => { try { const v = JSON.parse(local.getItem(KEYS.life) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 export const lifeGet = (q: string): Card | undefined => cards().find(c => c.q === q);
 /** Keeps a card (a = null takes it away). */
 export function lifeSet(q: string, a: string | null, more: Partial<Card> = {}): boolean {
@@ -152,7 +153,7 @@ export const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu,
 export function told(sayDate: (md: string) => string): { label: string; q: string }[] {
   const out: { label: string; q: string }[] = [];
   /* the facts you stated (said.ts), newest first */
-  try { for (const f of (JSON.parse(localStorage.getItem(KEYS.said) || '[]') as { id: string; s: string; rel: string; o: string; at: number }[]).sort((a, b) => b.at - a.at)) out.push({ label: f.s === 'you' ? `Your ${f.rel}: ${f.o}` : `${f.s} · ${f.rel} · ${f.o}`, q: `said ${f.id}` }); } catch { /* none kept */ }
+  try { for (const f of (JSON.parse(local.getItem(KEYS.said) || '[]') as { id: string; s: string; rel: string; o: string; at: number }[]).sort((a, b) => b.at - a.at)) out.push({ label: f.s === 'you' ? `Your ${f.rel}: ${f.o}` : `${f.s} · ${f.rel} · ${f.o}`, q: `said ${f.id}` }); } catch { /* none kept */ }
   for (const c of [...cards()].sort((a, b) => b.at - a.at)) {
     if (c.q === 'name') out.push({ label: `Calls you ${c.a}`, q: c.q });
     else if (c.q.startsWith('fact ')) out.push({ label: `You told me: ${c.a}`, q: c.q });

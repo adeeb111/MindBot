@@ -4,13 +4,14 @@
 // that holds more of the question's words, a newer file, a file you named, one alike in meaning… It only orders the
 // first few passages again, never decides whether there is an answer, and starts once it has 20 lessons.
 
+import { local, onSpace } from './space';
 export interface Shown { path: string; page?: number; f: number[] }
 type Lesson = { win: number[]; lose: number[] };
 
-const KEY = 'pdfbrick.ask.ranker', MOST = 400, START = 20, FEATURES = 7;
+const KEY = 'ask.ranker', MOST = 400, START = 20, FEATURES = 7;
 let lessons: Lesson[] = [], w: number[] = new Array(FEATURES).fill(0);
-try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v?.w?.length === FEATURES) { lessons = v.lessons ?? []; w = v.w; } } catch { /* starts empty */ }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ w, lessons })); } catch { /* learned again */ } };
+try { const v = JSON.parse(local.getItem(KEY) || 'null'); if (v?.w?.length === FEATURES) { lessons = v.lessons ?? []; w = v.w; } } catch { /* starts empty */ }
+const keep = () => { try { local.setItem(KEY, JSON.stringify({ w, lessons })); } catch { /* learned again */ } };
 
 /** What a passage is, as the ranker sees it (each 0 to 1). */
 export function features(p: { score: number; sure?: number; near?: number; covered: number; named?: boolean; modified?: number; path: string }, top: number, now = Date.now()): number[] {
@@ -20,6 +21,7 @@ export function features(p: { score: number; sure?: number; near?: number; cover
 
 /* what each recent answer showed, by its question */
 const shown = new Map<string, Shown[]>();
+onSpace(() => { lessons = []; w = new Array(FEATURES).fill(0); shown.clear(); try { const v = JSON.parse(local.getItem(KEY) || 'null'); if (v?.w?.length === FEATURES) { lessons = v.lessons ?? []; w = v.w; } } catch { /* starts fresh */ } });
 const norm = (q: string) => q.toLowerCase().replace(/\s+/g, ' ').trim();
 /** Remembers the passages an answer had (the last 30 answers). */
 export function rememberShown(question: string, list: Shown[]) {
@@ -58,6 +60,6 @@ export function rerank<P>(ps: P[], f: (p: P) => number[], top = 6): P[] {
   return [...head.sort((a, b) => b.s - a.s).map(x => x.p), ...ps.slice(top)];
 }
 /** Forgets every lesson ("Clear" in Memory). */
-export function forgetRanker() { lessons = []; w = new Array(FEATURES).fill(0); try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } }
+export function forgetRanker() { lessons = []; w = new Array(FEATURES).fill(0); try { local.removeItem(KEY); } catch { /* nothing kept */ } }
 /** For tests: the lessons as they are. */
 export const _lessons = () => lessons;

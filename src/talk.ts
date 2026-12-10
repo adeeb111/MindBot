@@ -7,6 +7,7 @@
 // so it never claims to know the weather: it asks, and remembers what it was told that day. Health, loss and a crisis
 // are answered with care and never stored.
 
+import { local } from './space';
 import { lifeGet, lifeSet, lineFor, talkOn, MOMENT_LINES } from './voice';
 import { tr } from './lang';
 import { choose, said, shape } from './style';
@@ -121,7 +122,7 @@ export const SAY: Record<string, string[]> = {
   newyear: ['Happy New Year, {addr}!', 'Happy New Year! Here\'s to tidier folders.'],
   diwali: ['Happy Diwali, {addr}!'], thanksgiving: ['Happy Thanksgiving, {addr}!'], holidays: ['Happy holidays, {addr}! Hope you get some time off.'],
   pohela: ['Shubho Noboborsho, {addr}!'], nowruz: ['Happy Nowruz, {addr}!'],
-  joke: ['I\'d tell you a joke about PDFs, but it would only be funny on page 2.', 'My favourite file format? Whichever one you didn\'t send as a scan.',
+  joke: ['I\'d tell you a joke about memory, but I forgot it. Kidding: I remember everything you tell me to.', 'My favourite file format? Whichever one you didn\'t send as a scan.',
     'I tried to merge two jokes. Now the punchline is on page 47.', 'There are two kinds of folders: tidy ones, and the ones we use.'],
   praise: ['Thanks! Most of it is just knowing where you keep things.', 'That\'s kind of you. Happy to help.', 'Thank you, {addr}. You make it easy.'],
   thanks: ['You\'re welcome.', 'Any time, {addr}.', 'Happy to help.'],
@@ -174,10 +175,10 @@ export const SAY: Record<string, string[]> = {
 
 // ---- the session's state: what Ask just asked, the weather it was told today, when it was last kind about a frustration
 
-const STATE = 'pdfbrick.ask.talk';
+const STATE = 'ask.talk';
 interface State { asked?: number; weather?: [string, string]; frust?: number; day?: string; last?: Record<string, string>; lastKey?: string }
-const state = (): State => { try { return JSON.parse(localStorage.getItem(STATE) || '{}') as State; } catch { return {}; } };
-const save = (s: State) => { try { localStorage.setItem(STATE, JSON.stringify(s)); } catch { /* the session forgets */ } };
+const state = (): State => { try { return JSON.parse(local.getItem(STATE) || '{}') as State; } catch { return {}; } };
+const save = (s: State) => { try { local.setItem(STATE, JSON.stringify(s)); } catch { /* the session forgets */ } };
 const dayOf = (now: Date) => `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
 
 /** What Ask calls you: the name you gave it ("call me Adeeb"), or nothing. */

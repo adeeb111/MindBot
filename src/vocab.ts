@@ -4,6 +4,7 @@
 //     words' window): "invoice" near "bill", "lease" near "tenancy", your project's name near its code.
 // A question is searched with them too, a related word counting for less than the word you used. Learned again only
 // when the index changes; small (a few thousand words, a handful of neighbours each), within its budget.
+import { onSpace } from './space';
 import { kvGet, kvSet } from './askdb';
 import { terms } from './find';
 
@@ -14,9 +15,10 @@ export const vocab = () => learned;
 /** Puts back what was learned before (from storage), or sets it (tests). */
 export const useVocab = (v: Vocab) => { learned = v; };
 
-const KEY = 'pdfbrick.ask.vocab';
+const KEY = 'ask.vocab';
 /* (kept in IndexedDB, askdb.ts; an older copy in localStorage is read once and moved there) */
 let read: Promise<void> | null = null;
+onSpace(() => { learned = { acronyms: {}, near: {}, files: 0, at: 0 }; read = null; });
 /** Reads what was learned into memory (once a session; the warm-up after indexing and Ask call it). */
 export const loadVocab = () => read ??= kvGet<Vocab>(KEY).then(v => { if (v?.near && !learned.at) learned = v; }).catch(() => undefined);
 const keep = () => { void kvSet(KEY, learned, 300_000); };

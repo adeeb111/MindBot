@@ -2,6 +2,7 @@
 // two versions of one file) and, at most once every 4 hours, says the one thing worth saying, or nothing. Every note
 // names the files it comes from; none is a guess. It looks at what changed in the last 48 hours, and at dates coming
 // up (a bill due, a contract ending) whatever changed. Nothing leaves this computer.
+import { local } from './space';
 import type { Doc } from './find';
 import { factsOf, sameName, versionKey, showMoney, type Facts } from './ontology';
 import { linesAddUp } from './facts';
@@ -128,12 +129,12 @@ export function findNotes(docs: Doc[], now = Date.now()): Note[] {
 // ---- what was said, what you said about it
 
 interface State { said: Note[]; last: number; dull: Partial<Record<Rule, number>>; good: Partial<Record<Rule, number>>; muted: Rule[]; gone: string[] }
-const KEY = 'pdfbrick.ask.noticed';
+const KEY = 'ask.noticed';
 function state(): State {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<State>; return { said: s.said ?? [], last: s.last ?? 0, dull: s.dull ?? {}, good: s.good ?? {}, muted: s.muted ?? [], gone: s.gone ?? [] }; }
+  try { const s = JSON.parse(local.getItem(KEY) || '{}') as Partial<State>; return { said: s.said ?? [], last: s.last ?? 0, dull: s.dull ?? {}, good: s.good ?? {}, muted: s.muted ?? [], gone: s.gone ?? [] }; }
   catch { return { said: [], last: 0, dull: {}, good: {}, muted: [], gone: [] }; }
 }
-function save(s: State) { try { localStorage.setItem(KEY, JSON.stringify({ ...s, said: s.said.slice(-50), gone: s.gone.slice(-300) })); } catch { /* kept for this session */ } }
+function save(s: State) { try { local.setItem(KEY, JSON.stringify({ ...s, said: s.said.slice(-50), gone: s.gone.slice(-300) })); } catch { /* kept for this session */ } }
 
 /** The notes said so far, newest last (Memory lists them; each can be removed). */
 export const noticed = () => state().said;

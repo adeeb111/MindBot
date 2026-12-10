@@ -3,6 +3,7 @@
 // (Documents\PDFBrick\Ask languages), you (or any AI tool) translate it and save it there, and Ask speaks it from then
 // on. A translated line keeps its {addr} and {v} places, or Ask keeps the English for that line: a translation cannot
 // break an answer. Facts, numbers and quotes from your files are never translated: they stay as the files have them.
+import { local, onSpace } from './space';
 import { SAY } from './talk';
 import { MOMENT_LINES } from './voice';
 
@@ -16,8 +17,8 @@ export const ASK_WORDS = [
 ];
 
 export interface Pack { code: string; language: string; lines: Record<string, string> }
-const KEY = 'pdfbrick.ask.lang';
-let packs = new Map<string, Pack>(), current = (() => { try { return localStorage.getItem(KEY) ?? ''; } catch { return ''; } })();
+const KEY = 'ask.lang';
+let packs = new Map<string, Pack>(), current = (() => { try { return local.getItem(KEY) ?? ''; } catch { return ''; } })();
 
 /** Every English line Ask says, once each. */
 export function englishLines(): string[] {
@@ -57,6 +58,7 @@ export async function loadPacks(read: (template: string) => Promise<{ dir: strin
   return { dir, packs: [...packs.values()] };
 }
 let read_ = false;
+onSpace(() => { packs = new Map(); read_ = false; try { current = local.getItem(KEY) ?? ''; } catch { current = ''; } });
 /** True once the folder has been read this session. */
 export const packsRead = () => read_;
 /** Uses a translation already read (tests, and the web app's own). */
@@ -64,7 +66,7 @@ export const usePack = (p: Pack) => { packs.set(p.code, p); };
 
 /** Ask's language now ('' is English). */
 export const language = () => (packs.has(current) ? current : '');
-export function setLanguage(code: string) { current = code; try { localStorage.setItem(KEY, code); } catch { /* for this session */ } }
+export function setLanguage(code: string) { current = code; try { local.setItem(KEY, code); } catch { /* for this session */ } }
 /** A line of Ask's in its language now: the translation when there is one, else the English. */
 export const tr = (en: string) => packs.get(language())?.lines[en] ?? en;
 /** The name of a language Ask has. */

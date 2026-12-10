@@ -3,6 +3,7 @@
 // meaning is the average of its pieces' numbers; two sentences mean much the same when their averages point the same
 // way. No neural network runs, so it is quick on any PC. After model2vec's own encode (MIT, THIRD-PARTY-NOTICES).
 
+import { onSpace } from './space';
 export interface Meaning { embed(text: string): Float32Array; dims: number }
 
 // ---- the word pieces (BERT's WordPiece, as the model's tokenizer.json describes it)
@@ -11,7 +12,7 @@ interface Tok { vocab: Map<string, number>; unk: number | undefined; prefix: str
 
 export function tokenizer(json: unknown): Tok {
   const j = json as { model?: { type?: string; vocab?: Record<string, number>; unk_token?: string; continuing_subword_prefix?: string; max_input_chars_per_word?: number }; normalizer?: { type?: string; lowercase?: boolean; strip_accents?: boolean | null } };
-  if (j.model?.type !== 'WordPiece' || !j.model.vocab) throw new Error('This meaning model uses word pieces PDFBrick cannot read.');
+  if (j.model?.type !== 'WordPiece' || !j.model.vocab) throw new Error('This meaning model uses word pieces MindBot cannot read.');
   const vocab = new Map(Object.entries(j.model.vocab));
   const lower = j.normalizer?.lowercase !== false;
   return { vocab, unk: vocab.get(j.model.unk_token ?? '[UNK]'), prefix: j.model.continuing_subword_prefix ?? '##', lower, accents: j.normalizer?.strip_accents ?? lower, most: j.model.max_input_chars_per_word ?? 100 };
@@ -68,7 +69,7 @@ function tensor(buf: Uint8Array, head: Record<string, { dtype: string; shape: nu
     for (let i = 0; i < n; i++) out[i] = half(dv.getUint16(i * 2, true));
     return { data: out, shape: h.shape };
   }
-  throw new Error(`This meaning model stores its numbers as ${h.dtype}, which PDFBrick cannot read.`);
+  throw new Error(`This meaning model stores its numbers as ${h.dtype}, which MindBot cannot read.`);
 }
 function half(h: number): number {
   const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 0x1f, f = h & 0x3ff;
@@ -109,6 +110,7 @@ export function alike(a: Float32Array, b: Float32Array): number { let s = 0; for
 // ---- on this PC (desktop app): shipped inside the installer, read from the app's folder
 
 let loaded: Promise<Meaning | null> | null = null;
+onSpace(() => { loaded = null; });
 /* the model's files come from the host (PDFBrick: inside the installer); without them there is no meaning model */
 const files = async () => (await import('./host')).host().meaningFile;
 export const meaningReady = async (): Promise<boolean> => !!(await files());

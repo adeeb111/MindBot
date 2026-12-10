@@ -13,7 +13,9 @@ import type { Item } from './contracts';
 
 const NAME = '\\p{Lu}[\\p{L}\'-]*';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-const people = (rel: string) => saidFacts().filter(f => f.s !== 'you' && f.rel === rel);
+const people = (rel: string) => saidFacts().filter(f => f.s !== 'you' && f.rel === rel && !f.negated);
+/** said not to hold: "John doesn't manage David" */
+const denied = (a: string, b: string) => saidFacts().some(f => f.negated && f.rel === 'manages' && same(f.s, a) && same(f.o, b)) || saidFacts().some(f => f.negated && f.rel === 'reports to' && same(f.s, b) && same(f.o, a));
 /** who manages whom, from "X manages Y" and "Y reports to X" */
 function edges(): [string, string][] {
   const out: [string, string][] = [];
@@ -60,6 +62,7 @@ export function reasonOf(text: string): { text: string; using: Item[] } | null {
   /* does X directly manage Y / is X Y's direct manager */
   if ((m = rx(`(?:does|is)\\s+${N}\\s+(?:directly\\s+manage|(?:the\\s+)?direct\\s+manager\\s+of)\\s+${N}`).exec(t)) || ((m = rx(`is\\s+${N}\\s+${N}'s\\s+direct\\s+(?:manager|boss)`).exec(t)))) {
     const [a, b] = [m[1], m[2]];
+    if (denied(a, b)) return { text: `No: you told me ${a} doesn't manage ${b}.`, using: [] };
     if (bossesOf(b).some(x => same(x, a))) return { text: `Yes, ${a} manages ${b} directly.`, using: [] };
     const c = chain(a, b);
     return { text: c ? `Not directly, as far as you've told me: ${c.slice(0, -1).map((x, k) => `${x} manages ${c[k + 1]}`).join(', and ')}.` : `Not that you've told me.`, using: [] };
@@ -67,6 +70,7 @@ export function reasonOf(text: string): { text: string; using: Item[] } | null {
   /* does X manage Y / is X Y's boss */
   if ((m = rx(`does\\s+${N}\\s+manage\\s+${N}`).exec(t)) || (m = rx(`is\\s+${N}\\s+${N}'s\\s+(?:boss|manager)`).exec(t))) {
     const [a, b] = [m[1], m[2]];
+    if (denied(a, b)) return { text: `No: you told me ${a} doesn't manage ${b}.`, using: [] };
     if (bossesOf(b).some(x => same(x, a))) return { text: `Yes, ${a} manages ${b}.`, using: [] };
     const c = chain(a, b);
     if (c) return { text: `Yes, through ${list(c.slice(1, -1))}: ${c.slice(0, -1).map((x, k) => `${x} manages ${c[k + 1]}`).join(', and ')}.`, using: [] };

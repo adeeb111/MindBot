@@ -1,23 +1,29 @@
 // The MindBot chat page: MindBot itself (src/), a small host for the browser, and the screen around them.
 // Everything runs in this browser; files and memory stay in its storage.
-import { respond, setHost, type Reply } from '../src/index';
+import { createMindBot, type Reply } from '../src/index';
 
 // ---------------------------------------------------------------- the host for a browser page
 
-interface Kept { name: string; text: string; modified: number }
+interface Kept { id: string; name: string; text: string; modified: number }
 const FILES = 'mindbot.files';
 let files: Kept[] = [];
-try { files = JSON.parse(localStorage.getItem(FILES) ?? '[]'); } catch { files = []; }
+try { files = (JSON.parse(localStorage.getItem(FILES) ?? '[]') as Kept[]).map(f => (f.id ? f : { ...f, id: `old-${f.name}` })); } catch { files = []; }
 const keepFiles = () => { try { localStorage.setItem(FILES, JSON.stringify(files)); return true; } catch { return false; } };
 
 /** A text file as the parts MindBot reads: each non-empty line, with where it is. */
 const unitsOf = (text: string) => text.split(/\r?\n/).map((t, k) => ({ where: `Line ${k + 1}`, text: t.trim() })).filter(u => u.text);
-const docs = () => files.map(f => ({ path: `/files/${f.name}`, name: f.name, modified: f.modified, units: unitsOf(f.text) }));
+const docs = () => files.map(f => ({ path: `/files/${f.id}`, name: f.name, modified: f.modified, units: unitsOf(f.text) }));
+/** A file is known by its content: the same text again is the same file; another text with the same name is another. */
+async function idOf(text: string) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
+}
 
-setHost({
+const bot = createMindBot({ space: 'mindbot', host: {
+  keepConversation: false,
   about: 'I\'m MindBot. I talk, remember what you tell me, and answer from the files you add, saying where each answer came from. No AI model: I run in this browser and nothing leaves it.',
   textUnits: (_name, bytes) => unitsOf(new TextDecoder().decode(bytes)),
-});
+} });
 
 // ---------------------------------------------------------------- the screen
 
@@ -26,10 +32,10 @@ const chat = $('chat'), form = $<HTMLFormElement>('ask'), q = $<HTMLTextAreaElem
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 interface Turn { me: string; reply?: Reply; why: string[]; ms: number }
-const LOG = 'mindbot.chat';
+/* the chat is kept only while this page is open: it is not written anywhere. What MindBot keeps (what you told it,
+   files you added) is listed by "what do you know about me" and wiped by Start over. */
 let turns: Turn[] = [];
-try { turns = JSON.parse(sessionStorage.getItem(LOG) ?? '[]'); } catch { turns = []; }
-const keepLog = () => { try { sessionStorage.setItem(LOG, JSON.stringify(turns.slice(-200))); } catch { /* not kept */ } };
+const keepLog = () => { if (turns.length > 200) turns = turns.slice(-200); };
 
 type Cite = { name: string; where: string };
 const cites = (cs?: Cite[]) => (cs?.length ? `<div class="cites">${cs.slice(0, 6).map(c => `<span class="cite">${esc(c.name)} · ${esc(c.where)}</span>`).join('')}</div>` : '');
@@ -86,7 +92,7 @@ async function send(text: string) {
   const prev = [...turns].reverse().find(x => x !== turn)?.me, last = turns[turns.length - 2]?.reply;
   const t0 = performance.now();
   try {
-    turn.reply = await respond(text, { docs: async () => docs(), attached: [], model: false, prev, lastKind: last?.kind, why: turn.why, now: new Date() });
+    turn.reply = await bot.respond(text, { docs: async () => docs(), attached: [], model: false, prev, lastKind: last?.kind, why: turn.why, now: new Date() });
   } catch (err) {
     turn.reply = { kind: 'none', text: `Something went wrong: ${(err as Error).message}` };
   }
@@ -101,8 +107,10 @@ q.addEventListener('input', () => { q.style.height = ''; q.style.height = `${Mat
 $<HTMLInputElement>('files').addEventListener('change', async e => {
   const input = e.target as HTMLInputElement;
   for (const f of Array.from(input.files ?? [])) {
-    const kept: Kept = { name: f.name, text: await f.text(), modified: f.lastModified };
-    files = [...files.filter(x => x.name !== f.name), kept];
+    const text = await f.text(), id = await idOf(text);
+    if (files.some(x => x.id === id)) continue;
+    const taken = files.filter(x => x.name === f.name || x.name.startsWith(`${f.name.replace(/\.[^.]+$/, '')} (`)).length;
+    files = [...files, { id, name: taken ? f.name.replace(/(\.[^.]+)?$/, ` (${taken + 1})$1`) : f.name, text, modified: f.lastModified }];
   }
   input.value = '';
   const ok = keepFiles();
@@ -119,9 +127,7 @@ $('copy').addEventListener('click', async () => {
 
 $('forget').addEventListener('click', () => {
   if (!confirm('Forget this chat, the files you added and everything MindBot learned here?')) return;
-  try { for (const k of Object.keys(localStorage)) if (/^(mindbot|pdfbrick)\./.test(k)) localStorage.removeItem(k); sessionStorage.clear(); } catch { /* nothing kept */ }
-  try { indexedDB.deleteDatabase('pdfbrick-ask'); } catch { /* none */ }
-  files = []; turns = []; draw();
+  void bot.forget().then(() => { try { localStorage.removeItem(FILES); } catch { /* nothing kept */ } files = []; turns = []; draw(); });
 });
 
 // ---------------------------------------------------------------- this build, and how far it has come since the start

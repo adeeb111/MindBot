@@ -4,6 +4,7 @@
 // chosen more, a line you groaned at less, one you told it to drop never again. Only Ask's own lines change; what your
 // files say is never reworded. Kept on this computer; Memory shows it and resets it.
 
+import { local } from './space';
 interface Shape {
   /** your last messages: words each, and whether casual (lowercase, chat words) */
   seen: { n: number; casual: boolean; bang: boolean }[];
@@ -12,11 +13,11 @@ interface Shape {
   weights: Record<string, number>;
   last?: { line: string; at: number };
 }
-const KEY = 'pdfbrick.ask.style';
+const KEY = 'ask.style';
 const empty = (): Shape => ({ seen: [], swaps: [], banned: [], weights: {} });
-function load(): Shape { try { return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<Shape> }; } catch { return empty(); } }
-function save(s: Shape) { try { localStorage.setItem(KEY, JSON.stringify({ ...s, seen: s.seen.slice(-30) })); } catch { /* this session only */ } }
-export const resetStyle = () => { try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } };
+function load(): Shape { try { return { ...empty(), ...JSON.parse(local.getItem(KEY) || '{}') as Partial<Shape> }; } catch { return empty(); } }
+function save(s: Shape) { try { local.setItem(KEY, JSON.stringify({ ...s, seen: s.seen.slice(-30) })); } catch { /* this session only */ } }
+export const resetStyle = () => { try { local.removeItem(KEY); } catch { /* nothing kept */ } };
 
 /** One of your messages, seen: how long, how casual, with "!" or not. */
 export function observe(text: string) {

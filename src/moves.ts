@@ -6,6 +6,7 @@
 // was said, in the person's own words, and never files a feeling as a fact. Messages about files, numbers or tools are
 // never read here: those are questions for the files.
 
+import { local, session } from './space';
 export type Move =
   | { key: 'react_awe' | 'handoff' | 'nudge' | 'laugh' | 'insulted' | 'vent' | 'listen' | 'loss' | 'receiving' | 'recall_none' }
   | { key: 'good_news' | 'setback' | 'plan' | 'listen_echo' | 'recall' | 'kept'; v: string; keep?: string };
@@ -42,22 +43,22 @@ const PEOPLE = /\bmy\s+(sister|brother|wife|husband|son|daughter|mum|mom|mother|
 const RECALL = /^\s*(?:what (?:were|are|was) we (?:talking about|on|doing)|where were we|what did (?:i|we) (?:just )?ask)\s*\??\s*$/i;
 
 /* remembering a person you named ("my sister is called Meg"): "ask" first (the default), "always" or "never" */
-const PEOPLE_KEY = 'pdfbrick.ask.keeppeople', PENDING = 'pdfbrick.ask.keeppending';
-export const keepPeople = (): 'ask' | 'always' | 'never' => { try { const v = localStorage.getItem(PEOPLE_KEY); return v === 'always' || v === 'never' ? v : 'ask'; } catch { return 'ask'; } };
-export const setKeepPeople = (v: 'ask' | 'always' | 'never') => { try { localStorage.setItem(PEOPLE_KEY, v); } catch { /* this session only */ } };
-export const askToKeep = (text: string) => { try { sessionStorage.setItem(PENDING, JSON.stringify({ text, at: Date.now() })); } catch { /* not asked */ } };
+const PEOPLE_KEY = 'ask.keeppeople', PENDING = 'ask.keeppending';
+export const keepPeople = (): 'ask' | 'always' | 'never' => { try { const v = local.getItem(PEOPLE_KEY); return v === 'always' || v === 'never' ? v : 'ask'; } catch { return 'ask'; } };
+export const setKeepPeople = (v: 'ask' | 'always' | 'never') => { try { local.setItem(PEOPLE_KEY, v); } catch { /* this session only */ } };
+export const askToKeep = (text: string) => { try { session.setItem(PENDING, JSON.stringify({ text, at: Date.now() })); } catch { /* not asked */ } };
 /** What Ask asked to remember in the last 5 minutes, waiting for yes or no. */
-export const pendingKeep = (): string | null => { try { const p = JSON.parse(sessionStorage.getItem(PENDING) || 'null') as { text: string; at: number } | null; return p && Date.now() - p.at < 5 * 60_000 ? p.text : null; } catch { return null; } };
-export const clearKeep = () => { try { sessionStorage.removeItem(PENDING); } catch { /* nothing waiting */ } };
+export const pendingKeep = (): string | null => { try { const p = JSON.parse(session.getItem(PENDING) || 'null') as { text: string; at: number } | null; return p && Date.now() - p.at < 5 * 60_000 ? p.text : null; } catch { return null; } };
+export const clearKeep = () => { try { session.removeItem(PENDING); } catch { /* nothing waiting */ } };
 
-const KEY = 'pdfbrick.ask.listen';
+const KEY = 'ask.listen';
 /** "Just let me vent": the next few messages are listened to, not fixed (4 messages, or 20 minutes). */
 function listening(now: number): boolean {
-  try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null') as { left: number; until: number } | null; return !!s && s.left > 0 && now < s.until; } catch { return false; }
+  try { const s = JSON.parse(session.getItem(KEY) || 'null') as { left: number; until: number } | null; return !!s && s.left > 0 && now < s.until; } catch { return false; }
 }
-function listen(now: number, left: number) { try { sessionStorage.setItem(KEY, JSON.stringify({ left, until: now + 20 * 60_000 })); } catch { /* this message only */ } }
-function heard(now: number) { try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null') as { left: number; until: number } | null; if (s) listen(now, s.left - 1); } catch { /* nothing to count */ } }
-export const stopListening = () => { try { sessionStorage.removeItem(KEY); } catch { /* not kept */ } };
+function listen(now: number, left: number) { try { session.setItem(KEY, JSON.stringify({ left, until: now + 20 * 60_000 })); } catch { /* this message only */ } }
+function heard(now: number) { try { const s = JSON.parse(session.getItem(KEY) || 'null') as { left: number; until: number } | null; if (s) listen(now, s.left - 1); } catch { /* nothing to count */ } }
+export const stopListening = () => { try { session.removeItem(KEY); } catch { /* not kept */ } };
 
 /** The move a message makes, or null when it is a question for the files (or nothing this reads). `raw` is the
  *  message as typed (names keep their capitals); `lastKind` is the kind of Ask's reply before it. */

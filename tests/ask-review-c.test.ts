@@ -20,10 +20,10 @@ it('PB-C01: a quoted comma stays inside its cell', async () => {
 it('PB-C02: numbers, emails and passwords are masked before anything is kept; keeping can be turned off', () => {
   expect(masked('my card is 4111 1111 1111 1111 and email me at a@b.com, password is hunter2')).toBe('my card is [number] and email me at [email], password is [hidden]');
   heard('my SIN is 123 456 789');
-  expect(localStorage.getItem('pdfbrick.ask.thread')).not.toMatch(/123 456 789/);
+  expect(localStorage.getItem('mindbot.ask.thread')).not.toMatch(/123 456 789/);
   keepThread(false);
   heard('this should not be kept');
-  expect(localStorage.getItem('pdfbrick.ask.thread')).not.toMatch(/should not be kept/);
+  expect(localStorage.getItem('mindbot.ask.thread')).not.toMatch(/should not be kept/);
 });
 
 it('PB-C04 and the review example: two things fit, so Ask asks which, and the answer settles it', () => {
@@ -42,9 +42,9 @@ it('PB-C05: when every line is banned, no banned words are said', () => {
 });
 
 it('PB-C06: what is past 30 days is deleted when read, not at the next save', () => {
-  localStorage.setItem('pdfbrick.ask.thread', JSON.stringify({ turns: [{ at: Date.now() - 40 * 86_400_000, text: 'old secret' }, { at: Date.now(), text: 'new' }], open: [] }));
+  localStorage.setItem('mindbot.ask.thread', JSON.stringify({ turns: [{ at: Date.now() - 40 * 86_400_000, text: 'old secret' }, { at: Date.now(), text: 'new' }], open: [] }));
   expect(backTo('back to the nothing')).toBeNull();
-  expect(localStorage.getItem('pdfbrick.ask.thread')).not.toMatch(/old secret/);
+  expect(localStorage.getItem('mindbot.ask.thread')).not.toMatch(/old secret/);
 });
 
 it('PB-C07: two tables on one sheet, a blank row between, each read with its own heading row', async () => {

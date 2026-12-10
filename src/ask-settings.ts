@@ -1,6 +1,7 @@
 /* Ask PDFBrick's own settings (the sheet behind its gear button): how much goes to a model, and which indexed folders
    Ask reads. Kept on this computer; the model itself is chosen in Settings ▸ Intelligence. */
 
+import { local } from './space';
 export interface AskSettings {
   /** Passages a model is given for one answer. */
   passages: 3 | 6 | 10;
@@ -11,12 +12,12 @@ export interface AskSettings {
   /** Indexed folders Ask does not read (the search box still does). */
   skip: string[];
 }
-const KEY = 'pdfbrick.ask.settings';
+const KEY = 'ask.settings';
 const FIRST: AskSettings = { passages: 6, history: 6, length: 'normal', skip: [] };
 
 export function askSettings(): AskSettings {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<AskSettings>;
+    const v = JSON.parse(local.getItem(KEY) || '{}') as Partial<AskSettings>;
     return {
       passages: v.passages === 3 || v.passages === 10 ? v.passages : 6,
       history: v.history === 0 ? 0 : 6,
@@ -26,7 +27,7 @@ export function askSettings(): AskSettings {
   } catch { return { ...FIRST }; }
 }
 export function setAskSettings(p: Partial<AskSettings>) {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...askSettings(), ...p })); } catch { /* this session only */ }
+  try { local.setItem(KEY, JSON.stringify({ ...askSettings(), ...p })); } catch { /* this session only */ }
 }
 
 /** What a model is told about length, and the longest answer kept. */

@@ -3,6 +3,7 @@
 // means..."), who is whose ("Polonius, father of Ophelia"), the names that come up across your files and which go
 // together, and, from your books, lines worth keeping, by theme. No model: patterns a document plainly states, counted
 // and linked. Every answer points to the file and the place it came from. Nothing leaves this computer.
+import { onSpace } from './space';
 import type { Doc } from './find';
 import { kvGet, kvSet, kvDel } from './askdb';
 
@@ -181,8 +182,9 @@ export async function learnKnowledge(docs: Doc[], pause: () => Promise<unknown> 
 
 // ---- kept between sessions
 
-const KEY = 'pdfbrick.ask.know';
+const KEY = 'ask.know';
 let kept: Know | null | undefined;
+onSpace(() => { kept = undefined; });
 /* (kept in IndexedDB, askdb.ts; in memory once read) */
 export function saveKnow(k: Know) { kept = k; void kvSet(KEY, k, 500_000); }
 /** Reads what was learned into memory (once a session; Ask calls it before answering). */

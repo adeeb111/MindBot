@@ -2,6 +2,7 @@
 // index, each answer with the file and page it came from; when the files do not hold the answer, it says so. A
 // request to do something becomes a flow card (the agent's bricks), on the files you attached or the files the request
 // names. Nothing runs until Run is pressed, and nothing leaves this computer.
+import { local, session } from './space';
 import { lifeLine } from './graph';
 import { understand, labelOf } from './understand';
 import { propose } from './agent';
@@ -114,7 +115,6 @@ export interface Sources {
 const DOING = new Set(terms([...BRICK_PHRASES.flatMap(([, ps]) => ps), ...TARGET_WORDS.flatMap(([, ps]) => ps), ...Object.keys(KIND_WORDS), ...STAMPS].join(' ')));
 
 const HELLO = 'Hi. Ask me about your files, or tell me what to do with them.';
-const HELP = 'Ask about your files and I answer with the file and page. Ask about a workbook ("total amount by region") and I work it out with Sheets\' own formulas. I also know PDFBrick inside out (its features, how it works and its code), PDF and Office files, and Linux commands, and I do sums ("15% of 4,820"). Say what to do ("combine the March invoices into one sheet") and I make a flow to check and run. If I don\'t know, I say so.';
 export const NO_INDEX = 'No folders are indexed yet. Add the folders with your files, then ask again.';
 export const NOT_FOUND = 'I couldn\'t find that in your files.';
 
@@ -142,13 +142,13 @@ export function followUp(prev: string, text: string): string | null {
 /** Ask's reply to a message. First what is about you, not your files, in Ask's one voice (talk.ts, voice.ts): a crisis,
  *  what you tell it ("call me Adeeb", "on Oct 22 wish me…", "when a file is done say…"), small talk and feelings, what
  *  it learned from your files. Then the answer, with a greeting back or a kind word before it when the message had one. */
-const LAST_CITES = 'mindbot.cites', LAST_CALC = 'mindbot.calc', TOPIC = 'mindbot.topic';
-const session = { get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* not kept */ } } };
+const LAST_CITES = 'chat.cites', LAST_CALC = 'chat.calc', TOPIC = 'chat.topic';
+const sess = { get: (k: string) => { try { return session.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { session.setItem(k, v); } catch { /* not kept */ } } };
 
 export async function respond(text: string, src: Sources): Promise<Reply> {
   const r = await respondTo(text, src);
   /* where the last answer came from, for "where did that come from?" (this conversation only) */
-  if (src.whole !== false) { const cs = 'cites' in r ? (r as { cites?: Cite[] }).cites : 'files' in r ? (r as { files?: Cite[] }).files : undefined; try { if (cs?.length) sessionStorage.setItem(LAST_CITES, JSON.stringify(cs.slice(0, 4))); else if (r.kind !== 'say' || !/^From /.test((r as { text: string }).text)) sessionStorage.removeItem(LAST_CITES); } catch { /* not kept */ } }
+  if (src.whole !== false) { const cs = 'cites' in r ? (r as { cites?: Cite[] }).cites : 'files' in r ? (r as { files?: Cite[] }).files : undefined; try { if (cs?.length) session.setItem(LAST_CITES, JSON.stringify(cs.slice(0, 4))); else if (r.kind !== 'say' || !/^From /.test((r as { text: string }).text)) session.removeItem(LAST_CITES); } catch { /* not kept */ } }
   /* the same question again with nothing found: said once how to teach it, instead of the same "not found" */
   if (r.kind === 'none' && src.whole !== false) { const Sd = await import('./said'); const q = Sd.askOf(text); if (q) return { kind: 'say', text: Sd.answerAbout(q).text }; }
   /* nothing found and the question wasn't about files: "I don't know", not "not in your files" (checking) */
@@ -213,9 +213,9 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     if (Sd.secretSaid(text)) { note('A secret: not kept.'); return { kind: 'say', text: Sd.SECRET }; }
     const told = Sd.tellOf(text);
-    if (told) { if (told.s === 'you') session.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
+    if (told) { if (told.s === 'you') sess.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
     const q = Sd.askOf(text);
-    if (q) { session.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
+    if (q) { sess.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
   }
   /* reasoned from what you said about people (reason.ts) */
   { const why = (await import('./reason')).reasonOf(text); if (why) { note('Reasoned from what you stated about people: no files used.'); return { kind: 'say', text: why.text }; } }
@@ -232,17 +232,28 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   }
   /* "where did that come from?": the source of the last answer */
   if (/^\s*(?:where\s+(?:did|does)\s+(?:that|this|it)\s+come\s+from|where(?:'s|\s+is)\s+(?:that|this)\s+from|which\s+(?:file|document)\s+(?:says|said|is)\s+(?:that|this|it)|what(?:'s|\s+is)\s+(?:the|your)\s+source|source)\s*\??\s*$/i.test(t)) {
-    const cs = JSON.parse(session.get(LAST_CITES) ?? '[]') as Cite[];
+    const cs = JSON.parse(sess.get(LAST_CITES) ?? '[]') as Cite[];
     note(cs.length ? 'The source of the last answer.' : 'The last reply had no source.');
     return { kind: 'say', text: cs.length ? `From ${cs.map(c => `${c.name}${c.where ? ` (${c.where})` : ''}`).join(', ')}.` : 'That last one wasn\'t from a file: it came from our conversation.' };
   }
   /* "it" after something of yours ("my car is a Corolla" → "what year is it?") */
-  { const top = JSON.parse(session.get(TOPIC) ?? 'null') as { rel: string; said: string } | null, m = /^\s*(what|which|how)\s+(\w+)\s+is\s+it\s*\??\s*$/i.exec(t);
+  { const top = JSON.parse(sess.get(TOPIC) ?? 'null') as { rel: string; said: string } | null, m = /^\s*(what|which|how)\s+(\w+)\s+is\s+it\s*\??\s*$/i.exec(t);
     if (m && top && src.prev === top.said) { note(`"it" read as your ${top.rel}, from the message before.`); return { kind: 'say', text: `You haven't told me ${m[1].toLowerCase()} ${m[2].toLowerCase()} your ${top.rel} is.` }; } }
   /* the clock: "what year is it", "what's the date", "what day is it" */
   { const now = src.now ?? new Date(), m = /^\s*(?:what(?:'s|\s+is)\s+(?:the\s+)?(date|time|day|year|month)(?:\s+(?:today|now|it))?|what\s+(year|day|month|time)\s+is\s+it(?:\s+(?:today|now))?)\s*\??\s*$/i.exec(t);
     if (m) { const k = (m[1] ?? m[2]).toLowerCase(); note('From this device\'s clock.'); return { kind: 'say', text: k === 'year' ? `It's ${now.getFullYear()}.` : k === 'month' ? `It's ${now.toLocaleDateString('en-CA', { month: 'long' })}.` : k === 'time' ? `It's ${now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : `It's ${now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.` }; } }
-  { const k = Tg.taughtFor(text); if (k) { note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: Tg.namesApp(k.a) ? (await Tg.selfText()) : k.a }; } }
+  { const k = Tg.taughtFor(text); if (k) {
+    const mine = Tg.namesApp(k.a) ? (await Tg.selfText()) : k.a;
+    /* a taught answer never stands in for what your files say: when they answer it, theirs comes first */
+    if ((await src.docs().catch(() => [])).length) {
+      const f = await answerTo(text, src);
+      if ((f.kind === 'answer' && f.from === 'files' && f.state !== 'closest') || f.kind === 'sum' || f.kind === 'calc' || f.kind === 'compare') {
+        note(`You taught an answer for this ("${k.a}"), but your files answer it: theirs comes first.`);
+        return { ...f, lead: `Your files say this (you once told me "${mine.slice(0, 80)}"):` } as Reply;
+      }
+    }
+    note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: mine };
+  } }
   /* your language: "speak English", "speak Bangla", or a message written in another script */
   const L = await import('./lang');
   let langLead: string | undefined, langDir: string | undefined;
@@ -298,7 +309,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   /* "a Stoic thought", "/stoic"; "no more quotes" */
   if (/^\s*(?:\/stoic|(?:give me |share |tell me )?(?:a |another )?stoic (?:thought|quote|line)|what would (?:a stoic|epictetus|marcus aurelius) say\??)\s*[.!?]*\s*$/i.test(t)) {
     const St = await import('./stoic'), th = await St.thought();
-    note('A short passage from the Stoics, from the texts that come with PDFBrick.');
+    note('A short passage from the Stoics, from the public-domain texts MindBot comes with.');
     if (th) return { kind: 'answer', text: `“${th.text}”\n${St.AUTHOR[th.book]}, ${th.book}`, cites: [{ path: `pack:stoic:${th.book.toLowerCase()}`, name: `${th.book} · ${St.AUTHOR[th.book]}`, where: th.where }], from: 'files', fixed: [], state: 'verified', checks: [{ label: 'Quoted from the text, public domain', ok: true }] } as Reply;
   }
   if (/^\s*(?:no more|stop (?:the|with the)|no) (?:quotes|philosophy|stoic(?: quotes| lines)?)\s*[.!]*\s*$/i.test(t)) { (await import('./stoic')).quotesOff(true); return { kind: 'say', text: 'Okay, no more quotes from me. Ask for “a Stoic thought” any time.' }; }
@@ -524,10 +535,10 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   }
   /* a sum is worked out, never searched for */
   /* a sum that goes on from the last one: "and times 2?", "now double it", "minus 5" */
-  const lastCalc = session.get(LAST_CALC), on = lastCalc ? /^\s*(?:and|then|now|ok|so)?\s*(?:what(?:'s|\s+is)\s+)?(?:(times|multiplied by|x|\*|plus|\+|add|minus|-|less|take away|divided by|over|\/)\s*(-?\d+(?:\.\d+)?)|(double|triple|halve|square)\s+(?:it|that))\s*\??\s*$/i.exec(text) : null;
+  const lastCalc = sess.get(LAST_CALC), on = lastCalc ? /^\s*(?:and|then|now|ok|so)?\s*(?:what(?:'s|\s+is)\s+)?(?:(times|multiplied by|x|\*|plus|\+|add|minus|-|less|take away|divided by|over|\/)\s*(-?\d+(?:\.\d+)?)|(double|triple|halve|square)\s+(?:it|that))\s*\??\s*$/i.exec(text) : null;
   const f = on ? `=(${lastCalc})${on[3] ? ({ double: '*2', triple: '*3', halve: '/2', square: '^2' } as Record<string, string>)[on[3].toLowerCase()] : `${/times|multipl|x|\*/i.test(on[1]) ? '*' : /plus|\+|add/i.test(on[1]) ? '+' : /minus|-|less|take/i.test(on[1]) ? '-' : '/'}${on[2]}`}` : formulaOf(text);
   if (on) note(`Goes on from the last sum (${lastCalc}).`);
-  if (f) { note(`Read as a sum: ${f.replace(/^=/, '')}`); note('Worked out exactly, not estimated.'); const v = calculate(f); if (v !== null) session.set(LAST_CALC, v); return v !== null ? { kind: 'calc', formula: f, result: v } : { kind: 'none', text: 'I couldn\'t work that sum out. Check the numbers and signs, or the units (they must measure the same thing).' }; }
+  if (f) { note(`Read as a sum: ${f.replace(/^=/, '')}`); note('Worked out exactly, not estimated.'); const v = calculate(f); if (v !== null) sess.set(LAST_CALC, v); return v !== null ? { kind: 'calc', formula: f, result: v } : { kind: 'none', text: 'I couldn\'t work that sum out. Check the numbers and signs, or the units (they must measure the same thing).' }; }
   /* a model that does not answer in time is not waited for: the file's own lines are shown instead */
   if (src.ask) src = { ...src, ask: waited(src) };
   /* "PO means purchase order": your words, kept in the glossary and used when searching */
@@ -543,7 +554,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     if (!m || !src.tools || saysLinux(text) || aboutCode(text)) return null;
     const q = m[1].replace(/\b(in|with|using|by|from within) (pdfbrick|this app|the app)\b/gi, ' ').replace(/\b(a|an|the|my|this|that|these|those|some|it|them|of|on|onto|into one|together|please|so|is|be|all|several|two|many|multiple)\b/gi, ' ').replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim();
     const list = q ? src.tools(q).slice(0, 3) : [];
-    if (list.length) note(`Read as how to do something in PDFBrick: the tools that fit "${q}".`);
+    if (list.length) note(`Read as how to do something in the app: the tools that fit "${q}".`);
     return list.length ? { kind: 'tools', tools: list } : null;
   };
   if (/\b(pdfs?|pages?|scans?|scanned|pdfbrick)\b/i.test(text) && !src.attached.length) { const how = toolsFor(); if (how) return how; }
@@ -551,13 +562,13 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   if (src.app && aboutApp(text) && asksApp(text)) {
     const k = await src.app().catch(() => null), said = k && await askApp(text, k, (await src.packs?.() ?? []).filter(d => !d.path.startsWith('pack:linux:') && !d.path.startsWith('pack:stoic:')), src.meaning);
     if (said) {
-      note(`Read as a question about PDFBrick: answered from its own documents and the notes in its code (${k.code.length} files), as they were when this version was built.`);
+      note(`Read as a question about the app: answered from its own documents and the notes in its code (${k.code.length} files), as they were when this version was built.`);
       const own = !said.plain && src.model && src.ask ? await answer(text, Object.assign([...said.cites], { fixed: [] }), src.ask, null, devSystem(), { before: src.before, passages: src.passages, length: src.length }) : null;
       const model = own?.from === 'model';
       if (own) note(model ? 'The model wrote it from those parts; its numbers and quotes were checked against them.' : 'The model\'s version did not check out, so the part is shown as written.');
       return { kind: 'answer', text: model ? own.text : said.text, cites: (model ? own.cites : said.cites).map(cite), from: model ? 'model' : 'files', fixed: [], state: model ? 'inferred' : 'verified', checks: [{ label: 'From PDFBrick\'s own documents and code, as of this version', ok: true }] };
     }
-    note('PDFBrick\'s own documents do not say, so I searched your files and the guides.');
+    note('The app\'s own documents do not say, so I searched your files and the guides.');
   }
   /* what the search box does: tools by name, and words in the open file (then in your folders) */
   if (src.tools && /\btools?\b/i.test(text) && /^(find|show|open|where|which|search|look|get|use|i need|is there)/i.test(text.trim())) {
@@ -606,7 +617,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   note(what === 'act' ? `Read as something to do: ${own.steps.map(x => labelOf(x.step)).join(' → ') || 'no bricks found'}.` : what === 'find' ? 'Read as: find files.' : what === 'ask' ? 'Read as a question.' : `Read as: ${what}.`);
   if (own.fixed.length) note(`Spelling: ${own.fixed.map(x => `${x.said} → ${x.word}`).join(', ')}.`);
   if (what === 'hello') return { kind: 'say', text: HELLO };
-  if (what === 'help') return { kind: 'say', text: (await import('./host')).host().help ?? HELP };
+  if (what === 'help') return { kind: 'say', text: await (await import('./taught')).canText() };
   /* "last month", "in March", "since Monday": only files from then */
   const span = whenSaid(text, src.now);
   if (span) note(`Time: "${span.said}" is ${new Date(span.from).toDateString()} to ${new Date(span.to).toDateString()}.`);
@@ -919,7 +930,7 @@ const EVERYDAY_WORDS = ['ls', 'cd', 'cp', 'mv', 'rm', 'mkdir', 'chmod', 'chown',
 export const aboutMe = (q: string) => /\b(how (do|does|did|can|could) (you|it|this|ask pdfbrick) (work|talk|speak|understand|know|answer|think|learn|chat|reply)|are you (online|offline|an? ai|ai|a bot|a robot|chatgpt|gpt|claude|connected|on the internet|using the internet|real|human)|is (this|it) (an? )?(ai|online|chatgpt|connected)|who (made|built|are|is) (you|this)|what are you|do you (use|need|send|go to) (the )?(internet|cloud|web)|where do (your|the) answers come from|how are you (made|built|designed))\b/i.test(q);
 
 // ---- the thread, kept on this computer (what files were attached is kept by name only)
-export function thread(): Msg[] { try { const l = JSON.parse(localStorage.getItem(KEYS.thread) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
+export function thread(): Msg[] { try { const l = JSON.parse(local.getItem(KEYS.thread) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
 /** Kept under its budget (memory.ts): the oldest messages go first. */
 export function keep(l: Msg[]) { store('thread', l.slice(-100)); }
 export function clearThread() { clearPart('thread'); }

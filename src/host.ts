@@ -21,6 +21,9 @@ export type Hidden = 'invisible' | 'white';
 export interface Host {
   /** what it says when asked what it is ("what's this", "what can you do") */
   about?: string;
+  /** false: nothing of the conversation itself is kept between visits (what you tell it to keep still is); the
+   *  default keeps a masked record for 30 days, so it can pick up where you left off */
+  keepConversation?: boolean;
   /** what it says when asked what it can do ("what can you do", "help") */
   help?: string;
   /** the app's own knowledge: is this question about the app, and its answer */

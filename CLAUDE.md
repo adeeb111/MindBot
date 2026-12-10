@@ -23,8 +23,19 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   - **Open set:** failures are listed to work on. Its per-kind floors may rise, never fall.
   - **Sealed set (seed 7331, other wordings):** only run and scored. Never look at what failed, never tune to it.
     It started at 14/52 and was 46/52 after Phase 5.
+- **Honest limit:** sealed sets kept in this repo can be read by any agent working here. They protect against
+  tuning only because the rule says so. A truly sealed set has to live outside the repo (Phase 9).
 - The chat page's header shows both sealed scores ("Talk" and "Files") against the start (site/baseline.json).
 - Don't overwrite an existing test file; add a new one.
+
+## Instances and storage
+- Apps use `createMindBot({ host, space })` (src/index.ts). Each has its own host and its own namespace for
+  everything it keeps.
+- Turns run one at a time, across all instances.
+- All storage goes through `src/space.ts` (`local`, `session`). Never touch `localStorage` or `sessionStorage`
+  directly in `src/`.
+- A module that holds memory between turns registers `onSpace(reset)`.
+- PDFBrick uses `space: 'pdfbrick'`, which keeps its old keys.
 
 ## Shapes
 `src/contracts.ts` holds what everything known is made of (Item, Source, Frame, Evidence, Gap). New memory and

@@ -44,6 +44,7 @@ export function formulaOf(text: string): string | null {
  *  MAX, ROUND, ABS, SQRT. Anything else is not worked out (null), never guessed. */
 function basic(formula: string): string | null {
   const src = formula.replace(/^=/, '').replace(/\s+/g, '');
+  if (src.length > 300) return null;
   let i = 0;
   const FN: Record<string, (a: number[]) => number> = {
     SUM: a => a.reduce((x, y) => x + y, 0), AVERAGE: a => a.reduce((x, y) => x + y, 0) / a.length,
@@ -51,24 +52,28 @@ function basic(formula: string): string | null {
     ABS: a => Math.abs(a[0]), SQRT: a => Math.sqrt(a[0]),
   };
   const fail = () => { throw new Error('not a sum'); };
+  let depth = 0;
   const atom = (): number => {
-    if (src[i] === '(') { i++; const v = add(); if (src[i++] !== ')') fail(); return v; }
-    if (src[i] === '-') { i++; return -atom(); }
-    if (src[i] === '+') { i++; return atom(); }
+    if (src[i] === '(') { if (++depth > 50) fail(); i++; const v = add(); if (src[i++] !== ')') fail(); depth--; return v; }
     const fn = /^[A-Z]+(?=\()/i.exec(src.slice(i));
     if (fn) {
       const f = FN[fn[0].toUpperCase()]; if (!f) fail();
+      if (++depth > 50) fail();
       i += fn[0].length + 1; const args: number[] = [];
       while (src[i] !== ')') { args.push(add()); if (src[i] === ',') i++; else if (src[i] !== ')') fail(); }
-      i++; return f(args);
+      i++; depth--;
+      if (!args.length || (/^(?:ABS|SQRT)$/i.test(fn[0]) && args.length !== 1) || (/^ROUND$/i.test(fn[0]) && args.length > 2)) fail();
+      return f(args);
     }
     const n = /^\d+(?:\.\d+)?/.exec(src.slice(i)); if (!n) fail();
     i += n![0].length; let v = Number(n![0]);
     while (src[i] === '%') { v /= 100; i++; }
     return v;
   };
-  const pow = (): number => { const b = atom(); if (src[i] === '^') { i++; return b ** pow(); } return b; };
-  const mul = (): number => { let v = pow(); while (src[i] === '*' || src[i] === '/') { const op = src[i++], r = pow(); v = op === '*' ? v * r : v / r; } return v; };
+  /* a sign binds looser than a power, as in maths: -2^2 is -(2^2) = -4 */
+  const pow = (): number => { const b = atom(); if (src[i] === '^') { i++; return b ** unary(); } return b; };
+  const unary = (): number => { if (src[i] === '-') { i++; return -unary(); } if (src[i] === '+') { i++; return unary(); } return pow(); };
+  const mul = (): number => { let v = unary(); while (src[i] === '*' || src[i] === '/') { const op = src[i++], r = unary(); v = op === '*' ? v * r : v / r; } return v; };
   const add = (): number => { let v = mul(); while (src[i] === '+' || src[i] === '-') { const op = src[i++], r = mul(); v = op === '+' ? v + r : v - r; } return v; };
   try {
     const v = add();

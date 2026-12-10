@@ -23,6 +23,8 @@ export interface Item {
   when?: string;
   /** how sure: 1 for your own word or an exact table cell, lower for a pattern read from prose */
   confidence: number;
+  /** said not to hold ("John doesn't manage David"): a known no, not an unknown */
+  negated?: boolean;
   /** which app or part it belongs to; none: everywhere */
   scope?: string;
 }

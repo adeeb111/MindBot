@@ -3,11 +3,12 @@
 // one click puts the tool's own default back. Only choices from a list are learned (never typed text or passwords),
 // only while "Learn from what you do" is on, and only on this PC.
 
+import { local } from './space';
 import { learningOn } from './memory';
 
-const KEY = 'pdfbrick.ask.usual';
+const KEY = 'ask.usual';
 type Counts = Record<string, Record<string, number>>;
-const read = (): Counts => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v === 'object' ? v as Counts : {}; } catch { return {}; } };
+const read = (): Counts => { try { const v = JSON.parse(local.getItem(KEY) || '{}'); return v && typeof v === 'object' ? v as Counts : {}; } catch { return {}; } };
 
 /** Counts a choice made in a tool's form. */
 export function chose(tool: string, field: string, value: string) {
@@ -19,7 +20,7 @@ export function chose(tool: string, field: string, value: string) {
   all[k] = c;
   const keys = Object.keys(all);
   if (keys.length > 400) delete all[keys[0]];
-  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* not kept */ }
+  try { local.setItem(KEY, JSON.stringify(all)); } catch { /* not kept */ }
 }
 
 /** Your usual choice for a field: picked at least 3 times and at least two times in three, and not the default already. */
@@ -33,7 +34,7 @@ export function usual(tool: string, field: string, fallback: string): string | n
 }
 
 /** Forgets every usual choice ("Start fresh" in Memory). */
-export function forgetUsual() { try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } }
+export function forgetUsual() { try { local.removeItem(KEY); } catch { /* nothing kept */ } }
 
 /** Every usual choice learned now: the tool, the option and the choice. */
 export function usualList(): { tool: string; field: string; value: string }[] {

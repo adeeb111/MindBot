@@ -3,26 +3,29 @@
 // day, once, Ask asks how the thing went ("Did your car get sorted?"). Only what you told it about your plans and your
 // days is followed up, never a loss, and each thing at most once. Kept on this computer, for 30 days.
 
+import { host } from './host';
+import { local } from './space';
 export type Kind = 'good_news' | 'plan' | 'setback' | 'receiving';
 interface Turn { at: number; text: string }
 interface Open { id: string; kind: Kind; said: string; topic: string; at: number; asked?: boolean; done?: boolean }
 interface Thread { turns: Turn[]; open: Open[]; lastSeen?: number; /** "it's fixed" when two things fit: which, asked */ pending?: { good: boolean; ids: string[]; at: number }; /** you said not to keep what we talk about */ off?: boolean }
 
-const KEY = 'pdfbrick.ask.thread', DAY = 86_400_000, KEEP = 30 * DAY;
+const KEY = 'ask.thread', DAY = 86_400_000, KEEP = 30 * DAY;
 function load(now = Date.now()): Thread {
   try {
-    const t = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<Thread>;
+    const t = JSON.parse(local.getItem(KEY) || '{}') as Partial<Thread>;
     const out: Thread = { turns: (t.turns ?? []).filter(x => now - x.at < KEEP), open: (t.open ?? []).filter(x => now - x.at < KEEP), lastSeen: t.lastSeen, pending: t.pending, off: t.off };
     /* (what is past 30 days is deleted from the computer now, not at the next save) */
     if (out.turns.length !== (t.turns ?? []).length || out.open.length !== (t.open ?? []).length) save(out);
     return out;
   } catch { return { turns: [], open: [] }; }
 }
-function save(t: Thread) { try { localStorage.setItem(KEY, JSON.stringify({ ...t, turns: t.turns.slice(-300), open: t.open.slice(-40) })); } catch { /* this session only */ } }
-export const forgetThread = () => { try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } };
+function save(t: Thread) { try { local.setItem(KEY, JSON.stringify({ ...t, turns: t.turns.slice(-300), open: t.open.slice(-40) })); } catch { /* this session only */ } }
+export const forgetThread = () => { try { local.removeItem(KEY); } catch { /* nothing kept */ } };
 
 /** One of your messages, kept in the thread. Returns how long it was since the one before (for "welcome back"). */
 export function heard(text: string, now = Date.now()): number {
+  if (host().keepConversation === false) return 0;
   const t = load(now), gap = t.lastSeen ? now - t.lastSeen : Infinity;
   save({ ...t, turns: t.off ? [] : [...t.turns, { at: now, text: masked(text).slice(0, 300) }], lastSeen: now });
   return gap;

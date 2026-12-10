@@ -5,6 +5,7 @@
 // vent, or when you said no more quotes. "A Stoic thought" asks for one; questions about them are answered from the
 // texts, with the place.
 
+import { local } from './space';
 export interface Passage { book: 'Meditations' | 'Enchiridion' | 'Discourses'; where: string; text: string }
 let pack: Promise<Passage[]> | null = null;
 export const stoicPassages = () => pack ??= import('./stoic.json').then(m => (m.default as unknown as { passages: Passage[] }).passages).catch(() => { pack = null; return []; });
@@ -18,20 +19,20 @@ export const LINES = {
 };
 const FOR: Record<string, keyof typeof LINES> = { setback: 'events', receiving: 'views', frust: 'control', stress: 'control' };
 
-const KEY = 'pdfbrick.ask.stoic';
+const KEY = 'ask.stoic';
 const today = (now: Date) => now.toISOString().slice(0, 10);
 /** No more Stoic lines in conversation ("no more quotes"); asking for one still works. */
 export function quotesOff(off?: boolean): boolean {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}') as { day?: string; off?: boolean }; if (off !== undefined) localStorage.setItem(KEY, JSON.stringify({ ...s, off })); return off ?? !!s.off; } catch { return false; }
+  try { const s = JSON.parse(local.getItem(KEY) || '{}') as { day?: string; off?: boolean }; if (off !== undefined) local.setItem(KEY, JSON.stringify({ ...s, off })); return off ?? !!s.off; } catch { return false; }
 }
 /** The line to add after a reply of this kind, or null: at most once a day, and never when turned off. */
 export function stoicLine(kind: string, now = new Date()): string | null {
   const which = FOR[kind];
   if (!which) return null;
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || '{}') as { day?: string; off?: boolean };
+    const s = JSON.parse(local.getItem(KEY) || '{}') as { day?: string; off?: boolean };
     if (s.off || s.day === today(now)) return null;
-    localStorage.setItem(KEY, JSON.stringify({ ...s, day: today(now) }));
+    local.setItem(KEY, JSON.stringify({ ...s, day: today(now) }));
   } catch { return null; }
   const l = LINES[which];
   return `Epictetus put it this way: “${l.text}” (${l.where})`;
