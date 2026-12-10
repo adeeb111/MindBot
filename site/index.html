@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MindBot</title>
+  <meta name="description" content="Talk with MindBot: no AI model, no GPU, nothing leaves your device.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="logo.svg" alt="" width="32" height="32"><span>MindBot</span></div>
+    <div class="build" id="build" aria-label="This build"></div>
+  </header>
+
+  <main id="chat" class="chat" aria-live="polite"></main>
+
+  <section class="bar">
+    <div class="tools">
+      <label class="tool" title="Add text files for it to learn from (.txt, .md, .csv, .json)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6M9 15h6"/></svg>
+        <span id="filecount">Files</span>
+        <input id="files" type="file" multiple accept=".txt,.md,.csv,.tsv,.json,.log" hidden>
+      </label>
+      <button class="tool" id="copy" title="Copy this chat, with how each reply was worked out, to paste into a review">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+        <span>Copy chat</span>
+      </button>
+      <button class="tool" id="forget" title="Forget this chat, its files and everything it learned here">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+        <span>Start over</span>
+      </button>
+    </div>
+    <form id="ask" class="ask" autocomplete="off">
+      <textarea id="q" rows="1" placeholder="Say something…" aria-label="Message"></textarea>
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <p class="fine">No AI model. Runs in this browser; your files and chat stay on this device. It can be wrong.</p>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

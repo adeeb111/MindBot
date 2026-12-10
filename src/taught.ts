@@ -9,7 +9,9 @@ import { read, store } from './memory';
 
 export interface Taught { q: string; a: string; at: number }
 
-export const SELF = 'You\'re in PDFBrick, an offline editor for PDFs and Office files (Write, Sheets, Slides), with Draw, Data and its PDF tools. I\'m Ask: I find things in your files and answer with the file and page.';
+/* what it says about itself when no host says otherwise (PDFBrick's host gives PDFBrick's own description) */
+export const SELF = 'I\'m MindBot. I talk, remember what you tell me, and answer from your files, saying where each answer came from. No AI model: everything stays on this device.';
+export const selfText = async () => (await import('./host')).host().about ?? SELF;
 export const TEACH_HINT = 'I still can\'t answer that. To teach me, say: when I ask that, say … (your answer).';
 export const TAUGHT_WHICH = 'Which question? Say: when I ask "…", say … (your answer).';
 export const TAUGHT_SECRET = 'I don\'t keep numbers, emails or passwords in a taught answer. Say it without them.';
@@ -53,7 +55,7 @@ export function keepAnswer(q: string, a: string): boolean {
 export function forgetAnswer(q: string) { store('answers', taughtAnswers().filter(x => x.q !== q)); }
 export const taughtFor = (text: string): Taught | null => taughtAnswers().find(x => sameQuestion(x.q, text)) ?? null;
 /** "say PDFBrick", "tell me about this app": an answer that is the app itself, said from its own description. */
-export const namesApp = (a: string) => /^(?:about\s+)?(?:pdf\s?brick|this app|the app|the program)(?:\s+app)?$/i.test(unq(a)) || /^(?:explain|describe|tell (?:me )?about)\s+(?:pdf\s?brick|this app|the app)$/i.test(unq(a));
+export const namesApp = (a: string) => /^(?:about\s+)?(?:pdf\s?brick|mindbot|this app|the app|the program)(?:\s+app)?$/i.test(unq(a)) || /^(?:explain|describe|tell (?:me )?about)\s+(?:pdf\s?brick|mindbot|this app|the app)$/i.test(unq(a));
 
 /* the questions this session that found nothing; asked again, the reply says how to teach it (once) */
 const NONE = 'pdfbrick.ask.unanswered';

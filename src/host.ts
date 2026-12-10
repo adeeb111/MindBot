@@ -19,6 +19,8 @@ export interface BookReply { kind: 'book'; book: string; path?: string; ver?: nu
 export type Hidden = 'invisible' | 'white';
 
 export interface Host {
+  /** what it says when asked what it is ("what's this", "what can you do") */
+  about?: string;
   /** the app's own knowledge: is this question about the app, and its answer */
   aboutApp?(q: string): boolean;
   askApp?(q: string, k: Knows, extra: Doc[], m?: Meaning | null): Promise<Said | null>;

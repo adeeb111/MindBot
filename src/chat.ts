@@ -173,7 +173,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   if (out) { note('Read as a big decision about family, a partner or a job: not weighed in on, and nothing kept.'); return { kind: 'say', text: out }; }
   /* "what's it doing", "what is this": about the app itself, said from its own description before any search */
   const Tg = await import('./taught');
-  if (Tg.selfQuestion(text, src.attached.length) || Tg.selfQuestion(t, src.attached.length)) { note('Read as a question about the app itself: answered from its own description.'); return { kind: 'say', text: Tg.SELF }; }
+  if (Tg.selfQuestion(text, src.attached.length) || Tg.selfQuestion(t, src.attached.length)) { note('Read as a question about the app itself: answered from its own description.'); return { kind: 'say', text: (await Tg.selfText()) }; }
   /* "when I ask that, say …": an answer you taught, kept as yours (Memory ▸ Answers you taught); numbers, emails and
      passwords are not kept in one */
   const ta = Tg.answerTeaching(text, src.prev);
@@ -183,11 +183,11 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     if (masked(ta.a) !== ta.a) return { kind: 'say', text: Tg.TAUGHT_SECRET };
     if (!Tg.keepAnswer(ta.q, ta.a)) return { kind: 'say', text: Tg.TAUGHT_FULL };
     note(`You taught an answer for "${ta.q}". Kept in Memory as yours, apart from what your files say.`);
-    return { kind: 'say', text: `Got it. When you ask "${ta.q}", I'll answer: ${Tg.namesApp(ta.a) ? Tg.SELF : ta.a}` };
+    return { kind: 'say', text: `Got it. When you ask "${ta.q}", I'll answer: ${Tg.namesApp(ta.a) ? (await Tg.selfText()) : ta.a}` };
   }
   /* an answer you taught, for that question or one worded nearly the same (after the app's own answers and the safety
      checks above, so it never stands in for them) */
-  { const k = Tg.taughtFor(text); if (k) { note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: Tg.namesApp(k.a) ? Tg.SELF : k.a }; } }
+  { const k = Tg.taughtFor(text); if (k) { note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: Tg.namesApp(k.a) ? (await Tg.selfText()) : k.a }; } }
   /* your language: "speak English", "speak Bangla", or a message written in another script */
   const L = await import('./lang');
   let langLead: string | undefined, langDir: string | undefined;

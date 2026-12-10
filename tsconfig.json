@@ -24,7 +24,8 @@
   },
   "include": [
     "src",
-    "tests"
+    "tests",
+    "site"
   ],
   "exclude": [
     "tests/needs-pdfbrick"

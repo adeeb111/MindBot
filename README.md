@@ -1,5 +1,7 @@
 # MindBot
 
+**Talk to it:** https://adeeb111.github.io/MindBot/ (runs in your browser; nothing leaves it)
+
 **An engine that talks like a person, with no language model and no GPU.**
 
 MindBot learns from the files on your own PC, remembers what you tell it, reasons over what it knows and answers in

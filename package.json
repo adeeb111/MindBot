@@ -8,10 +8,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:comments": "node scripts/trailing-comments.mjs"
+    "check:comments": "node scripts/trailing-comments.mjs",
+    "build:site": "node scripts/build-site.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "pdf-lib": "^1.17.1",
     "ts5": "npm:typescript@^5.9.3",
