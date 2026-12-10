@@ -124,3 +124,84 @@ export function reasonOf(text: string): { text: string; using: Item[] } | null {
   if ((m = rx(`how\\s+old\\s+is\\s+${N}`).exec(t))) { const x = age(m[1]); return { text: x === null ? `You haven't told me ${m[1]}'s age.` : `${m[1]} is ${x}.`, using: [] }; }
   return null;
 }
+
+// ---------------------------------------------------------------- numbers in words, dates, and amounts in files
+
+const NUM_WORD: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, twenty: 20, thirty: 30, fifty: 50, hundred: 100, a: 1, an: 1 };
+const numOf = (w: string) => (/^\d+(?:\.\d+)?$/.test(w) ? Number(w) : NUM_WORD[w.toLowerCase()]);
+const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 2 }));
+
+/** "I had 5 apples and ate 2, how many are left?", "if I have 10 dollars and spend 4, how much is left?",
+ *  "I have 3 books and buy 2 more, how many do I have?": one taking away or adding, worked out and shown. */
+export function wordProblem(text: string): string | null {
+  const t = text.trim().replace(/[’`]/g, '\'');
+  const m = /^(?:if\s+)?i\s+(?:had|have|got)\s+(\$?\s*[\d.]+|\w+)\s+([a-z]+(?:\s+[a-z]+)?)\s*,?\s+(?:and\s+(?:then\s+)?|then\s+)?(?:i\s+)?([a-z]+(?:\s+away)?)\s+(\$?\s*[\d.]+|\w+)(?:\s+(?:more|of\s+them|of\s+those))?\s*,?\s+(?:how\s+(?:many|much)\b.*|what(?:'s|\s+is)\s+left.*)$/i.exec(t);
+  if (!m) return null;
+  const a = numOf(m[1].replace(/[$\s]/g, '')), b = numOf(m[4].replace(/[$\s]/g, '')), what = m[2].toLowerCase(), verb = m[3].toLowerCase();
+  if (a === undefined || b === undefined) return null;
+  const take = /^(?:ate|eat|spent|spend|lost|lose|gave away|give away|gave|give|used|use|sold|sell|broke|break|dropped|drop|paid|pay|took|take|threw away|throw away)$/.test(verb);
+  const add = /^(?:got|get|bought|buy|found|find|received|receive|earned|earn|made|make|added|add|picked|pick|won|win)$/.test(verb);
+  if (!take && !add) return null;
+  const r = take ? a - b : a + b, money = /^(?:dollars?|bucks|euros?|pounds?|taka)$/.test(what) || /\$/.test(m[1]);
+  const shown = money ? `$${fmt(r)}` : `${fmt(r)} ${r === 1 ? what.replace(/s$/, '') : what}`;
+  return `${shown}${take ? ' left' : ' in all'} (${fmt(a)} ${take ? '−' : '+'} ${fmt(b)}).`;
+}
+
+const HOLIDAY: Record<string, [number, number]> = { christmas: [12, 25], xmas: [12, 25], 'christmas day': [12, 25], 'new year': [1, 1], "new year's": [1, 1], "new year's day": [1, 1], 'new years': [1, 1], halloween: [10, 31], "valentine's day": [2, 14], valentines: [2, 14], "valentine's": [2, 14], 'canada day': [7, 1], 'boxing day': [12, 26], "new year's eve": [12, 31], 'new years eve': [12, 31] };
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** "how many days until christmas", "how long till Dec 25", "days until March 3": counted from today. */
+export function daysUntil(text: string, now: Date): string | null {
+  const m = /^(?:how\s+many\s+days|how\s+long|days)\s+(?:is\s+it\s+)?(?:until|till|til|to|before)\s+(.+?)\s*\??$/i.exec(text.trim());
+  if (!m) return null;
+  const w = m[1].toLowerCase().replace(/^the\s+/, '').replace(/\s+(?:day)$/, s => (HOLIDAY[`${m[1].toLowerCase()}`] ? s : ''));
+  let md = HOLIDAY[w] ?? HOLIDAY[w.replace(/\s+day$/, '')];
+  if (!md) {
+    const d = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?$/.exec(w) ?? /^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]{3})[a-z]*$/.exec(w);
+    if (!d) return null;
+    const [mon, day] = /^\d/.test(d[1]) ? [d[2], d[1]] : [d[1], d[2]];
+    const k = MONTHS.indexOf(mon);
+    if (k < 0) return null;
+    md = [k + 1, Number(day)];
+  }
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let target = new Date(now.getFullYear(), md[0] - 1, md[1]);
+  if (target < today) target = new Date(now.getFullYear() + 1, md[0] - 1, md[1]);
+  const days = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+  const name = m[1].replace(/^the\s+/i, '').replace(/^\p{Ll}/u, c => c.toUpperCase());
+  return days === 0 ? `${name} is today!` : `${days} day${days === 1 ? '' : 's'} until ${name} (${target.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}).`;
+}
+
+interface FileLine { name: string; path: string; where: string; text: string }
+const MONEY = /([$€£৳₹])\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/;
+/** The amount a file gives for a thing ("rent" → "The monthly rent is $1,600." → 1600), with the line it came from. */
+function amountOf(thing: string, lines: FileLine[]): { v: number; cur: string; at: FileLine } | null {
+  const w = thing.toLowerCase().replace(/^(?:the|my|our)\s+/, '').trim();
+  if (!w) return null;
+  const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+  for (const l of lines) { if (!re.test(l.text)) continue; const m = MONEY.exec(l.text); if (m) return { v: Number(m[2].replace(/,/g, '')), cur: m[1], at: l }; }
+  return null;
+}
+
+/** Sums and comparisons of amounts named in your files: "the rent plus the deposit", "which is more, the rent or
+ *  the deposit?", "is the deposit bigger than the rent?". Each amount is the file's own, with where it is. */
+export function fileMath(text: string, lines: FileLine[]): { text: string; cites: FileLine[] } | null {
+  const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '');
+  let m: RegExpExecArray | null, op: '+' | '-' | 'cmp' | 'cmp-big' | 'cmp-small' | null = null, a = '', b = '';
+  if ((m = /^(?:what(?:'s|\s+is)\s+|how\s+much\s+is\s+)?(?:the\s+)?(.+?)\s+(?:plus|and|\+)\s+(?:the\s+)?(.+?)(?:\s+(?:together|combined|in\s+total|altogether))?$/i.exec(t)) && /plus|\+|together|combined|total|altogether/i.test(t)) { op = '+'; [a, b] = [m[1], m[2]]; }
+  else if ((m = /^(?:what(?:'s|\s+is)\s+)?(?:the\s+)?(?:difference\s+between\s+)?(?:the\s+)?(.+?)\s+(?:minus|and|-)\s+(?:the\s+)?(.+)$/i.exec(t)) && /minus|difference/i.test(t)) { op = '-'; [a, b] = [m[1], m[2]]; }
+  else if ((m = /^which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s*,?\s+(?:the\s+)?(.+?)\s+or\s+(?:the\s+)?(.+)$/i.exec(t))) { op = /less|smaller|lower|cheaper/i.test(t) ? 'cmp-small' : 'cmp-big'; [a, b] = [m[1], m[2]]; }
+  else if ((m = /^is\s+(?:the\s+)?(.+?)\s+(more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than\s+(?:the\s+)?(.+)$/i.exec(t))) { op = /less|smaller|lower|cheaper/i.test(m[2]) ? 'cmp-small' : 'cmp-big'; [a, b] = [m[1], m[3]]; op = op === 'cmp-big' ? 'cmp' : op; }
+  if (!op) return null;
+  const x = amountOf(a, lines), y = amountOf(b, lines);
+  if (!x || !y) return null;
+  if (x.cur !== y.cur) return { text: `They're in different currencies (${x.cur} and ${y.cur}), so I won't add or compare them.`, cites: [x.at, y.at] };
+  const money = (v: number) => `${x.cur}${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const name = (s: string) => s.replace(/^(?:the|my|our)\s+/i, '');
+  if (op === '+') return { text: `${money(x.v + y.v)}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] };
+  if (op === '-') return { text: `${money(Math.abs(x.v - y.v))}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] };
+  if (x.v === y.v) return { text: `They're the same: ${money(x.v)} each.`, cites: [x.at, y.at] };
+  if (op === 'cmp') { const yes = x.v > y.v; return { text: `${yes ? 'Yes' : 'No'}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] }; }
+  const big = op === 'cmp-big', first = (x.v > y.v) === big ? a : b;
+  return { text: `The ${name(first)}: the ${name(a)} is ${money(x.v)} and the ${name(b)} is ${money(y.v)}.`, cites: [x.at, y.at] };
+}

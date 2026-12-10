@@ -210,6 +210,16 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   }
   /* reasoned from what you said about people (reason.ts) */
   { const why = (await import('./reason')).reasonOf(text); if (why) { note('Reasoned from what you stated about people: no files used.'); return { kind: 'say', text: why.text }; } }
+  /* word problems, days until a date, and sums or comparisons of amounts in your files (reason.ts) */
+  { const R = await import('./reason');
+    const wp = R.wordProblem(t); if (wp) { note('A word problem, worked out from its numbers.'); return { kind: 'say', text: wp }; }
+    const du = R.daysUntil(t, src.now ?? new Date()); if (du) { note('Counted from today on this device\'s clock.'); return { kind: 'say', text: du }; }
+    if (/\b(?:plus|minus|together|combined|altogether|difference|which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)|(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than)\b/i.test(t)) {
+      const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text })));
+      const fm = lines.length ? R.fileMath(t, lines) : null;
+      if (fm) { note('Each amount is the file\'s own; the sum or comparison is worked out exactly.'); return { kind: 'answer', text: fm.text, cites: fm.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; }
+    }
+  }
   /* "where did that come from?": the source of the last answer */
   if (/^\s*(?:where\s+(?:did|does)\s+(?:that|this|it)\s+come\s+from|where(?:'s|\s+is)\s+(?:that|this)\s+from|which\s+(?:file|document)\s+(?:says|said|is)\s+(?:that|this|it)|what(?:'s|\s+is)\s+(?:the|your)\s+source|source)\s*\??\s*$/i.test(t)) {
     const cs = JSON.parse(session.get(LAST_CITES) ?? '[]') as Cite[];
