@@ -1,0 +1,21 @@
+{
+  "name": "mindbot",
+  "version": "0.1.0",
+  "description": "An engine that talks like a person, with no language model and no GPU.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:comments": "node scripts/trailing-comments.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "happy-dom": "^21.0.4",
+    "pdf-lib": "^1.17.1",
+    "ts5": "npm:typescript@^5.9.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

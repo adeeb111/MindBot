@@ -1,0 +1,28 @@
+# Working on MindBot
+
+MindBot is the engine behind Ask (see README.md and docs/THEORY.md). It began as PDFBrick's `src/agent`, exported at
+PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it is ready.
+
+## The host boundary
+- `src/` holds MindBot only: conversation, memory, understanding, reasoning, answers.
+- Anything only an app has (its own description, tools, workflows, file formats, spreadsheet engine, model files)
+  comes through `Host` in `src/host.ts`. The stand-ins `app-knows.ts`, `agent.ts`, `understand.ts`, `book-ask.ts`,
+  `packs.ts`, `hidden.ts` and `calc.ts` only call the host.
+- Never import an app's code into `src/`.
+
+## Tests
+- `tests/`: MindBot on its own. `npm test` must pass.
+- `tests/needs-pdfbrick/`: tests of PDFBrick's side (workflows, packs, Learn cards, the chat screen). They are kept
+  to run again inside PDFBrick. They are not run here and not type-checked here.
+- `tests/academy/`: the Ask Academy.
+  - **Open set:** 200/200, except safety. Safety needs the host's workflows, so it scores 20 only inside PDFBrick.
+  - **Sealed set (seed 9001):** 106/200 here, 126/200 inside PDFBrick.
+  - **Never study the sealed set** or tune anything to it. Its floor may rise, never fall.
+- Don't overwrite an existing test file; add a new one.
+
+## Comments: never `//` after code
+A `// note` at the end of a line of code is a trap: code added later to the end of that line becomes part of the
+note. A note on its own line is fine. After code, write `/* note */`.
+
+## Before committing
+`npm run typecheck`, `npm test`, `npm run check:comments`.

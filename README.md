@@ -57,6 +57,14 @@ not to recreate ChatGPT in 30 MB.
 
 ## Status
 
+The code starts from PDFBrick's Ask, exported at PDFBrick `ebdbfe4`:
+- about 5,000 lines of conversation, memory, understanding and facts;
+- 164 tests;
+- the Ask Academy.
+
+App-only parts sit behind a host (`src/host.ts`). See [CLAUDE.md](CLAUDE.md).
+
+
 Phase 0: the design, the formats, and a proof-of-concept experiment (100 unseen documents, sealed questions) before
 the full build. See **[docs/THEORY.md](docs/THEORY.md)** for how and why it works, and the plan.
 

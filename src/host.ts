@@ -1,0 +1,47 @@
+/* The host: what the app MindBot runs inside gives it. MindBot itself is the conversation, memory, understanding and
+   reasoning; the host gives it what only the app has (its own description, its tools and workflows, reading its file
+   formats, a spreadsheet engine). Every part is optional: without it, that kind of question is simply not taken.
+   An app calls setHost() once at start (PDFBrick: src/mindbot-host.ts when MindBot is brought back). */
+import type { Doc, Passage } from './find';
+import type { Meaning } from './meaning';
+
+/** A step of a workflow the app can run (PDFBrick: a brick and its settings). */
+export interface WorkStep { step: string; [k: string]: unknown }
+/** A kind of file the app knows (PDFBrick: pdf, image, docx…). */
+export type Kind = string;
+/** What the app knows about itself: its help pages, code, commands and packages. */
+export interface Knows { docs: { file: string; name: string; parts: [string, string][] }[]; code: unknown[]; commands: [string, string][]; packages: string[] }
+export interface Said { text: string; cites: Passage[]; /** a list or a fact of the app's own: not for a model to word again */ plain?: boolean }
+export interface Context { kinds?: Partial<Record<Kind, number>>; last?: WorkStep[]; lessons?: { word: string; brick: string }[] }
+export interface Understood { steps: WorkStep[]; heard: { said: string; brick: string }[]; fixed: { said: string; word: string }[]; questions: string[]; notes: string[]; name: string; followUp: boolean }
+export interface AskBook { name: string; path?: string; modified?: number; sheets: unknown[]; at?: number }
+export interface BookReply { kind: 'book'; book: string; path?: string; ver?: number; sheet?: string; title: string; value?: string; formula?: string; rows?: [string, string][]; of?: number; notes: string[]; from: 'files' | 'model' }
+export type Hidden = 'invisible' | 'white';
+
+export interface Host {
+  /** the app's own knowledge: is this question about the app, and its answer */
+  aboutApp?(q: string): boolean;
+  askApp?(q: string, k: Knows, extra: Doc[], m?: Meaning | null): Promise<Said | null>;
+  /** questions about the app's source code, and the system text a model gets for them */
+  aboutCode?(q: string): boolean;
+  devSystem?: string;
+  /** a request to do something, read as a workflow of the app's steps */
+  understand?(text: string, ctx: Context): Promise<Understood>;
+  propose?(text: string, ctx: Context, o: { model?: boolean; ask?: (system: string, user: string, schema: object) => Promise<string | null> }): Promise<Understood & { from: 'memory' | 'model' | 'rules' }>;
+  labelOf?(id: string): string;
+  findTools?(q: string): { id: string; [k: string]: unknown }[];
+  /** reading files the app knows into text units */
+  textUnits?(name: string, bytes: Uint8Array): { where: string; page?: number; text: string }[];
+  /** spreadsheets: workbooks and questions about them */
+  books?: { isBook(name: string): boolean; readBook(name: string, bytes: Uint8Array): unknown[]; askBooks(q: string, books: AskBook[], o: { now?: Date | number; ask?: unknown; note: (s: string) => void }): Promise<BookReply | null> };
+  /** a spreadsheet formula worked out exactly ("=SUM(3,4)" → "7"), or null */
+  calculate?(formula: string): string | null;
+  /** the meaning model's files (tokenizer.json, model.safetensors), when the app ships them */
+  meaningFile?(name: string): Promise<ArrayBuffer>;
+  /** pages of a PDF with text a reader may not see */
+  hiddenPages?(bytes: Uint8Array, pages: number[]): Promise<Map<number, Hidden>>;
+}
+
+let current: Host = {};
+export const setHost = (h: Host) => { current = h; };
+export const host = () => current;
