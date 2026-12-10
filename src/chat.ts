@@ -145,6 +145,7 @@ export function followUp(prev: string, text: string): string | null {
 export async function respond(text: string, src: Sources): Promise<Reply> {
   const r = await respondTo(text, src);
   /* the same question again with nothing found: said once how to teach it, instead of the same "not found" */
+  if (r.kind === 'none' && src.whole !== false) { const Sd = await import('./said'); const q = Sd.askOf(text); if (q) return { kind: 'say', text: Sd.answerAbout(q).text }; }
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
   return r;
 }
@@ -188,6 +189,20 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   }
   /* an answer you taught, for that question or one worded nearly the same (after the app's own answers and the safety
      checks above, so it never stands in for them) */
+  /* what you tell it about you and your people (said.ts): forgotten, kept, or asked back */
+  { const Sd = await import('./said');
+    const gone = Sd.forgetOf(text);
+    if (gone) { note(`Forgot ${gone} fact${gone === 1 ? '' : 's'} you had stated.`); return { kind: 'say', text: 'Done, I\'ve forgotten that.' }; }
+    if (/^\s*(?:what(?:'s|s|\s+is)\s+my\s+name|what\s+do\s+you\s+call\s+me|who\s+am\s+i|do\s+you\s+(?:know|remember)\s+my\s+name|remind\s+me\s+(?:of\s+)?my\s+name)(?:\s+again)?\s*\??\s*$/i.test(t)) {
+      const n = (await import('./voice')).lifeGet('name')?.a;
+      note(n ? 'Answered from the name you gave.' : 'No name was given.');
+      return { kind: 'say', text: n ? `You're ${n}.` : 'You haven\'t told me your name yet. Say "call me …".' };
+    }
+    const told = Sd.tellOf(text);
+    if (told) { const it = Sd.tell(told, text); note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
+    const q = Sd.askOf(text);
+    if (q) { const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
+  }
   { const k = Tg.taughtFor(text); if (k) { note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: Tg.namesApp(k.a) ? (await Tg.selfText()) : k.a }; } }
   /* your language: "speak English", "speak Bangla", or a message written in another script */
   const L = await import('./lang');
@@ -331,7 +346,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
         return { ...again, lead: T.pick(said.act) } as Reply;
       }
     }
-    if (talk) { note('Read as small talk: a fixed line, chosen by what was said.'); return { kind: 'say', text: g && !T.techy(g.rest) ? `${g.line} ${talk.text}` : talk.text }; }
+    if (talk) { note('Read as small talk: a fixed line, chosen by what was said.'); return { kind: 'say', text: g && !T.techy(g.rest) ? `${g.line.replace(/\.$/, '!')} ${talk.text}` : talk.text }; }
     const f = T.frustrated(t);
     if (f) { note('It sounded frustrating: one kind line first (at most once in 30 minutes).'); lead = lead ? `${lead} ${f}` : f; }
   }

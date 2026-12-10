@@ -151,6 +151,8 @@ export const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu,
 /** What you told Ask about how it talks and about your dates, newest first: [label, card]. */
 export function told(sayDate: (md: string) => string): { label: string; q: string }[] {
   const out: { label: string; q: string }[] = [];
+  /* the facts you stated (said.ts), newest first */
+  try { for (const f of (JSON.parse(localStorage.getItem(KEYS.said) || '[]') as { id: string; s: string; rel: string; o: string; at: number }[]).sort((a, b) => b.at - a.at)) out.push({ label: f.s === 'you' ? `Your ${f.rel}: ${f.o}` : `${f.s} · ${f.rel} · ${f.o}`, q: `said ${f.id}` }); } catch { /* none kept */ }
   for (const c of [...cards()].sort((a, b) => b.at - a.at)) {
     if (c.q === 'name') out.push({ label: `Calls you ${c.a}`, q: c.q });
     else if (c.q.startsWith('fact ')) out.push({ label: `You told me: ${c.a}`, q: c.q });

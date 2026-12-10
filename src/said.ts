@@ -1,0 +1,137 @@
+/* What you tell MindBot about yourself and the people around you, kept as facts (contracts.ts: Item, known "said"):
+     "my car is a Corolla"          you · car · Corolla
+     "I live in Ottawa"             you · home · Ottawa
+     "actually my colour is red"    the newer one replaces the older (the same subject and relation)
+     "John manages Sarah"           John · manages · Sarah
+     "Sarah is 29"                  Sarah · age · 29
+     "John is Sarah's father"       John · father of · Sarah
+   and asked back: "what car do I have", "where do I live", "who manages Sarah". Every fact is shown in Memory and
+   can be removed; "forget my car" takes it away. Numbers, emails and passwords are never kept (thread.ts masked), and
+   neither is anything about health, money owed or feelings said in passing: those are said back with care, not kept. */
+import { read, store } from './memory';
+import type { Item } from './contracts';
+
+const all = (): Item[] => read<Item>('said');
+const keep = (l: Item[]) => store('said', l.slice(-500));
+export const saidFacts = all;
+export function forgetSaid(id: string) { keep(all().filter(x => x.id !== id)); }
+
+/* words for the same thing, so "internet provider" and "ISP" are one fact */
+const SAME: Record<string, string> = {
+  'internet provider': 'isp', 'internet company': 'isp', isp: 'isp', 'internet service provider': 'isp',
+  colour: 'colour', color: 'colour', 'favourite colour': 'favourite colour', 'favorite color': 'favourite colour', 'favorite colour': 'favourite colour', 'favourite color': 'favourite colour', 'fav colour': 'favourite colour', 'fav color': 'favourite colour',
+  'mobile': 'phone', 'cell': 'phone', 'cell phone': 'phone', 'mobile phone': 'phone',
+  job: 'job', work: 'job', occupation: 'job', employer: 'employer', company: 'employer',
+  home: 'home', city: 'home', town: 'home', hometown: 'from',
+  boss: 'manager', manager: 'manager',
+};
+export const relOf = (w: string) => { const k = w.toLowerCase().replace(/\s+/g, ' ').trim(); return SAME[k] ?? k; };
+const cap = (s: string) => s.replace(/^\p{Ll}/u, c => c.toUpperCase());
+const clean = (s: string) => s.trim().replace(/^(?:a|an|the)\s+/i, '').replace(/[.!?,;:]+$/, '').trim();
+
+/* never kept from a passing remark: health, money owed, secrets (said back, not stored) */
+const PRIVATE = /\b(?:password|pin|passcode|ssn|social insurance|sin number|credit card|card number|bank account|account number|diagnos\w*|illness|disease|cancer|depress\w*|anxiety|medication|pills?|dose|therapy|pregnan\w*|debt|owe|salary|income|weight)\b/i;
+/* people words: "my wife's name is X" goes through moves.ts, which asks before keeping someone */
+const PERSON = /^(?:wife|husband|partner|girlfriend|boyfriend|sister|brother|son|daughter|mum|mom|mother|dad|father|boss|manager|friend|best friend|grandma|grandpa|grandmother|grandfather|uncle|aunt|cousin|kid|baby|colleague|coworker|neighbour|neighbor|dog|cat|pet)$/i;
+const COLOURS = /^(?:red|orange|yellow|green|blue|purple|violet|pink|brown|black|white|grey|gray|silver|gold|navy|teal|maroon|beige)$/i;
+const NAME = '\\p{Lu}[\\p{L}\'-]*(?:\\s+\\p{Lu}[\\p{L}\'-]*)?';
+const VERB_REL: [RegExp, string][] = [
+  [/^(?:manages|supervises|leads|is the manager of|is the boss of|is in charge of)$/i, 'manages'],
+  [/^(?:reports to|works for|works under)$/i, 'reports to'],
+  [/^(?:is married to)$/i, 'married to'],
+];
+/* "X is Y's father": the family words, and what the relation is called */
+const FAMILY = /^(father|dad|mother|mum|mom|son|daughter|brother|sister|wife|husband|manager|boss|grandfather|grandmother|uncle|aunt|friend)$/i;
+
+/** A fact you stated, or null. `fix`: it corrects one said before ("actually", "no wait"). */
+export function tellOf(text: string): { s: string; rel: string; o: string; fix: boolean } | null {
+  let t = text.trim().replace(/[’`]/g, '\'');
+  const fix = /^(?:actually|no wait|wait|correction|sorry|oops|no)\b[,!.\s]*/i.test(t);
+  t = t.replace(/^(?:actually|no wait|wait|correction|sorry|oops|no|well|so|ok|okay|btw|by the way|fyi|just so you know)\b[,!.\s]*/i, '').replace(/^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i, '');
+  if (/\?\s*$/.test(t) || PRIVATE.test(t)) return null;
+  let m: RegExpExecArray | null;
+  /* about you */
+  if ((m = /^my\s+((?:fav(?:ou?rite)?\s+)?[a-z]+(?:\s+[a-z]+)?)\s+is\s+(?:called\s+|named\s+)?(.{1,60})$/i.exec(t)) && !/\bname$/i.test(m[1])) {
+    const thing = m[1].replace(/^fav\b/i, 'favourite').replace(/^favorite\b/i, 'favourite');
+    if (PERSON.test(thing)) return null;
+    const v = clean(m[2]);
+    if (!/^\p{Lu}/u.test(v) && !/^favourite/i.test(thing) && !COLOURS.test(v)) return null;
+    return { s: 'you', rel: relOf(thing), o: v, fix };
+  }
+  if ((m = /^i\s+(?:drive|have)\s+(?:a|an)\s+(.{1,40})$/i.exec(t)) && /^(?:drive)/i.test(t.split(/\s+/)[1])) return { s: 'you', rel: 'car', o: clean(m[1]), fix };
+  if ((m = /^i\s+live\s+in\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix };
+  if ((m = /^i(?:'m| am)\s+from\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'from', o: cap(clean(m[1])), fix };
+  if ((m = /^i\s+work\s+(?:at|for)\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'employer', o: clean(m[1]), fix };
+  if ((m = /^i(?:'m| am)\s+(?:a|an)\s+([a-z]+(?:\s+[a-z]+)?)$/i.exec(t)) && !/\b(?:bit|little|lot)\b/i.test(m[1])) return { s: 'you', rel: 'job', o: clean(m[1]), fix };
+  if ((m = /^i\s+(?:prefer|like|want)\s+(short|shorter|long|longer|brief|detailed)\s+(?:answers|replies)$/i.exec(t)) || (m = /^(?:keep|make)\s+(?:your\s+)?(?:answers|replies)\s+(short|brief|long|detailed)(?:\s+please)?$/i.exec(t))) return { s: 'you', rel: 'prefers', o: `${/short|brief/i.test(m[1]) ? 'short' : 'detailed'} answers`, fix };
+  /* about people: "John manages Sarah", "Sarah reports to John", "John is Sarah's father", "Sarah is 29" */
+  const rx = new RegExp(`^(${NAME})\\s+(manages|supervises|leads|is the manager of|is the boss of|is in charge of|reports to|works for|works under|is married to)\\s+(${NAME})$`, 'u');
+  if ((m = rx.exec(t))) return { s: m[1], rel: VERB_REL.find(([r]) => r.test(m![2]))![1], o: m[3], fix };
+  const fam = new RegExp(`^(${NAME})\\s+is\\s+(${NAME})'s\\s+([a-z]+)$`, 'u');
+  if ((m = fam.exec(t)) && FAMILY.test(m[3])) return { s: m[1], rel: `${m[3].toLowerCase().replace(/^(?:dad)$/, 'father').replace(/^(?:mum|mom)$/, 'mother').replace(/^boss$/, 'manager')} of`, o: m[2], fix };
+  const age = new RegExp(`^(${NAME})\\s+is\\s+(\\d{1,3})(?:\\s+years?\\s+old)?$`, 'u');
+  if ((m = age.exec(t)) && Number(m[2]) < 130) return { s: m[1], rel: 'age', o: m[2], fix };
+  return null;
+}
+
+/** Keeps a fact you stated; a newer one for the same subject and relation replaces the older (one value each, except
+ *  people relations, where Sarah can manage two people). */
+export function tell(f: { s: string; rel: string; o: string }, said: string): Item {
+  const many = f.s !== 'you' && !['age', 'married to', 'reports to'].includes(f.rel) && !/ of$/.test(f.rel) ? true : false;
+  const item: Item = { id: `said-${Date.now()}-${Math.round(Math.random() * 1e6)}`, s: f.s, rel: f.rel, o: f.o, known: 'said', source: { from: 'you', said: said.slice(0, 200), at: Date.now() }, at: Date.now(), confidence: 1 };
+  const same = (x: Item) => x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && (!many || x.o.toLowerCase() === f.o.toLowerCase());
+  keep([...all().filter(x => !same(x)), item]);
+  return item;
+}
+
+/** "forget my car", "forget that John manages Sarah": how many facts went. */
+export function forgetOf(text: string): number | null {
+  const m = /^\s*(?:please\s+)?forget\s+(?:that\s+)?(.+?)\s*[.!]?$/i.exec(text);
+  if (!m) return null;
+  const f = tellOf(m[1]);
+  const before = all();
+  let left: Item[];
+  if (f) left = before.filter(x => !(x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && x.o.toLowerCase() === f.o.toLowerCase()));
+  else {
+    const my = /^(?:my|about my)\s+(.+)$/i.exec(m[1]);
+    if (!my) return null;
+    const rel = relOf(my[1].replace(/^fav(?:ou?rite)?\b/i, 'favourite'));
+    left = before.filter(x => !(x.s === 'you' && x.rel === rel));
+  }
+  if (left.length === before.length) return null;
+  keep(left);
+  return before.length - left.length;
+}
+
+/** What a question asks about you, from what you said: { rel } of "you", or null when it isn't one. */
+export function askOf(text: string): { s: string; rel: string } | null {
+  const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '').replace(/^(?:so|and|ok|okay|hey|um+)\b[,\s]*/i, '');
+  let m: RegExpExecArray | null;
+  if (/^(?:what|which)\s+car\s+do\s+i\s+(?:have|drive|own)|^what\s+do\s+i\s+drive$/i.test(t)) return { s: 'you', rel: 'car' };
+  if (/^where\s+do\s+i\s+live|^where(?:'s| is)\s+my\s+home|^what\s+city\s+do\s+i\s+live\s+in/i.test(t)) return { s: 'you', rel: 'home' };
+  if (/^where\s+am\s+i\s+from|^where\s+(?:do|did)\s+i\s+come\s+from/i.test(t)) return { s: 'you', rel: 'from' };
+  if (/^where\s+do\s+i\s+work|^who\s+do\s+i\s+work\s+for/i.test(t)) return { s: 'you', rel: 'employer' };
+  if (/^what(?:'s| is)?\s+(?:do\s+i\s+do\s+for\s+(?:a\s+)?(?:living|work)|my\s+job)$/i.test(t)) return { s: 'you', rel: 'job' };
+  if ((m = /^(?:what|who)(?:'s|s|\s+is|\s+was)\s+my\s+((?:fav(?:ou?rite)?\s+)?[a-z]+(?:\s+[a-z]+){0,2}?)(?:\s+again)?$/i.exec(t)) && !/\bname$/i.test(m[1]) && !PERSON.test(m[1])) return { s: 'you', rel: relOf(m[1].replace(/^fav\b/i, 'favourite').replace(/^favorite\b/i, 'favourite')) };
+  return null;
+}
+
+export const factsOf = (s: string, rel: string) => all().filter(x => x.s.toLowerCase() === s.toLowerCase() && x.rel === rel);
+const own = (rel: string) => ({ isp: 'internet provider', 'favourite colour': 'favourite colour', home: 'home', from: 'hometown' } as Record<string, string>)[rel] ?? rel;
+
+/** The answer to a question about you from what you said, or how to say it isn't known. */
+export function answerAbout(q: { s: string; rel: string }): { text: string; found: boolean } {
+  const f = factsOf(q.s, q.rel).at(-1);
+  if (f) {
+    const v = f.o;
+    const text = q.rel === 'home' ? `You live in ${v}.` : q.rel === 'from' ? `You're from ${v}.` : q.rel === 'employer' ? `You work at ${v}.` : q.rel === 'car' ? `You drive a ${v}.` : q.rel === 'prefers' ? `You prefer ${v}.` : `Your ${own(q.rel)} is ${v}.`;
+    return { text, found: true };
+  }
+  return { text: `You haven't told me your ${own(q.rel)} yet.`, found: false };
+}
+
+/** What a stated fact is said back as, when kept. */
+export function keptLine(f: { s: string; rel: string; o: string }): string {
+  if (f.s !== 'you') return f.rel === 'age' ? `Got it: ${f.s} is ${f.o}.` : `Got it: ${f.s} ${f.rel.endsWith(' of') ? `is ${f.o}'s ${f.rel.slice(0, -3)}` : `${f.rel} ${f.o}`}.`;
+  return f.rel === 'prefers' ? `Got it: ${f.o} from now on.` : `Got it, I'll remember that. ${answerAbout({ s: 'you', rel: f.rel }).text}`;
+}

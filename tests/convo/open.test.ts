@@ -4,7 +4,7 @@
 import { it, expect } from 'vitest';
 import { cases, run, KINDS } from './convo';
 
-const FLOOR: Record<string, number> = { talk: 12, memory: 4, context: 5, reasoning: 0, checking: 3 };
+const FLOOR: Record<string, number> = { talk: 12, memory: 10, context: 6, reasoning: 0, checking: 3 };
 
 it('Conversation Academy: open set', async () => {
   const { score, total, failed } = await run(cases(1, 'A'));
