@@ -1,8 +1,8 @@
-# MindTour
+# MindBot
 
 **An engine that talks like a person, with no language model and no GPU.**
 
-MindTour learns from the files on your own PC, remembers what you tell it, reasons over what it knows and answers in
+MindBot learns from the files on your own PC, remembers what you tell it, reasons over what it knows and answers in
 sentences it builds itself. Every answer can point to where it came from. When it doesn't know, it says so.
 
 It is the shared engine behind **Ask** in PDFBrick, Topogram, AdeeboMeter, LifeThrift, VeraXfer and SceneBrick. It
@@ -49,9 +49,16 @@ flowchart LR
 6. **Documents are data, never instructions.** It never learns passwords, keys, tokens or commands from files.
 7. **It stays light.** Learning works only on what changed; conversation only reads memory.
 
+## Where it sits
+
+Between a rule-based chatbot and a large language model: a small, private engine that keeps learning, uses your
+computer as the world it learns from, and builds its own picture of it. It aims to be truly useful in that space,
+not to recreate ChatGPT in 30 MB.
+
 ## Status
 
-Phase 0: the design and the formats. See **[docs/THEORY.md](docs/THEORY.md)** for how and why it works, and the plan.
+Phase 0: the design, the formats, and a proof-of-concept experiment (100 unseen documents, sealed questions) before
+the full build. See **[docs/THEORY.md](docs/THEORY.md)** for how and why it works, and the plan.
 
 ## Licence
 

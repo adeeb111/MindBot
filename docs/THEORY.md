@@ -1,11 +1,11 @@
-# MindTour: the theory
+# MindBot: the theory
 
 How an engine can talk like a person without a language model, what it can and can't do, and the order to build it
 in.
 
 ## 1. The idea
 
-A language model learns everything in advance, from the internet, and needs a GPU to use what it learned. MindTour
+A language model learns everything in advance, from the internet, and needs a GPU to use what it learned. MindBot
 goes the other way:
 
 - **The PC is its world.** The documents, sheets, notes and books on it are what it learns from.
@@ -16,23 +16,29 @@ goes the other way:
 So a new install knows little, and the same install six months later knows your bills, your people, your projects and
 how you like to be answered. It grows by learning, not by downloading a bigger model.
 
-What MindTour uses is the older branch of AI that came before large models, and still works:
+What MindBot uses is the older branch of AI that came before large models, and still works:
 
 - symbolic AI
 - knowledge graphs
 - dialogue management
 - natural-language generation: building sentences from meaning with grammar rules
 
-## 2. Three things make intelligence
+## 2. Five systems
 
-| Part | Question it answers | Gets better from |
+| System | Its job | Gets better from |
 |---|---|---|
-| **Knowledge** | What does it know? | More files, more of what you tell it |
-| **Reasoning** | What can it conclude? | Better rules, written and tested by us |
-| **Language** | How does it understand you and answer? | Better understanding and wording rules |
+| **Language** | Understanding what you said, and building the answer | Better understanding and wording rules |
+| **Knowledge** | Facts, links and meanings pulled out of files | More files, better extraction |
+| **Memory** | Conversations, experiences, what you taught, how you like answers | Using it |
+| **Reasoning** | Conclusions from what it knows | Better rules, written and tested by us |
+| **Adaptation** | Improving from feedback that has been checked | Corrections, "useful" / "not useful" |
 
-More files improve the first part only. The other two are engineering, and they are where most of the work is. A
-textbook on the PC adds *facts*. It can't teach MindTour a new *way of reasoning* unless that way is already built in.
+**Each system changes on its own.** Learning a new fact never means rewriting the reasoning, and a new reasoning
+rule never touches memory.
+
+More files improve Knowledge. They don't make MindBot *reason* better. A textbook on the PC adds facts; it can't
+teach MindBot a new *way of reasoning* unless that way is already built in. **The hardest problem is understanding
+meaning, not storing knowledge or writing sentences.**
 
 ## 3. Two paths that never block each other
 
@@ -58,7 +64,7 @@ flowchart TB
 
 ## 4. Memory
 
-Everything MindTour knows is an **item** with the same envelope:
+Everything MindBot knows is an **item** with the same envelope:
 
 | Field | Meaning |
 |---|---|
@@ -149,10 +155,29 @@ The same facts can be said briefly or in full:
 > Short: "Your Rogers bill went up $5 in November."
 > Full: "Your Rogers bill went up from $79.50 to $84.50 CAD in November, about 6%."
 
-The internal meaning format is MindTour's own and doesn't depend on any one language. An existing grammar engine can
+The internal meaning format is MindBot's own and doesn't depend on any one language. An existing grammar engine can
 be plugged in later through an adapter, without changing the core.
 
-## 9. Two checks
+## 9. Learning how to speak, from the PC
+
+MindBot can learn *how you and your files say things*, without a model:
+
+| Technique | What it learns |
+|---|---|
+| N-grams and Markov chains | Which words usually follow which: your phrasing and your field's terms |
+| Grammar induction | Sentence shapes that keep coming back |
+| Association learning | Words that go together ("router" · "uplink" · "BGP") |
+| Semantic networks | Which concepts are related, and how |
+| Case-based learning | Which earlier answers worked, to reuse their shape |
+| Incremental classifiers | Better intent recognition from your corrections |
+
+**The hard rule:** what these learn shapes *wording* and *understanding* only.
+- A statistical generator never states a fact on its own.
+- Every fact in an answer still comes from the content plan and passes both checks.
+
+Learning word order is not learning meaning.
+
+## 10. Two checks
 
 - **Check 1, before writing:**
   - Is the conclusion supported by enough evidence?
@@ -170,14 +195,14 @@ Derived numbers (totals, differences, percentages) pass when they are recomputed
 numbers and names appear is not enough. "Rogers billed $84" and "you paid Rogers $84" use the same words and mean
 different things.
 
-## 10. Safety
+## 11. Safety
 
 - **Documents are data, not instructions.** Text in a file that addresses the engine is never followed.
 - **Never learned:** passwords, keys, tokens, session cookies, card or account numbers.
 - **Crisis, violence and life-changing decisions** get a safe, fixed response, and nothing from them is kept.
 - **Apps don't share knowledge by default.** Each app's memory stays its own unless you allow sharing.
 
-## 11. What it can and can't reach
+## 12. What it can and can't reach
 
 | Ability | Without a model |
 |---|---|
@@ -191,7 +216,24 @@ different things.
 | Open-ended chat, philosophy, creative writing | Weak |
 | Completely new ideas it has no knowledge of | Weak, and it says so |
 
-## 12. Budgets
+**Where the effort will go:**
+
+| Problem | How hard |
+|---|---|
+| Everyday conversation | Low |
+| Memory that lasts | Low to moderate |
+| Building sentences | Moderate |
+| Reasoning by rules | Moderate |
+| Reliable facts from any file | High |
+| Ambiguous language | High |
+| Connecting unrelated documents | High |
+| Not learning wrong things | Very high |
+| Unfamiliar concepts | Very high |
+| Inventing new ways to reason | Research level |
+
+None of these is solved by adding more conversation patterns. That road ends in rules nobody can maintain.
+
+## 13. Budgets
 
 These are targets to measure against, not results.
 
@@ -203,14 +245,43 @@ These are targets to measure against, not results.
 | Extra memory | 10–30 MB, not counting your file index |
 | Idle CPU | about 0 |
 
-## 13. Order of work
+## 14. Proving it before building it big
+
+Before the full architecture, a small MindBot has to pass an experiment. Every time, it gets fresh material chosen by
+someone else:
+
+| Material | Amount |
+|---|---|
+| Documents it has never seen | 100 |
+| Facts you teach it | 50 |
+| Conversation turns | 200 |
+| Reasoning problems | 50 |
+| Contradicting and outdated information | Mixed in |
+| Sealed questions it has never met | A set kept apart |
+
+**It passes when it can:**
+1. Learn facts nobody programmed into it.
+2. Combine information from different files.
+3. Answer questions worded differently from anything it saw.
+4. Correct itself when newer evidence arrives.
+5. Build answers, not just quote passages.
+6. Say when it can't answer.
+7. Keep what it learned after a restart.
+
+The experiment is run again with new material each time. Passing it is evidence that the idea works, not a score to
+optimise.
+
+**What success looks like over months:** what it knows about you grows, and how it talks to you adapts. Its
+reasoning only improves when the engine is improved and checked. It gets more knowledgeable, not heavier.
+
+## 15. Order of work
 
 The rule: understand, remember, reason and check correctly first; speak naturally after that; learn safely last.
 Checks are designed in Phase 0 and run in every phase.
 
 | Phase | What |
 |---|---|
-| 0 | Formats (memory items, meaning frames, evidence, failure states) and a sealed benchmark, written before the code |
+| 0 | Formats (memory items, meaning frames, evidence, failure states), the sealed benchmark, and the small proof-of-concept experiment (section 14), all before the full build |
 | 1 | Everyday conversation and normalizing how people type |
 | 2 | Typed memory, teaching, self-knowledge |
 | 3 | Context: rejoinders, concept sets, references, topic switches, several requests in one message |
@@ -224,9 +295,9 @@ Checks are designed in Phase 0 and run in every phase.
 **The benchmark is sealed:**
 - Its conversations are written by someone who hasn't seen the code.
 - They are never used to tune the engine.
-- A score only counts on wording MindTour hasn't seen.
+- A score only counts on wording MindBot hasn't seen.
 
-## 14. Where the pieces come from
+## 16. Where the pieces come from
 
 | Source | What we take | Licence |
 |---|---|---|
