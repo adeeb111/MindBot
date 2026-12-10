@@ -27,7 +27,7 @@ function inTurn<T>(host: Host, space: string, work: () => Promise<T>): Promise<T
 export function createMindBot(o: {
   host?: Host;
   space?: string;
-  research?: { engine: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void> };
+  research?: { engine: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void>; prepare?: () => Promise<void>; sourceName?: (id: string) => string };
 } = {}): MindBot {
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
   const research = o.research;
@@ -51,6 +51,7 @@ export function createMindBot(o: {
       }
       try {
         await research.refresh?.();
+        await research.prepare?.();
       } catch (error) {
         if (original) return original;
         throw error;
@@ -60,7 +61,7 @@ export function createMindBot(o: {
       return {
         kind: 'answer', text: reply.text, from: 'files', fixed: [],
         cites: reply.evidence.map(e => ({
-          path: e.source, name: e.source, where: `Revision ${e.revision} · ${e.span ? e.span + ' · ' : ''}${e.negative ? 'negative' : 'positive'} report`
+          path: e.source, name: research.sourceName?.(e.source) ?? e.source, where: `Revision ${e.revision} · ${e.span ? e.span + ' · ' : ''}${e.negative ? 'negative' : 'positive'} report`
         }))
       };
     }),

@@ -27,11 +27,13 @@ const host: Host = {
 
 const botReady = (async () => {
   try {
-    const [{ BrowserStore }, { MindBotV2 }] = await Promise.all([
+    const [{ BrowserStore }, { MindBotV2 }, { studyTaxonomy }, { extractTaxonomy }] = await Promise.all([
       import('../src/developmental/browser-store'),
-      import('../src/developmental/v2')
+      import('../src/developmental/v2'),
+      import('../src/developmental/study'),
+      import('../src/developmental/pipeline')
     ]);
-    const store = await BrowserStore.open('research');
+    const store = await BrowserStore.open('chat');
     const engine = new MindBotV2(store);
     try {
       await engine.open();
@@ -39,8 +41,31 @@ const botReady = (async () => {
       store.close();
       throw error;
     }
+    const reviewed = new Set<string>();
+    const hash = async (text: string) => {
+      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+    };
     return createMindBot({ space: 'mindbot', host, research: {
-      engine, curriculum: 'playground', conversation: true, refresh: () => engine.open()
+      engine, curriculum: 'chat', conversation: true,
+      sourceName: source => files.find(file => file.id === source)?.name ?? source,
+      refresh: async () => { await engine.open(); },
+      prepare: async () => {
+        const known = new Set(engine.exportSnapshot().revisions?.map(revision => revision.source));
+        let checked = 0;
+        for (const file of files) {
+          if (known.has(file.id) || reviewed.has(file.id) || file.text.length > 65536) continue;
+          if (checked++ >= 8) break;
+          const document = { source: file.id, revision: '1', text: file.text };
+          if (new Blob([file.text]).size > 65536 || file.text.split(/\r?\n/, 513).length > 512 ||
+              !extractTaxonomy({ id: document.source, revision: document.revision, text: document.text }).edges.length) {
+            if (reviewed.size >= 2048) reviewed.clear();
+            reviewed.add(file.id);
+            continue;
+          }
+          await studyTaxonomy(engine, document, 'chat', hash);
+        }
+      }
     } });
   } catch {
     return createMindBot({ space: 'mindbot', host });
