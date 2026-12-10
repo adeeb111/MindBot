@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:comments": "node scripts/trailing-comments.mjs",
-    "build:site": "node scripts/build-site.mjs"
+    "build:site": "node scripts/build-site.mjs",
+    "research": "node scripts/research-playground.ts",
+    "research:experiment": "node scripts/research-experiment.ts",
+    "research:mcp": "node scripts/research-mcp.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

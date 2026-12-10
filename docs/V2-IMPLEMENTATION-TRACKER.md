@@ -1,0 +1,70 @@
+# MindBot V2 implementation tracker
+
+Base commit `a6361dc07ffa534d9e60a888709e1e49b48291d0` on `origin/main`. The implementation lives on the local `codex/mindbot-v2` branch. The existing product entry point remains separate.
+
+## Run the research runtime
+
+Use Node 24 and a database in a private directory created for this experiment. On Node versions with experimental SQLite, the process may print an experimental feature warning.
+
+```sh
+npm ci
+npm run research -- ./mindbot-research.sqlite research
+npm run research:experiment
+```
+
+Type `help` in the playground for examples. Use `study-book` to ingest controlled membership and subclass sentences. Query explicit IDs such as `demo:individual:nirel` and `demo:class:vela`. Use separate curriculum IDs for independent vocabularies. Use `study` for assertions from a host extraction adapter, `practice` for labelled examples, `explain` and `verify` for candidate proofs, `restart` to reload durable memory, and `forget` to revoke a source and the lessons that cite it. Keep one database file per trust boundary. Namespace isolation protects ordinary SDK reads and writes within a file. Filesystem access to the file grants access outside that boundary.
+
+## Implementation state
+
+| Phase | Implemented | Outstanding |
+| --- | --- | --- |
+| 0 | Verified branch, baseline tests, build and comment check. Fixed the unused StudyPipeline semantic-memory field identified by baseline typecheck. | Review all historical audit items against the unified contracts as migration progresses. |
+| 1 | Strict tagged MIR validator, explicit identity and unresolved references, unit conversion, dimension-checked addition and closed temporal intervals. Shared atom and field validation in V2. | Migrate semantic, growth, Scholar and other legacy modules to MIR evidence and queries. Implement typed role constraints and logical semantics for the AST. |
+| 2 | SQLite atomic snapshots, schema version, checksums, compare-and-swap generations, scoped exports and restart. Managed source revision digests and tombstones. Explicit dependency checks, atomic revocation and four evidence states. | Normalize memory by kind and persist reverse indexes for transitive dependencies. Add immutable revision audit and rollback contracts, origin lineage, credibility and calibration. Snapshots contain direct evidence and lessons. Caller exports, backups and filesystem snapshots need their own deletion controls. The lightweight legacy study method accepts unmanaged observations. |
+| 3 | Ed25519 qualification record signing with implementation, evaluator, corpus, artifact and result digests. | Provision separate examiner credentials and protected storage. Implement a separate runner and freeze a corpus authored by an independent party. Founder activation is pending. |
+| 4 | Labelled single-premise variable mapping, counterexample rejection, bounded input and deterministic candidate proof rechecking against current evidence and candidates. | Typed range-restricted Horn rules, exception specialization, durable rule witness references, all eight acquisition paths and qualified execution. |
+| 5 | Controlled taxonomy document ingestion, separate member and class identities, unresolved counts, bounded Cortex study queue with prerequisites, foreground checks and retry limits. | Persistent curriculum and progress, broader semantic extraction, independent material selection, study-mode orchestration, spaced review and competence evidence. Cortex is host-cooperative and does not enforce process-level resource quotas. |
+| 6 | Optional injected teacher function with request deadline, cancellation signal, bounded output and disable fencing. | Provider permissions and accounting, strict local-only host policy, explicit provider adapters and a separately controlled MCP Bridge. No production host is attached. |
+| 7 | Explicit structured entities and meaning inputs. | Acquired language constructions, dialogue and preference memory, reference repair, realization and independent meaning preservation tests. |
+| 8 | Node SDK and interactive terminal playground, isolated from product entry points. | Browser playground and qualified capabilities, with host-specific policies before integration. |
+| 9 | Restart, crash recovery, source deletion, contradiction, stale-writer, namespace, malformed-input, proof and fake-teacher tests. Small fictional-domain development experiment. | Full adversarial matrix, OS-level offline test, paraphrases, procedures, unfamiliar compositions, matched teaching efficiency, independent sealed qualification and production approval. |
+
+## Verification and development experiment
+
+Baseline at the pinned commit had 206 passing tests and 2 skipped. Baseline build and comment check passed. Baseline typecheck failed on the unused `StudyPipeline.memory` field. The branch passes `npm run typecheck`, `npm test`, `npm run build:site`, `npm run check:comments` and `git diff --check`. Latest suite count is 214 passing and 2 skipped.
+
+The experiment uses three synthetic unseen subjects with one rule mapping. All conditions score zero before education. Transfer counts refer to mechanically rechecked **candidate** conclusions.
+
+| Condition | Closed book | Restart | Contradict one premise | Forget curriculum |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen | 0/3 | 0/3 | 0/3 | 0/3 |
+| Retrieval-only | 0/3 | 0/3 | 0/3 | 0/3 |
+| Facts-only | 0/3 | 0/3 | 0/3 | 0/3 |
+| Independent learner | 3/3 | 3/3 | 2/3 | 0/3 |
+| Fake-teacher learner | 3/3 | 3/3 | 2/3 | 0/3 |
+
+Both learner conditions use the same three labelled examples. The fake teacher delivers them in one call. The retrieval baseline models removal of its curriculum payload and checks closed-book transfer only. This harness uses in-process reopen. The crash test separately kills an external writer in an uncommitted SQLite transaction and reopens the database. The network namespace check returned `Operation not permitted` in the executor. The experiment disables Mentor before evaluation and makes zero network calls through the supplied adapters. OS-level disconnection remains unverified.
+
+One run took 1.44–3.66 ms per condition and 1.91–10.59 ms of process CPU accounting, with end-of-condition RSS of 68.46–70.56 MB in the shared Node process. Each SQLite file occupied 12,288 bytes. These are sample measurements including setup and writes, without warmup or standalone per-query profiling. They do not establish a production resource budget. The developers authored and can inspect the test cases. No independent qualification or PES rating was issued.
+
+## Resume here
+
+Migrate the managed source ingestion and four-state report paths to a single MIR evidence record with source span, observation time, lineage and extraction status. Add persisted reverse dependencies and revision-bound rule witnesses before expanding the compiler. Provision the examiner independently before running qualification. Keep the existing research and production entry points separate while migrating.
+
+## V1 integration follow-up
+
+The repository's V1 SDK supports an explicit `createMindBot({ host, space, research: { engine, curriculum } })` option. Pass an opened V2 engine dedicated to that host and user. `/study Is Nirel a member of Vela?` queries that engine. `/study What about Arin?` follows up in the same conversation. Ordinary messages continue through the V1 engine. Calling `forget()` on this opt-in wrapper clears both its V1 and attached V2 memory. The ordinary V1 path still uses its existing storage and response behavior.
+
+The site build includes `research.html`, linked from MindBot Chat. Open a named instance and paste a controlled source to study it. The browser uses IndexedDB with generation-checked writes. For corrections, submit the same source ID with a new revision. The playground keeps structured reports and study history across reopen, and displays hypotheses separately. Serve `dist` over localhost or HTTPS for Web Crypto and IndexedDB.
+
+The compiler now searches bounded single-slot guards against contrastive examples. The runtime can also expose an undisputed multi-hop taxonomy hypothesis and recheck its source revisions. Shared controlled-text ingestion preserves line spans in both the Node and browser adapters. Candidate reasoning does not contribute additional reported facts.
+
+The local stdio bridge exposes one read tool for the selected database namespace and startup snapshot. It accepts MCP protocol version 2025-06-18 and must be launched with explicit opt-in. Launch the Node command directly when configuring a client so npm's banner does not enter the protocol stream.
+
+```sh
+node scripts/research-mcp.ts --enable-local-read ./mindbot-research.sqlite research
+```
+
+The combined suite passed 218 tests with 2 skipped. The static site build, typecheck and comment check passed. The stdio handshake, tool listing and evidence query passed against SQLite. An isolated IndexedDB emulator smoke test passed reopen, stale-writer and namespace checks. The executor's Chromium launcher had no Chromium executable, so live-browser UI execution was not verified.
+
+Still open under the original mandate: unify legacy engines on semantic memory, broaden acquisition and qualified execution, add provider permissions and accounting, complete the independent examiner runner and protected corpus, and qualify the combined system. The integration is opt-in and has not been deployed.

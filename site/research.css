@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+body { max-width: 68rem; margin: auto; padding: 1.5rem; }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+section { border: 1px solid GrayText; border-radius: .7rem; padding: 1rem; margin-block: 1rem; }
+h1, h2 { line-height: 1.2; }
+label { display: block; margin-block: .5rem; }
+input, textarea { display: block; box-sizing: border-box; width: 100%; padding: .55rem; font: inherit; }
+button { font: inherit; padding: .4rem .75rem; margin-block: .25rem; cursor: pointer; }
+textarea { resize: vertical; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32rem; overflow: auto; }
+@media (max-width: 42rem) { .columns { display: block; } }

@@ -1,0 +1,56 @@
+import { extractTaxonomy } from "./pipeline.ts";
+import { identifier } from "./mir.ts";
+import type { Fact, MindBotV2 } from "./v2.ts";
+
+export type Document = { source: string; revision: string; text: string };
+export type Extraction = Pick<Fact, "id" | "atom" | "negative" | "span">;
+type Digest = (text: string) => string | Promise<string>;
+
+function checkDocument(document: Document) {
+  if (!document || !identifier(document.source) || !identifier(document.revision) ||
+      typeof document.text !== "string" || document.text.length > 65536 ||
+      new TextEncoder().encode(document.text).byteLength > 65536) {
+    throw new Error("Invalid document or document byte budget");
+  }
+}
+
+export async function studyDocument(
+  engine: MindBotV2,
+  document: Document,
+  hash: Digest,
+  extract: (text: string) => readonly Extraction[] | Promise<readonly Extraction[]>
+) {
+  checkDocument(document);
+  const { source, revision, text } = document;
+  const claims = await extract(text);
+  if (!Array.isArray(claims) || claims.length > 512) throw new Error("Extraction budget");
+  const digest = await hash(text);
+  await engine.replaceSource({ source, revision, digest }, claims.map(({ id, atom, negative, span }) => ({
+    id, atom, negative, source, revision, ...(span === undefined ? {} : { span })
+  })));
+  return claims.length;
+}
+
+export async function studyTaxonomy(engine: MindBotV2, document: Document, curriculum: string, hash: Digest) {
+  if (typeof curriculum !== "string" || !/^[a-z0-9-]{1,24}$/.test(curriculum)) {
+    throw new Error("Invalid controlled curriculum identity");
+  }
+  let unresolved = 0;
+  const reported = await studyDocument(engine, document, hash, async text => {
+    const extraction = extractTaxonomy({ id: document.source, revision: document.revision, text });
+    unresolved = extraction.unresolved;
+    return Promise.all(extraction.edges.map(async edge => ({
+      id: await hash(edge.id),
+      span: "Line " + edge.source.span,
+      atom: {
+        relation: edge.predicate,
+        args: [
+          curriculum + (edge.predicate === "member" ? ":individual:" : ":class:") + edge.subject,
+          curriculum + ":class:" + edge.object
+        ]
+      },
+      negative: edge.negative
+    })));
+  });
+  return { reported, unresolved };
+}

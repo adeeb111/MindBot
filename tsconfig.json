@@ -25,7 +25,10 @@
   "include": [
     "src",
     "tests",
-    "site"
+    "site",
+    "scripts/research-playground.ts",
+    "scripts/research-experiment.ts",
+    "scripts/research-mcp.ts"
   ],
   "exclude": [
     "tests/needs-pdfbrick"

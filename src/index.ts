@@ -7,6 +7,8 @@
 import { respond as respondOnce, type Reply, type Sources } from './chat';
 import { setHost, type Host } from './host';
 import { setSpace, local, session } from './space';
+import type { ResearchDialogue } from './developmental/dialogue';
+import type { MindBotV2 } from './developmental/v2';
 
 export interface MindBot {
   respond(text: string, src: Sources): Promise<Reply>;
@@ -22,11 +24,40 @@ function inTurn<T>(host: Host, space: string, work: () => Promise<T>): Promise<T
   return turn;
 }
 
-export function createMindBot(o: { host?: Host; space?: string } = {}): MindBot {
+export function createMindBot(o: {
+  host?: Host;
+  space?: string;
+  research?: { engine: MindBotV2; curriculum: string };
+} = {}): MindBot {
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
+  const research = o.research;
+  let dialogue: ResearchDialogue | undefined;
   return {
-    respond: (text, src) => inTurn(host, space, () => respondOnce(text, src)),
-    forget: () => inTurn(host, space, async () => { local.clear(); session.clear(); try { indexedDB.deleteDatabase(`${space}-ask`); } catch { /* none */ } }),
+    respond: (text, src) => inTurn(host, space, async () => {
+      if (!text.startsWith('/study ') || !research) {
+        dialogue?.reset();
+        return respondOnce(text, src);
+      }
+      if (!dialogue) {
+        const { ResearchDialogue } = await import('./developmental/dialogue');
+        dialogue = new ResearchDialogue(research.engine, research.curriculum);
+      }
+      const reply = dialogue.answer(text.slice('/study '.length));
+      if (!reply) return { kind: 'none', text: 'Ask “Is X a member of Y?” or follow up with “What about Z?”' };
+      return {
+        kind: 'answer', text: reply.text, from: 'files', fixed: [],
+        cites: reply.evidence.map(e => ({
+          path: e.source, name: e.source, where: `Revision ${e.revision} · ${e.span ? e.span + ' · ' : ''}${e.negative ? 'negative' : 'positive'} report`
+        }))
+      };
+    }),
+    forget: () => inTurn(host, space, async () => {
+      await research?.engine.clear();
+      dialogue?.reset();
+      local.clear();
+      session.clear();
+      try { indexedDB.deleteDatabase(`${space}-ask`); } catch { /* none */ }
+    }),
   };
 }
 
