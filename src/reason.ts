@@ -11,6 +11,7 @@
 import { saidFacts } from './said';
 import type { Item } from './contracts';
 import { compose } from './compose';
+import { factsFor } from './store';
 
 const NAME = '\\p{Lu}[\\p{L}\'-]*';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -179,19 +180,20 @@ export function daysUntil(text: string, now: Date): string | null {
 }
 
 interface FileLine { name: string; path: string; where: string; text: string }
-const MONEY = /([$€£৳₹])\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/;
-/** The amount a file gives for a thing ("rent" → "The monthly rent is $1,600." → 1600), with the line it came from. */
-function amountOf(thing: string, lines: FileLine[]): { v: number; cur: string; at: FileLine } | null {
-  const w = thing.toLowerCase().replace(/^(?:the|my|our)\s+/, '').trim();
-  if (!w) return null;
-  const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
-  for (const l of lines) { if (!re.test(l.text)) continue; const m = MONEY.exec(l.text); if (m) return { v: Number(m[2].replace(/,/g, '')), cur: m[1], at: l }; }
+/** The amount the files give for a thing ("rent" → "The monthly rent is $1,600." → 1600), from the store (store.ts),
+ *  with the line it came from. */
+function amountOf(thing: string): { v: number; cur: string; at: FileLine } | null {
+  const w = thing.replace(/^(?:the|my|our)\s+/i, '').trim();
+  for (const f of factsFor(w)) {
+    const m = /([$€£৳₹¥])\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/.exec(f.o);
+    if (m && f.source.from === 'file') return { v: Number(m[2].replace(/,/g, '')), cur: m[1], at: { name: f.file, path: f.source.path, where: f.source.where, text: f.evidence } };
+  }
   return null;
 }
 
 /** Sums and comparisons of amounts named in your files: "the rent plus the deposit", "which is more, the rent or
  *  the deposit?", "is the deposit bigger than the rent?". Each amount is the file's own, with where it is. */
-export function fileMath(text: string, lines: FileLine[]): { text: string; cites: FileLine[] } | null {
+export function fileMath(text: string): { text: string; cites: FileLine[] } | null {
   const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '');
   let m: RegExpExecArray | null, op: '+' | '-' | 'cmp' | 'cmp-big' | 'cmp-small' | null = null, a = '', b = '';
   if ((m = /^(?:what(?:'s|\s+is)\s+|how\s+much\s+is\s+)?(?:the\s+)?(.+?)\s+(?:plus|and|\+)\s+(?:the\s+)?(.+?)(?:\s+(?:together|combined|in\s+total|altogether))?$/i.exec(t)) && /plus|\+|together|combined|total|altogether/i.test(t)) { op = '+'; [a, b] = [m[1], m[2]]; }
@@ -199,7 +201,7 @@ export function fileMath(text: string, lines: FileLine[]): { text: string; cites
   else if ((m = /^which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s*,?\s+(?:the\s+)?(.+?)\s+or\s+(?:the\s+)?(.+)$/i.exec(t))) { op = /less|smaller|lower|cheaper/i.test(t) ? 'cmp-small' : 'cmp-big'; [a, b] = [m[1], m[2]]; }
   else if ((m = /^is\s+(?:the\s+)?(.+?)\s+(more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than\s+(?:the\s+)?(.+)$/i.exec(t))) { op = /less|smaller|lower|cheaper/i.test(m[2]) ? 'cmp-small' : 'cmp-big'; [a, b] = [m[1], m[3]]; op = op === 'cmp-big' ? 'cmp' : op; }
   if (!op) return null;
-  const x = amountOf(a, lines), y = amountOf(b, lines);
+  const x = amountOf(a), y = amountOf(b);
   if (!x || !y) return null;
   if (x.cur !== y.cur) return { text: `They're in different currencies (${x.cur} and ${y.cur}), so I won't add or compare them.`, cites: [x.at, y.at] };
   const name = (s: string) => s.replace(/^(?:the|my|our)\s+/i, '');

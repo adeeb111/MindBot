@@ -223,10 +223,22 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   { const R = await import('./reason');
     const wp = R.wordProblem(t); if (wp) { note('A word problem, worked out from its numbers.'); return { kind: 'say', text: wp }; }
     const du = R.daysUntil(t, src.now ?? new Date()); if (du) { note('Counted from today on this device\'s clock.'); return { kind: 'say', text: du }; }
+    /* two files giving different values for the same thing: both shown, the newer first, never one picked (store.ts) */
+    { const ask = /^\s*(?:how\s+much\s+(?:is|was|does)|what(?:'s|\s+is|\s+was)|what\s+does)\s+(?:the\s+|my\s+|our\s+)?(.{2,40}?)(?:\s+(?:cost|come\s+to|say))?\s*\??\s*$/i.exec(t);
+      if (ask) {
+        const St = await import('./store'); St.sync(await src.docs().catch(() => []));
+        const c = St.conflictsFor(ask[1]);
+        if (c && c.gap === 'conflict') {
+          const its = (c.items as import('./store').FileItem[]).sort((a, b) => ((b.source as { ver?: number }).ver ?? 0) - ((a.source as { ver?: number }).ver ?? 0));
+          note(`Your files disagree about "${ask[1]}": ${its.length} different values. All shown, none picked.`);
+          return { kind: 'answer', text: `Your files disagree: ${its.map(f => `${f.file} says ${f.o}`).join(', and ')}.${its[0].source.from === 'file' && (its[0].source as { ver?: number }).ver !== (its[1].source as { ver?: number }).ver ? ` ${its[0].file} is the newer file.` : ''}`, cites: its.map(f => ({ path: (f.source as { path: string }).path, name: f.file, where: (f.source as { where: string }).where })), from: 'files', fixed: [], state: 'closest' } as Reply;
+        }
+      }
+    }
     if (/\b(?:pay|paid)\b/i.test(t)) { const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text }))); const pd = lines.length ? R.paidOf(t, lines) : null; if (pd) { note('Paid only when a file says so; a bill alone is not a payment.'); return { kind: 'answer', text: pd.text, cites: pd.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; } }
     if (/\b(?:plus|minus|together|combined|altogether|difference|which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)|(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than)\b/i.test(t)) {
-      const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text })));
-      const fm = lines.length ? R.fileMath(t, lines) : null;
+      (await import('./store')).sync(await src.docs().catch(() => []));
+      const fm = R.fileMath(t);
       if (fm) { note('Each amount is the file\'s own; the sum or comparison is worked out exactly.'); return { kind: 'answer', text: fm.text, cites: fm.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; }
     }
   }
