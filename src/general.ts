@@ -20,13 +20,13 @@ interface General { mind: MindBotV2; byRel: Map<string, Fact[]>; keys: Set<strin
 
 /* the packages with facts, loaded only when first needed (esbuild bundles each, as with plain-words.json) */
 const FILES: Record<string, () => Promise<{ default: unknown }>> = {
-  'foundations-common-sense': () => import('../education/foundations-common-sense.json'),
-  'foundations-computing': () => import('../education/foundations-computing.json'),
-  'foundations-geography': () => import('../education/foundations-geography.json'),
-  'foundations-logic': () => import('../education/foundations-logic.json'),
-  'foundations-maths': () => import('../education/foundations-maths.json'),
-  'foundations-science': () => import('../education/foundations-science.json'),
-  'foundations-time': () => import('../education/foundations-time.json'),
+  'foundations-common-sense': () => import('../education/foundations-common-sense.json', { with: { type: 'json' } }),
+  'foundations-computing': () => import('../education/foundations-computing.json', { with: { type: 'json' } }),
+  'foundations-geography': () => import('../education/foundations-geography.json', { with: { type: 'json' } }),
+  'foundations-logic': () => import('../education/foundations-logic.json', { with: { type: 'json' } }),
+  'foundations-maths': () => import('../education/foundations-maths.json', { with: { type: 'json' } }),
+  'foundations-science': () => import('../education/foundations-science.json', { with: { type: 'json' } }),
+  'foundations-time': () => import('../education/foundations-time.json', { with: { type: 'json' } }),
 };
 
 const keyOf = (a: Atom) => `${a.relation}\u0000${a.args.join('\u0000')}`;
@@ -39,9 +39,9 @@ export const dropGeneral = () => { built = undefined; kept = undefined; };
 function general(): Promise<General | null> {
   return built ??= (async () => {
     try {
-      const [{ MindBotV2 }, { installAll }, manifest] = await Promise.all([import('./developmental/v2'), import('./developmental/package'), import('../education/manifest.json')]);
+      const [{ MindBotV2 }, { installAll }, manifest] = await Promise.all([import('./developmental/v2.ts'), import('./developmental/package.ts'), import('../education/manifest.json', { with: { type: 'json' } })]);
       const rows = (manifest.default as unknown as { packages: { id: string; digest: string; facts: number }[] }).packages.filter(p => p.facts > 0 && FILES[p.id]);
-      const pkgs = await Promise.all(rows.map(async r => ({ package: (await FILES[r.id]()).default as import('./developmental/package').EducationPackage })));
+      const pkgs = await Promise.all(rows.map(async r => ({ package: (await FILES[r.id]()).default as import('./developmental/package.ts').EducationPackage })));
       const pinned = new Map(rows.map(r => [r.id, r.digest]));
       /* memory only: the mind keeps its own state, and nothing is saved anywhere */
       const mind = new MindBotV2({ load: async () => null, save: async () => undefined });

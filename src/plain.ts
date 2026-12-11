@@ -29,7 +29,7 @@ let tables: Tables | null = null;
 /** The word tables, read once (about 300 KB, loaded only when Ask first reads a message). */
 export async function loadPlain(): Promise<void> {
   if (tables) return;
-  const w = (await import('./plain-words.json')).default as unknown as Words;
+  const w = (await import('./plain-words.json', { with: { type: 'json' } })).default as unknown as Words;
   usePlainWords(w);
 }
 /** Builds the tables from the word lists (tests pass them in directly). */
