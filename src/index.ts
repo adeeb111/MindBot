@@ -11,6 +11,11 @@ import { nextSteps, rate } from './style';
 import type { ResearchDialogue } from './developmental/dialogue';
 import type { MindBotV2 } from './developmental/v2';
 import { Indexer, type IndexJob, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
+import { mayStudy, type ResourceSample } from './developmental/resources';
+import type { SliceReport, CurriculumProgress } from './developmental/curriculum';
+import type { Teacher } from './developmental/mentor';
+import type { Atom } from './developmental/mir';
+import { localIn } from './space';
 
 export interface MindBot {
   respond(text: string, src: Sources): Promise<Reply>;
@@ -24,6 +29,17 @@ export interface MindBot {
   index(job: IndexJob, o?: { manual?: boolean }): Promise<IndexReport>;
   /** Where indexing stands: the last full index, when it may look again, today's use, a pause. */
   indexing(): IndexInfo;
+  /** Idle study of the curriculum built from the education packages (developmental/curriculum.ts): each slice studies
+   *  one item (English lessons into the language memory, or package facts), reviews due items (spaced), then sleeps
+   *  (consolidates words; the mentor desk checks queued claims). Call it when the app is idle. It waits, doing
+   *  nothing, while a turn is waiting, when host.busy() says so, or when `sample` fails mayStudy (resources.ts).
+   *  At most 8 slices a call. Never throws. */
+  study(o?: { slices?: number; sample?: ResourceSample; now?: number }): Promise<SliceReport[]>;
+  /** Where the curriculum stands: items studied, what is next, what is due, levels per subject, words kept, claims. */
+  curriculum(o?: { now?: number }): Promise<CurriculumProgress>;
+  /** A claim read in a document or said in conversation, queued for the mentor desk. It is never answered as fact
+   *  until enough teachers agree (checked in study's sleep); false when malformed or already queued. */
+  claim(c: { atom: Atom; negative?: boolean; source: string }): Promise<boolean>;
 }
 
 /* what a turn says when something inside it failed */
@@ -47,6 +63,9 @@ export function createMindBot(o: {
   research?: { engine?: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void>; prepare?: () => Promise<void>; sourceName?: (id: string) => string };
   /** limits for indexing (developmental/restraint.ts DEFAULT_INDEX_POLICY: 7 days between full indexes, small caps) */
   indexing?: Partial<IndexPolicy>;
+  /** Teachers for the mentor desk. The education packages are always a local teacher. A remote teacher is refused
+   *  unless `allowRemote` is true. `agreement`: teachers that must agree before a claim is promoted (default 1). */
+  mentor?: { teachers?: Teacher[]; allowRemote?: boolean; agreement?: number };
 } = {}): MindBot {
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
   const research = o.research;
@@ -66,7 +85,47 @@ export function createMindBot(o: {
     busy: () => turns > 0 || host.busy?.() === true,
     isLocal: host.isLocal ? (path: string) => host.isLocal!(path) : undefined,
   });
+  /* curriculum work runs on the turn line (so a turn never shares the memory with it) but counts as no turn: it
+     steps back the moment a turn is waiting */
+  const kept = localIn(space);
+  const idle = () => turns === 0 && host.busy?.() !== true;
+  const onLine = <T>(work: () => Promise<T>): Promise<T> => {
+    const job = line.then(work);
+    line = job.catch(() => undefined);
+    return job;
+  };
+  /* the memory study uses: the research engine when there is one, otherwise one made for the call and let go after */
+  const withMind = async <T>(work: (mind: MindBotV2) => Promise<T>): Promise<T> => {
+    const mind = await engine();
+    try { return await work(mind); } finally { if (!research) made = undefined; }
+  };
   return {
+    study: async so => {
+      const out: SliceReport[] = [];
+      const slices = Math.max(1, Math.min(8, Math.floor(so?.slices ?? 1)));
+      for (let i = 0; i < slices; i++) {
+        const decision = so?.sample ? mayStudy(so.sample) : { ok: true as const };
+        if (!decision.ok) { out.push({ ran: false, reviewed: 0, waited: 'resources:' + decision.reason }); break; }
+        if (!idle()) { out.push({ ran: false, reviewed: 0, waited: 'busy' }); break; }
+        const r = await onLine(async () => {
+          try {
+            if (!idle()) return { ran: false, reviewed: 0, waited: 'busy' } as SliceReport;
+            const C = await import('./developmental/curriculum.ts');
+            return await withMind(mind => C.studySlice({ mind, packages: C.educationPackages, kept, idle, now: so?.now,
+              teachers: o.mentor?.teachers, allowRemote: o.mentor?.allowRemote === true, agreement: o.mentor?.agreement }));
+          } catch { return { ran: false, reviewed: 0, waited: 'failed' } as SliceReport; }
+        });
+        out.push(r);
+        if (!r.ran || r.waited) break;
+      }
+      return out;
+    },
+    curriculum: co => onLine(async () => {
+      const C = await import('./developmental/curriculum.ts');
+      const packages = await C.educationPackages();
+      try { return await withMind(mind => C.progress(kept, packages, mind, co?.now)); } catch { return C.progress(kept, packages, undefined, co?.now); }
+    }),
+    claim: c => onLine(async () => { try { return (await import('./developmental/curriculum.ts')).queueClaim(kept, c); } catch { return false; } }),
     /* indexing runs outside the turn line, so a long pass never holds up an answer; it steps back while turns run */
     index: (job, io) => indexing().run(job, io),
     indexing: () => indexing().info(),
