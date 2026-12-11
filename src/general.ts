@@ -7,18 +7,24 @@
    and every answer names the package it came from. Files you added always come first: chat.ts asks here only when
    they had nothing.
    Light by design, because Ask is a side feature in every app: nothing is loaded when this module is imported. The
-   packages (pinned to the digests in education/manifest.json) are read and installed into one read-only MindBotV2,
-   kept in memory only, the first time a turn needs it, and once for the whole page. Packages that teach only language
-   lessons (no facts) are left out: they cost the most to install and answer none of these questions. Nothing here
-   ever throws into the host: a package that fails to load just means no general knowledge. */
+   first question that needs it reads the slim index (general-index.json: the facts a V2 mind holds once the packages
+   pinned in education/manifest.json are installed, made at build time and checked against those digests), about
+   1 MB in memory. Only when the index does not match the pins are the packages installed into a V2 mind, as before.
+   After a quiet spell (idle.ts) it is let go and read again on the next question. Packages that teach only language
+   lessons (no facts) are left out: they answer none of these questions. Nothing here ever throws into the host: a
+   package that fails to load just means no general knowledge. */
 import type { Atom } from './developmental/mir';
-import type { MindBotV2, Fact } from './developmental/v2';
+import type { MindBotV2, Fact as V2Fact } from './developmental/v2';
+import { onIdle, touch } from './idle.ts';
 
 /** A package's facts, by relation, for finding the missing part of a question; every answer is then checked
- *  against the V2 report. */
-interface General { mind: MindBotV2; byRel: Map<string, Fact[]>; keys: Set<string>; titles: Map<string, { id: string; title: string; domain: string }> }
+ *  against the package's report (`report` below: what the V2 mind reports for that fact). */
+interface General { byRel: Map<string, Fact[]>; keys: Map<string, Fact[]>; titles: Map<string, { id: string; title: string; domain: string }> }
+/** A fact as general knowledge keeps it: only what answers read. */
+type Fact = Pick<V2Fact, 'id' | 'source' | 'atom' | 'negative'>;
 
-/* the packages with facts, loaded only when first needed (esbuild bundles each, as with plain-words.json) */
+/* the packages with facts, loaded only when first needed (esbuild bundles each, as with plain-words.json); used only
+   when the slim index (general-index.json) does not match the pinned digests */
 const FILES: Record<string, () => Promise<{ default: unknown }>> = {
   'foundations-common-sense': () => import('../education/foundations-common-sense.json', { with: { type: 'json' } }),
   'foundations-computing': () => import('../education/foundations-computing.json', { with: { type: 'json' } }),
@@ -33,29 +39,89 @@ const keyOf = (a: Atom) => `${a.relation}\u0000${a.args.join('\u0000')}`;
 let built: Promise<General | null> | undefined;
 /** Whether the general mind has been asked for yet (it is never built at import time). */
 export const generalBuilt = () => built !== undefined;
-/** Lets the general mind go (tests; memory pressure). The next question builds it again. */
+/** Lets the general mind go (tests; memory pressure; idle.ts after a quiet spell). The next question builds it again. */
 export const dropGeneral = () => { built = undefined; kept = undefined; };
+onIdle(dropGeneral);
+
+/** The slim index: every fact the packages give, in the order a V2 mind holds them, one line each, with the digests
+ *  of the packages it was made from. Written by `npm run education:general-index`; tests/general-index.test.ts
+ *  checks that it is what installing the pinned packages into a V2 mind gives, report for report. */
+export interface GeneralIndex { format: 'mindbot-general-index'; version: 1; digests: Record<string, string>; titles: [string, string, string, string][]; facts: string }
+const FIELD = '\t', ARG = '|';
+/* a fact's usual id, "<source>.<relation>-<args>", is left out of its line (an empty field) */
+const usualId = (source: string, a: Atom) => `${source}.${[a.relation, ...a.args].join('-')}`;
+
+/** The slim index made from a V2 mind with the packages installed (the generator and its test). */
+export function indexOf(mind: MindBotV2, pkgs: { package: { id: string; title: string; domain: string } }[], digests: Record<string, string>): GeneralIndex {
+  const lines: string[] = [], titles: GeneralIndex['titles'] = pkgs.map(p => [`package.${p.package.id}`, p.package.id, p.package.title, p.package.domain]);
+  for (const f of mind.exportSnapshot().facts) {
+    if (f.atom.relation.startsWith('package-')) continue;
+    for (const x of [f.id, f.source, f.atom.relation, ...f.atom.args]) if (x.includes(FIELD) || x.includes(ARG) || x.includes('\n')) throw Error(`A fact the slim index cannot hold: ${f.id}`);
+    let at = titles.findIndex(t => t[0] === f.source);
+    if (at < 0) at = titles.push([f.source, f.source, f.source, '']) - 1;
+    lines.push([String(at), f.negative ? '1' : '0', f.atom.relation, f.atom.args.join(ARG), f.id === usualId(f.source, f.atom) ? '' : f.id].join(FIELD));
+  }
+  return { format: 'mindbot-general-index', version: 1, digests, titles, facts: lines.join('\n') };
+}
+
+/** General knowledge from facts in the V2 mind's order (no copies: each fact object is shared by every index). */
+function fromFacts(facts: Iterable<Fact>, titles: Map<string, { id: string; title: string; domain: string }>): General {
+  const byRel = new Map<string, Fact[]>(), keys = new Map<string, Fact[]>();
+  for (const f of facts) {
+    if (f.atom.relation.startsWith('package-')) continue;
+    const l = byRel.get(f.atom.relation);
+    if (l) l.push(f); else byRel.set(f.atom.relation, [f]);
+    const k = keyOf(f.atom), m = keys.get(k);
+    if (m) m.push(f); else keys.set(k, [f]);
+  }
+  return { byRel, keys, titles };
+}
+
+/** The facts the slim index holds, in the V2 mind's order (its test). */
+export function readIndex(ix: GeneralIndex): Fact[] {
+  const facts: Fact[] = [];
+  for (const line of ix.facts.split('\n')) {
+    const [at, neg, relation, args, id] = line.split(FIELD);
+    const source = ix.titles[Number(at)][0], atom = { relation, args: args === '' ? [] : args.split(ARG) };
+    facts.push({ id: id || usualId(source, atom), source, negative: neg === '1', atom });
+  }
+  return facts;
+}
+
+/* the slim index, when it was made from exactly the pinned packages; null sends the build to the full V2 install */
+async function slim(rows: { id: string; digest: string }[]): Promise<General | null> {
+  const ix = (await import('./general-index.json', { with: { type: 'json' } })).default as unknown as GeneralIndex;
+  if (ix.format !== 'mindbot-general-index' || ix.version !== 1) return null;
+  if (Object.keys(ix.digests).length !== rows.length || rows.some(r => ix.digests[r.id] !== r.digest)) return null;
+  return fromFacts(readIndex(ix), new Map(ix.titles.filter(t => t[3] !== '' || t[0] !== t[2]).map(([source, id, title, domain]) => [source, { id, title, domain }])));
+}
+
+/* the packages installed into one read-only V2 mind, as before the slim index (a digest that does not match) */
+async function full(rows: { id: string; digest: string }[]): Promise<General> {
+  const [{ MindBotV2 }, { installAll }] = await Promise.all([import('./developmental/v2.ts'), import('./developmental/package.ts')]);
+  const pkgs = await Promise.all(rows.map(async r => ({ package: (await FILES[r.id]()).default as import('./developmental/package.ts').EducationPackage })));
+  const pinned = new Map(rows.map(r => [r.id, r.digest]));
+  /* memory only: the mind keeps its own state, and nothing is saved anywhere */
+  const mind = new MindBotV2({ load: async () => null, save: async () => undefined });
+  await mind.open();
+  await installAll(mind, pkgs, p => ({ pinnedDigest: pinned.get(p.id) }));
+  const titles = new Map(pkgs.map(p => [`package.${p.package.id}`, { id: p.package.id, title: p.package.title, domain: p.package.domain }]));
+  /* (only the facts are kept: the mind itself is let go) */
+  return fromFacts(mind.exportSnapshot().facts, titles);
+}
+
+/** The packages pinned in education/manifest.json that hold facts. */
+export async function pinnedRows(): Promise<{ id: string; digest: string }[]> {
+  const manifest = await import('../education/manifest.json', { with: { type: 'json' } });
+  return (manifest.default as unknown as { packages: { id: string; digest: string; facts: number }[] }).packages.filter(p => p.facts > 0 && FILES[p.id]).map(p => ({ id: p.id, digest: p.digest }));
+}
 
 function general(): Promise<General | null> {
+  touch();
   return built ??= (async () => {
     try {
-      const [{ MindBotV2 }, { installAll }, manifest] = await Promise.all([import('./developmental/v2.ts'), import('./developmental/package.ts'), import('../education/manifest.json', { with: { type: 'json' } })]);
-      const rows = (manifest.default as unknown as { packages: { id: string; digest: string; facts: number }[] }).packages.filter(p => p.facts > 0 && FILES[p.id]);
-      const pkgs = await Promise.all(rows.map(async r => ({ package: (await FILES[r.id]()).default as import('./developmental/package.ts').EducationPackage })));
-      const pinned = new Map(rows.map(r => [r.id, r.digest]));
-      /* memory only: the mind keeps its own state, and nothing is saved anywhere */
-      const mind = new MindBotV2({ load: async () => null, save: async () => undefined });
-      await mind.open();
-      await installAll(mind, pkgs, p => ({ pinnedDigest: pinned.get(p.id) }));
-      const byRel = new Map<string, Fact[]>();
-      for (const f of mind.exportSnapshot().facts) {
-        if (f.atom.relation.startsWith('package-')) continue;
-        const l = byRel.get(f.atom.relation);
-        if (l) l.push(f); else byRel.set(f.atom.relation, [f]);
-      }
-      const titles = new Map(pkgs.map(p => [`package.${p.package.id}`, { id: p.package.id, title: p.package.title, domain: p.package.domain }]));
-      const keys = new Set([...byRel.values()].flat().map(f => keyOf(f.atom)));
-      return { mind, byRel, keys, titles };
+      const rows = await pinnedRows();
+      return await slim(rows).catch(() => null) ?? await full(rows);
     } catch { return null; }
   })();
 }
@@ -195,9 +261,11 @@ const credit = (title: string) => `From MindBot's built-in knowledge: ${title}.`
 /** The package's report on one fact: "positive-support", "negative-support", "conflicting" or "unknown". */
 function report(g: General, a: Atom) {
   /* (a quick look first: most guesses at a name are in no package, and the full report reads every fact) */
-  if (!g.keys.has(keyOf(a))) return { state: 'unknown', fact: undefined };
-  const r = g.mind.inspectReport(a);
-  return { state: r.state, fact: r.evidence[0] ? g.byRel.get(a.relation)?.find(f => f.id === r.evidence[0].id) : undefined };
+  const same = g.keys.get(keyOf(a));
+  if (!same) return { state: 'unknown', fact: undefined };
+  /* what V2's report says of a fact: supported, denied or both, by the facts with the same atom, the first as evidence */
+  const p = same.some(f => !f.negative), n = same.some(f => f.negative);
+  return { state: p && n ? 'conflicting' : p ? 'positive-support' : 'negative-support', fact: same[0] };
 }
 
 /** A yes or no from the packages, or null when they don't settle it. */

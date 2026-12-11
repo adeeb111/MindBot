@@ -5,6 +5,8 @@
 // amounts, dates, file names, paths, addresses, invoice numbers, words in CAPITALS, quoted text, and the words your own
 // files use. Only the words that change are replaced; the rest stays as typed. Word tables: THIRD-PARTY-NOTICES.md.
 
+import { onIdle } from './idle';
+
 interface Words {
   freq: string; common: string[]; core: string[]; common_names: string[]; chat: Record<string, string>; typed_contractions: Record<string, string>;
   contractions: Record<string, string>; misspellings: Record<string, string>; urgent_misspellings: Record<string, string>; joined_words: Record<string, string>;
@@ -26,6 +28,8 @@ const MORE: Record<string, string> = {
 const KEPT = new Set('y n k b c d v x ar av sed prob cause cos tho owt wif wtf pressie pressies prezzie prezzies prezzy'.split(' '));
 
 let tables: Tables | null = null;
+/* the tables are let go after a quiet spell (idle.ts) and read again on the next message */
+onIdle(() => { tables = null; });
 /** The word tables, read once (about 300 KB, loaded only when Ask first reads a message). */
 export async function loadPlain(): Promise<void> {
   if (tables) return;

@@ -7,6 +7,7 @@
 import { respond as respondOnce, type Reply, type Sources } from './chat';
 import { setHost, type Host } from './host';
 import { setSpace, local, session } from './space';
+import { touch, setQuiet } from './idle';
 import { nextSteps, rate } from './style';
 import type { ResearchDialogue } from './developmental/dialogue';
 import type { MindBotV2 } from './developmental/v2';
@@ -34,7 +35,7 @@ let line: Promise<unknown> = Promise.resolve();
 let turns = 0;
 function inTurn<T>(host: Host, space: string, work: () => Promise<T>): Promise<T> {
   turns++;
-  const turn = line.then(() => { setHost(host); setSpace(space); return work(); }).finally(() => { turns--; });
+  const turn = line.then(() => { setHost(host); setSpace(space); return work(); }).finally(() => { turns--; touch(); });
   line = turn.catch(() => undefined);
   return turn;
 }
@@ -47,7 +48,11 @@ export function createMindBot(o: {
   research?: { engine?: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void>; prepare?: () => Promise<void>; sourceName?: (id: string) => string };
   /** limits for indexing (developmental/restraint.ts DEFAULT_INDEX_POLICY: 7 days between full indexes, small caps) */
   indexing?: Partial<IndexPolicy>;
+  /** After this many milliseconds with no turn, what MindBot built to answer (general knowledge, word tables) is let
+   *  go and built again when next needed (idle.ts). 5 minutes unless set; 0 keeps it. One setting for the page. */
+  idleMs?: number;
 } = {}): MindBot {
+  if (o.idleMs !== undefined) setQuiet(o.idleMs);
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
   const research = o.research;
   let dialogue: ResearchDialogue | undefined;

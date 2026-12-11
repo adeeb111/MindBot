@@ -188,6 +188,10 @@ function goalOf(t: string): { goals: Atom[]; x: string; y: string } | null {
   return null;
 }
 
+/** Whether the general rules could read this as a question at all (cheap; the reason stage asks before it loads
+ *  MindBot's built-in knowledge, so a turn that is no such question costs nothing). */
+export const genericAsks = (text: string) => { try { return goalOf(text) !== null; } catch { return false; } };
+
 /** An answer worked out with the general rules from what you said and, when given, MindBot's own knowledge
  *  (general.ts background). Only a conclusion that takes at least one rule is given: a fact said or known as it is
  *  is answered elsewhere. Null when the facts don't prove it (never a "no" from silence). Bounded: the facts are only

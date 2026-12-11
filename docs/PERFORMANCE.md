@@ -40,6 +40,55 @@ which their packs do not make.
 compile the TypeScript) and about 5 MB. After that an answer takes well under a millisecond. Messages are read only
 up to 4,000 characters, so a very long message cannot hold up a turn.
 
+## Side-feature budget
+
+Ask is a side feature in every app, so MindBot must cost far less than the app. The budget: at most **30 MB of its
+own** while it answers, and about **5 MB once a quiet spell** has let its things go. `tests/memory-budget.test.ts`
+checks it on every run.
+
+How it is measured: separate plain Node processes, each importing one esbuild bundle of `src/index.ts` (split, so
+what is not used is not loaded), the way an app ships it. The baseline is a Node process that never imported
+MindBot. "Its own" is private resident memory (`RssAnon`). Whole RSS also counts pages of Node's binary and ICU data
+that a turn first touches: those are shared with every process and an app has touched most of them already. The
+figures are medians of three runs after forced garbage collection, on 11 December 2026 (Node 22.23.5, 4 cores).
+
+| Step (added over Node alone) | Before: own / heap / RSS | After: own / heap / RSS |
+| --- | --- | --- |
+| Import `src/index.ts` only | 3.3 / 0.9 / 3.8 MB | 3.4 / 1.0 / 3.9 MB |
+| `createMindBot` + 20 ordinary turns (greetings, sums, dates, "remember my name is…") | 49.8 / 12.1 / 63.2 MB | 21.8 / 6.9 / 33.2 MB |
+| + general knowledge (7 questions) and one reasoned question | 52.4 / 13.0 / 66.2 MB | 26.4 / 9.0 / 38.4 MB |
+| After a quiet spell (5 minutes by default; 0.4 s in the test) | 53.9 / 13.0 / 67.7 MB (nothing let go) | 24.7 / 5.2 / 36.7 MB |
+
+Time: an ordinary turn takes about 1 ms (the very first, which loads the chat modules, about 130 ms). The first
+general-knowledge question now takes about 15 to 30 ms through the whole turn, against about 130 ms when it installed
+seven packages into a V2 mind.
+
+What changed:
+
+- **"hi there" built the whole general mind.** The reason stage loaded MindBot's built-in knowledge for every turn
+  the old way could not answer, before it looked whether the turn was a question it could reason about. It now asks
+  `genericAsks` first. That alone was about 28 MB.
+- **A slim index instead of a V2 install.** `src/general-index.json` (88 KB) holds the facts a V2 mind holds once the
+  pinned packages are installed, one line each, with the digests they came from. General knowledge reads it and
+  builds two small maps that share the same fact objects. It costs about 2 MB of RSS instead of about 23 MB (the V2 engine,
+  ten grammar packs, seven package files, and the snapshot copied for the index). It is used only while its digests
+  match `education/manifest.json`; otherwise the packages are installed as before. `tests/general-index.test.ts`
+  checks that it is what installing the packages gives, fact for fact and report for report. After changing a
+  package: `npm run education:manifest`, then `npm run education:general-index`.
+- **Let go after a quiet spell.** `src/idle.ts`: after 5 minutes with no turn (`createMindBot({ idleMs })`, 0 keeps
+  everything), general knowledge and the word tables are dropped and built again on the next turn. The timer is
+  unref'd, so it never keeps a process alive.
+
+What stays after a quiet spell (about 5 MB of heap): the code of the modules a turn loaded, and the two data modules
+(word tables and the slim index), which a module system keeps once imported. Private memory stays higher than the
+heap (about 9 MB after V8 shrinks its young generation, some 10 s later; about 25 MB right after) because V8 and the
+C allocator keep pages they have freed for reuse. The app reuses those pages; they are not returned to the system
+at once.
+
+Not in this budget: the research engine (`createMindBot({ research })`), Scholar, the compiler and the HTML readers.
+They are opt-in and load only when used. `npm run benchmark` above runs all of them in one process, which is why it
+shows 180 MB.
+
 ## What this does and doesn't show
 
 - It imitates a small laptop by limiting cores and memory. It is not a run on a real 4 GB dual-core machine, which is

@@ -14,6 +14,7 @@
     "research:experiment": "node scripts/research-experiment.ts",
     "research:mcp": "node scripts/research-mcp.ts",
     "education:manifest": "node scripts/education-manifest.ts",
+    "education:general-index": "node scripts/general-index.ts",
     "benchmark": "node scripts/benchmark.ts",
     "exam": "node scripts/exam.ts"
   },
