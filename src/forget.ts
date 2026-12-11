@@ -34,9 +34,11 @@ export interface Reach {
   indexing?: () => { forget(): void };
   ledger?: Ledger;
   queued?: { drop(match: (path: string) => boolean): number };
+  /** the folder index on disk the MindBot was given (folder-index.ts): a forgotten file leaves it */
+  folder?: { remove(path: string, o?: { retract?: boolean }): Promise<boolean>; list(): Promise<string[]> };
 }
 /** Which stores held something of what was forgotten. */
-export interface Forgotten { files: boolean; scholar: boolean; knowledge: boolean; graph: boolean; engine: boolean; claims: number; failed: string[]; vocab?: boolean; /** rows of the one fact table (fact-table.ts), from either engine */ facts?: boolean }
+export interface Forgotten { files: boolean; scholar: boolean; knowledge: boolean; graph: boolean; engine: boolean; claims: number; failed: string[]; vocab?: boolean; /** rows of the one fact table (fact-table.ts), from either engine */ facts?: boolean; /** the folder index on disk */ folder?: boolean }
 
 /* where the fact table is: the MindBot's own namespace when the forget was given it, otherwise the current one */
 const factKept = async (reach: Reach): Promise<Kept> => {
@@ -47,7 +49,9 @@ const factKept = async (reach: Reach): Promise<Kept> => {
 /** Every store a forget reaches, in order: the journal (lifecycle.ts) keeps those not yet reached. */
 /* 'facts' comes after 'engine': an engine that is open forgets first (and saves), then every row of the source left in
    the one fact table goes, from both engines, whether or not the engine could be opened */
-export const STORES = ['files', 'scholar', 'knowledge', 'graph', 'vocab', 'engine', 'facts', 'claims'] as const;
+/* 'folder' first: a forgotten file leaves the folder index before anything else could read it there again (only when
+   the MindBot has one) */
+export const STORES = ['folder', 'files', 'scholar', 'knowledge', 'graph', 'vocab', 'engine', 'facts', 'claims'] as const;
 type Store = typeof STORES[number];
 
 const step = async <T>(name: string, failed: string[], work: () => T | Promise<T>, otherwise: T): Promise<T> => {
@@ -57,6 +61,8 @@ const step = async <T>(name: string, failed: string[], work: () => T | Promise<T
 /* One store's part of forgetting (or retracting, without a tombstone) one source. Throws when it failed. */
 async function reachStore(store: Store, path: string, reach: Reach, mind: () => Promise<MindBotV2 | null>, tombstone: boolean): Promise<boolean | number> {
   switch (store) {
+    /* (a retraction leaves it: the folder index holds the new version) */
+    case 'folder': return tombstone && reach.folder ? reach.folder.remove(path, { retract: false }) : false;
     case 'files': return (await import('./store.ts')).forgetFile(path);
     case 'scholar': {
       const S = await import('./stages/scholar.ts');
@@ -78,7 +84,11 @@ async function reachStore(store: Store, path: string, reach: Reach, mind: () => 
     }
     case 'facts': {
       const { FactTable } = await import('./fact-table.ts');
-      return new FactTable(await factKept(reach)).forget(path) > 0;
+      const k = await factKept(reach);
+      /* (no storage at all, as in Node without a store: the table never held a row, so there is nothing to forget; a
+         store that fails for another reason stays on the journal) */
+      try { k.keys(); } catch (error) { if (error instanceof ReferenceError) return false; }
+      return new FactTable(k).forget(path) > 0;
     }
     case 'claims': {
       if (!reach.kept) return 0;
@@ -103,7 +113,7 @@ export async function forgetSource(path: string, reach: Reach = {}, o: { tombsto
   const failed: string[] = [];
   const out: Forgotten = { files: false, scholar: false, knowledge: false, graph: false, engine: false, claims: 0, failed };
   if (typeof path !== 'string' || !path || path.length > 4096) return out;
-  const tombstone = o.tombstone !== false, stores = STORES.filter(x => !o.only || o.only.includes(x));
+  const tombstone = o.tombstone !== false, stores = STORES.filter(x => (!o.only || o.only.includes(x)) && (x !== 'folder' || (tombstone && reach.folder)));
   if (tombstone && reach.ledger) { try { reach.ledger.tombstone(path, [...stores]); } catch { failed.push('ledger'); } }
   const mind = opener(reach);
   for (const store of stores) {
@@ -135,6 +145,7 @@ export async function sourcesUnder(folder: string, reach: Reach = {}): Promise<s
   const out = new Set<string>(reach.ledger?.paths(folder) ?? []);
   const add = (ps: Iterable<string>) => { for (const p of ps) if (L.under(p, folder)) out.add(p); };
   const tryAdd = async (f: () => Iterable<string> | Promise<Iterable<string>>) => { try { add(await f()); } catch { /* that store lists nothing */ } };
+  if (reach.folder) await tryAdd(() => reach.folder!.list());
   await tryAdd(async () => (await import('./store.ts')).filePaths());
   await tryAdd(async () => { const { FactTable } = await import('./fact-table.ts'); return new FactTable(await factKept(reach)).sources(); });
   await tryAdd(async () => { const S = await import('./stages/scholar.ts'); return [...S.docIds(), ...(reach.kept ? (await import('./stages/scholar-learned.ts')).learnedPaths(reach.kept) : [])]; });
@@ -164,7 +175,7 @@ export async function forgetFiles(paths: string[], reach: Reach = {}): Promise<n
   let held = 0;
   for (const p of [...new Set(paths)].slice(0, 4096)) {
     const f = await forgetSource(p, reach);
-    if (f.files || f.scholar || f.knowledge || f.graph || f.engine || f.claims) held++;
+    if (f.folder || f.files || f.scholar || f.knowledge || f.graph || f.engine || f.claims) held++;
   }
   await step('files', failed, async () => (await import('./store.ts')).forgetFiles(), undefined);
   await step('scholar', failed, async () => (await import('./stages/scholar.ts')).forgetDocs(), undefined);

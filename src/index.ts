@@ -45,6 +45,10 @@ export interface MindBot {
    *  across files, the research engine (with a tombstone) and claims read in it (forget.ts forgetSource). For a
    *  document removed or replaced in the app. Never throws; idempotent. */
   forgetSource(path: string): Promise<Forgotten>;
+  /** Takes back what was learned from one document, from every store (as forgetSource does), without a tombstone: for
+   *  a document the app no longer has, or replaced with a new version, which may be learned again when offered. A
+   *  folder index given to createMindBot does this itself for a file it replaces or removes. Never throws. */
+  retract(path: string): Promise<Forgotten>;
   /** One gentle index pass over the files the app offers (developmental/restraint.ts). Never throws. Background
    *  passes run only when host.backgroundIndexing is true, and not within the cooldown after a full index; manual
    *  (the person asked, "check my files") skips both. */
@@ -235,7 +239,8 @@ export function createMindBot(o: {
   /* a host hook that throws counts as busy: learning never starts on a guess */
   const hostBusy = () => { try { return host.busy?.() === true; } catch { return true; } };
   const onLine = <T>(work: () => Promise<T>): Promise<T> => {
-    const job = line.then(work);
+    /* (in this MindBot's own host, store and namespace, as a turn is: what study reads or keeps is its own) */
+    const job = line.then(() => { setHost(host); setStore(o.store); setSpace(space); return work(); });
     line = job.catch(() => undefined);
     return job;
   };
@@ -243,6 +248,27 @@ export function createMindBot(o: {
   const withMind = async <T>(work: (mind: MindBotV2) => Promise<T>): Promise<T> => {
     const mind = await engine();
     try { return await work(mind); } finally { if (!research) made = undefined; }
+  };
+  /* the folder index goes through the lifecycle (folder-index.ts FolderGate): a file is admitted with its content hash;
+     a forgotten one is refused; what was learned from a version replaced or removed is taken back, on the turn line
+     (never waited for here, so the folder index never waits on a turn) */
+  const retracting = new Set<string>();
+  if (folder) folder.useGate({
+    admit: async (path, hash) => { try { return (await ledgerOf()).admit(path, hash); } catch { return 'new'; } },
+    retract: path => {
+      if (retracting.has(path)) return;
+      retracting.add(path);
+      void inTurn(host, space, o.store, async () => {
+        retracting.delete(path);
+        try { hashes.delete(path); await (await F()).forgetSource(path, await reach(), { tombstone: false }); } catch { /* taken back at its next change */ }
+      }).catch(() => undefined);
+    },
+  });
+  /* what a question reads of the folder index: never a file the ledger refuses (a forget still under way) */
+  const refusedNow = (d: Doc) => { try { return !!ledgerNow?.refused(d.path); } catch { return false; } };
+  const folderIx = folder && {
+    around: async (q: string, ao?: { files?: number }) => { const r = await folder.around(q, ao); const docs = r.docs.filter(d => !refusedNow(d)); return docs.length === r.docs.length ? r : { ...r, docs }; },
+    all: async () => (await folder.all()).filter(d => !refusedNow(d)),
   };
   const api: MindBot = {
     study: async so => {
@@ -337,7 +363,7 @@ export function createMindBot(o: {
         /* forgets a failure left under way are finished first (lifecycle.ts) */
         if (hasLedger() && (await ledgerOf()).pending().length) await (await F()).finishForgets(await reach());
         const s0 = admitted(src);
-        const reply = await answer(text, folder && !s0.index ? { ...s0, index: folder } : s0);
+        const reply = await answer(text, folderIx && !s0.index ? { ...s0, index: folderIx } : s0);
         return withNext(text, await disclosed(reply));
       } catch { return { kind: 'none', text: FAILED } as Reply; }
     }, own),
@@ -350,6 +376,15 @@ export function createMindBot(o: {
         /* (a made engine keeps its memory in the namespace just cleared: it reads it again, empty, so it may save) */
         after: [async () => { if (made && !research?.engine) await made.then(m => m.open()).catch(() => undefined); }],
       });
+    }),
+    retract: path => inTurn(host, space, o.store, async () => {
+      try {
+        const ledger = await ledgerOf();
+        hashes.delete(path);
+        const r = await (await F()).forgetSource(path, await reach(), { tombstone: false });
+        ledger.drop(path);
+        return r;
+      } catch { return { files: false, scholar: false, knowledge: false, graph: false, engine: false, claims: 0, failed: ['retract'] }; }
     }),
     forgetSource: path => inTurn(host, space, o.store, async () => {
       try { return await (await F()).forgetSource(path, await reach()); } catch { return { files: false, scholar: false, knowledge: false, graph: false, engine: false, claims: 0, failed: ['forget'] }; }
@@ -370,7 +405,7 @@ export function createMindBot(o: {
      let go after when the app gave none; where its curriculum is kept; its indexing record */
   async function reach(): Promise<Reach> {
     return {
-      kept, indexing, ledger: await ledgerOf(), queued: queue,
+      kept, indexing, ledger: await ledgerOf(), queued: queue, ...(folder ? { folder } : {}),
       /* (an engine the app configured that fails to open throws, so the forget stays pending and is retried) */
       engine: async () => {
         try { const mind = await engine(); if (!research) made = undefined; return mind; } catch (error) { if (research) throw error; return null; }
@@ -410,7 +445,7 @@ export function createMindBot(o: {
   /* an answer drawn from a document a cap cut short says so: "I read only the first N of M characters of …" */
   async function disclosed(reply: Reply): Promise<Reply> {
     try {
-      const cut = takeCuts();
+      const cut = takeCuts(space);
       if (!cut.length && !ledgerNow) return reply;
       const ledger = await ledgerOf();
       ledger.batch(() => { for (const [p, n, m] of cut) ledger.markRead(p, n, m); });
@@ -468,7 +503,7 @@ export function createMindBot(o: {
     const given = src.forgetFiles;
     src = { ...src, forgetFiles: async () => {
       /* (the documents are listed before the app lets its folders go, while it still offers them) */
-      const paths = (await src.docs().catch(() => [])).map(d => d.path).filter(p => !p.startsWith('pack:'));
+      const paths = [...(await src.docs().catch(() => [])).map(d => d.path), ...(folder ? await folder.list().catch(() => [] as string[]) : [])].filter(p => !p.startsWith('pack:'));
       const n = given ? await given() : 0;
       const here = await (await F()).forgetFiles(paths, await reach()).catch(() => 0);
       return n || here;

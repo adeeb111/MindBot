@@ -17,6 +17,7 @@
    (Corpus), so a passage scores as it would with every file in memory. Browser-safe: it imports nothing from Node. */
 import { pieces, terms, groupsOf, reach, retrieve, type Doc, type Corpus, type Passage } from './find.ts';
 import type { KeptStore } from './space.ts';
+import { hashText, type Admit } from './lifecycle.ts';
 /* (IndexedDB pages, for a browser or the desktop WebView: here so a host imports the folder index from one place) */
 export { idbPages } from './developmental/browser-store.ts';
 
@@ -48,8 +49,17 @@ export function keptPages(store: KeptStore, prefix = 'mindbot.folder.'): PageSto
   };
 }
 
+/** The knowledge lifecycle a MindBot puts on the folder index it was given (createMindBot({ folder }), lifecycle.ts):
+ *  each file added is admitted with its content hash first. A forgotten file (or one under a forgotten folder) is
+ *  refused and not indexed; a changed one replaces the old version, and what was learned from that version is taken
+ *  back (`retract`, which must not wait on the folder index). A file removed is retracted too. */
+export interface FolderGate {
+  admit(path: string, hash: string): Admit | Promise<Admit>;
+  retract(path: string): void;
+}
+
 type Meta = { v: 1; next: number; N: number; len: number; files: number };
-type Head = { path: string; name: string; modified?: number; rev?: string; boost?: number; strict?: boolean; units: number; pieces: number; len: number; chars: number; /** for a large file: the unit each piece is in */ pu?: string };
+type Head = { path: string; name: string; modified?: number; rev?: string; /** its content hash (lifecycle.ts hashText) */ hash?: string; boost?: number; strict?: boolean; units: number; pieces: number; len: number; chars: number; /** for a large file: the unit each piece is in */ pu?: string };
 type Vocab = Map<string, { df: number; segs: number[] }>;
 export interface FolderStats { files: number; pieces: number; words: number; /** bytes of the working set in memory now */ working: number; cacheBytes: number }
 
@@ -176,6 +186,7 @@ export class FolderIndex {
   private flushBytes: number;
   private meta: Meta | null = null;
   private chain: Promise<unknown> = Promise.resolve();
+  private gate: FolderGate | null = null;
 
   constructor(pages: PageStore, o: { cacheBytes?: number; flushBytes?: number } = {}) {
     this.pages = pages;
@@ -230,23 +241,54 @@ export class FolderIndex {
     return this.meta;
   }
 
-  /** Adds a file, or replaces it when its path is already indexed. */
+  /** Puts the knowledge lifecycle of a MindBot on this index (createMindBot({ folder }) does), or takes it off (null).
+   *  One MindBot's at a time: give each MindBot its own folder index. */
+  useGate(gate: FolderGate | null) { this.gate = gate; }
+
+  /** Adds a file, or replaces it when its path is already indexed. With a MindBot's lifecycle on it (useGate), a
+   *  forgotten file is not added, and what was learned from the version a changed file replaces is taken back. */
   add(d: Doc): Promise<void> {
     return this.serial(async () => {
-      await this.removeNow(d.path);
-      await this.addNow(d);
+      await this.putNow(d);
       if (this.dirtyBytes > this.flushBytes) await this.flushNow();
     });
   }
   /** Adds many files and flushes once. */
   addMany(ds: Iterable<Doc>): Promise<void> {
     return this.serial(async () => {
-      for (const d of ds) { await this.removeNow(d.path); await this.addNow(d); if (this.dirtyBytes > this.flushBytes) await this.flushNow(); }
+      for (const d of ds) { await this.putNow(d); if (this.dirtyBytes > this.flushBytes) await this.flushNow(); }
       await this.flushNow();
     });
   }
-  /** Removes a file (by its path); false when it was not indexed. */
-  remove(path: string): Promise<boolean> { return this.serial(async () => { const r = await this.removeNow(path); if (this.dirtyBytes > this.flushBytes) await this.flushNow(); return r; }); }
+  /** Removes a file (by its path); false when it was not indexed. With a MindBot's lifecycle on it, what was learned
+   *  from the file is taken back too, unless `retract` is false (a forget that reaches every store itself). */
+  remove(path: string, o: { retract?: boolean } = {}): Promise<boolean> {
+    return this.serial(async () => {
+      const r = await this.removeNow(path);
+      if (r && o.retract !== false) this.retract(path);
+      if (this.dirtyBytes > this.flushBytes) await this.flushNow();
+      return r;
+    });
+  }
+  private retract(path: string) { try { this.gate?.retract(path); } catch { /* taken back at its next change */ } }
+  private async headOf(path: string): Promise<Head | null> {
+    const id = await this.read(`fx.p:${path}`);
+    const raw = id === null ? null : await this.read(`fx.h:${id}`);
+    try { return raw ? JSON.parse(raw) as Head : null; } catch { return null; }
+  }
+  /* one file through the lifecycle, then into the index (replacing what its path had) */
+  private async putNow(d: Doc) {
+    const hash = hashText(d.units), gate = this.gate;
+    let a: Admit = 'new';
+    if (gate) { try { a = await gate.admit(d.path, hash); } catch { a = 'new'; } }
+    const head = await this.headOf(d.path);
+    /* (refused: a forget that did not reach the index yet is finished here) */
+    if (a === 'refused') { await this.removeNow(d.path); return; }
+    if (head && head.hash === hash && head.name === d.name && head.modified === d.modified && head.rev === d.rev) return;
+    if (head) await this.removeNow(d.path);
+    await this.addNow(d, hash);
+    if (a === 'changed' || (head && head.hash !== hash)) this.retract(d.path);
+  }
   /** Whether a file is indexed. */
   has(path: string): Promise<boolean> { return this.serial(async () => (await this.read(`fx.p:${path}`)) !== null); }
   /** The paths of every indexed file. */
@@ -359,15 +401,17 @@ export class FolderIndex {
     for (const n of wanted) { const u = await this.read(`fx.u:${id}:${n}`); if (u) units.push(...JSON.parse(u) as Doc['units']); }
     const d: Doc = { path: h.path, name: h.name, units };
     if (h.modified !== undefined) d.modified = h.modified;
-    if (h.rev !== undefined) d.rev = h.rev;
+    /* (with no version of its own, its content hash is its version: what was worked out from an older text is not
+       taken for this one) */
+    if (h.rev !== undefined) d.rev = h.rev; else if (h.hash) d.rev = h.hash;
     /* only some pages: its version names them, so what was worked out from other pages is not taken for these */
-    if (wanted.length < pagesN) d.rev = `${h.rev ?? ''}#${wanted.join('.')}`;
+    if (wanted.length < pagesN) d.rev = `${h.rev ?? h.hash ?? ''}#${wanted.join('.')}`;
     if (h.boost !== undefined) d.boost = h.boost;
     if (h.strict) d.strict = true;
     return d;
   }
 
-  private async addNow(d: Doc) {
+  private async addNow(d: Doc, hash = hashText(d.units)) {
     const meta = await this.loadMeta();
     const id = meta.next++, seg = Math.floor(id / SEG);
     const ps = pieces(d);
@@ -393,7 +437,7 @@ export class FolderIndex {
       d.units.forEach((u, k) => { for (let n = pieces({ path: '', name: '', units: [u] }).length; n > 0; n--) at.push(k); });
       pu = at.join(',');
     }
-    const head: Head = { path: d.path, name: d.name, units: d.units.length, pieces: ps.length, len, chars, ...(pu ? { pu } : {}) };
+    const head: Head = { path: d.path, name: d.name, hash, units: d.units.length, pieces: ps.length, len, chars, ...(pu ? { pu } : {}) };
     if (d.modified !== undefined) head.modified = d.modified;
     if (d.rev !== undefined) head.rev = d.rev;
     if (d.boost !== undefined) head.boost = d.boost;

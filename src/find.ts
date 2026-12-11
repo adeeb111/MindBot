@@ -9,6 +9,8 @@ import { alike, type Meaning } from './meaning';
 import { Capped, RAM_BUDGET } from './memory';
 import { datesIn, timeSaid } from './when';
 import { onIdle } from './idle.ts';
+import { space } from './space.ts';
+import { hashText } from './lifecycle.ts';
 
 export interface Doc { path: string; name: string; modified?: number; /** how much more this entry counts (an everyday command over a rare one) */ boost?: number; /** which version of an open file this is (it has no date of its own) */ rev?: string; /** answers only when it has every word of the question (the built-in packs: general text that would fit too much) */ strict?: boolean; units: { where: string; page?: number; text: string }[] }
 export interface Passage { path: string; name: string; /** the file's version (when it last changed), so an answer can tell when its source has changed since */ modified?: number; where: string; page?: number; text: string; score: number; covered: number; /** the share of the question's weight it holds: its rare words count most (0 to 1) */ sure?: number; /** every word of the question is in it, or its source answers only then */ all?: boolean; strict?: boolean; /** the rarest word it shares with the question, 0 to 1 */ rare?: number; hits?: number; /** words matched as written, not by a spelling guess */ exact?: number; /** the question names it: a word of its title is in the question */ named?: boolean; /** how near in meaning (0 to 1), with the meaning model */ near?: number; /** how near its nearest sentence is */ line?: number }
@@ -63,7 +65,9 @@ interface Chunk { d: Doc; where: string; page?: number; text: string; tf: Map<st
 const chunked = new Capped<Chunk[]>(RAM_BUDGET.pieces, l => l.reduce((n, c) => n + c.text.length * 2 + c.tf.size * 48 + 96, 0));
 function chunks(d: Doc): Chunk[] {
   /* a file's pieces are remembered while it is unchanged (the packs are thousands of entries, read on every question) */
-  const key = `${d.path}\u0000${d.modified ?? ''}\u0000${d.rev ?? ''}\u0000${d.units.length}\u0000${d.name}`;
+  /* (under the MindBot's namespace: two MindBots may give the same path with other text. A file with no date and no
+     version is told apart by its text, so an edit that keeps its size is read anew) */
+  const key = `${space()}\u0000${d.path}\u0000${d.modified ?? ''}\u0000${d.rev ?? (d.modified === undefined && !d.path.startsWith('pack:') ? hashText(d.units) : '')}\u0000${d.units.length}\u0000${d.name}`;
   /* (not a file the folder index loaded for this question: it gives only the pages a question needs, cheap to read
      again, and keeping them would fill the cache with pages asked for once) */
   const keep = !!d.path && !turnCorpus?.paths.has(d.path);
@@ -230,7 +234,7 @@ onIdle(freeRam);
 /** The budgets of the two caches, in bytes (the memory governor lowers them under pressure and puts them back). */
 export function capRam(pieces: number, meaning: number) { chunked.cap(pieces); vecs.cap(meaning); }
 function vecOf(m: Meaning, c: Chunk): Int8Array {
-  const key = `${c.d.path}\u0000${c.where}\u0000${c.d.modified ?? ''}\u0000${c.d.rev ?? ''}\u0000${c.text.length}\u0000${c.text.slice(0, 40)}`;
+  const key = `${space()}\u0000${c.d.path}\u0000${c.where}\u0000${c.d.modified ?? ''}\u0000${c.d.rev ?? ''}\u0000${c.text.length}\u0000${c.text.slice(0, 40)}`;
   let v = vecs.get(key);
   if (!v) { const f = m.embed(c.text); v = new Int8Array(f.length); for (let k = 0; k < f.length; k++) v[k] = Math.round(f[k] * 127); vecs.set(key, v); }
   return v;

@@ -7,6 +7,8 @@ import type { Doc } from './find';
 import { datesIn, whenSaid, type Span } from './when';
 import { Capped } from './memory';
 import { numText } from './fmt';
+import { space } from './space.ts';
+import { hashText } from './lifecycle.ts';
 
 export type Kind = 'invoice' | 'receipt' | 'quote' | 'contract' | 'cv' | 'statement' | 'report' | 'form' | 'letter' | 'slides' | 'spreadsheet' | 'other';
 export interface Amount { value: number; currency: string; where: string; page?: number }
@@ -104,7 +106,9 @@ export function kindOf(d: Doc): Kind {
 const known = new Capped<Facts>(8 * 1024 * 1024, f => 400 + f.parties.join('').length * 2);
 /** A file's facts, worked out once while it is unchanged. */
 export function factsOf(d: Doc): Facts {
-  const key = `${d.path}\u0000${d.modified ?? ''}\u0000${d.units.length}`;
+  /* (under the MindBot's namespace, and by its version or, with neither date nor version, its text: two MindBots may
+     give the same path with other text) */
+  const key = `${space()}\u0000${d.path}\u0000${d.modified ?? ''}\u0000${d.rev ?? (d.modified === undefined && !d.path.startsWith('pack:') ? hashText(d.units) : '')}\u0000${d.units.length}`;
   const had = d.path ? known.get(key) : undefined;
   if (had) return had;
   const f: Facts = { kind: kindOf(d), dates: d.units.slice(0, 3).flatMap(u => datesIn(u.text.slice(0, 6000))).slice(0, 20), ...totalOf(d), parties: partiesOf(d), ids: idsOf(d), due: dueOf(d) };

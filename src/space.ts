@@ -26,7 +26,9 @@ const keysOf = (b: Backing, prefix: string) => typeof (b as KeptStore).keys === 
 /* the store the current MindBot was given (createMindBot({ store })), or none for localStorage */
 let given: KeptStore | undefined;
 /** Sets the store the current MindBot keeps things in (index.ts, at the start of each of its turns). */
-export const setStore = (store: KeptStore | undefined) => { given = store; };
+/*  Another store under the same namespace name is another MindBot's memory: what modules hold for the one before is
+    let go, as a change of namespace does. */
+export const setStore = (store: KeptStore | undefined) => { if (store === given) return; given = store; for (const r of resets) { try { r(); } catch { /* the rest still go */ } } };
 const wrap = (store: () => Backing, at: () => string = () => ns): Kept => ({
   getItem: k => store().getItem(`${at()}.${k}`),
   setItem: (k, v) => store().setItem(`${at()}.${k}`, v),

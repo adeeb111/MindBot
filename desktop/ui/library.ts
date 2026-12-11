@@ -413,7 +413,9 @@ export class Library {
       if (m) { this.chars -= m.chars; this.index.delete(p); }
       const u = this.cache.get(p);
       if (u) { this.cacheChars -= sizeOf(u); this.cache.delete(p); }
-      if (this.folder) { try { await this.folder.remove(p); } catch { /* left out at the next start (settle) */ } }
+      /* (MindBot takes back what it learned from the file when it leaves the folder index, unless a forget follows:
+         this one, or dropRoot's forgetFolder) */
+      if (this.folder) { try { await this.folder.remove(p, { retract: false }); } catch { /* left out at the next start (settle) */ } }
       if (forget && this.life) { try { await this.life.forgetSource(p); } catch { /* MindBot finishes forgets at its next turn */ } }
     }
     try { await this.shelf.del(paths); } catch { /* gone from memory; the shelf tries again next time */ }

@@ -2,6 +2,9 @@
    thing added for a chat: a question whose words are in no file ("and that one?", "what about it?") is answered from
    the files the question before it used, as the library did before, instead of from none. A misspelling needs no
    help here: the folder index corrects it against its own word list, over every file.
+   MindBot puts its knowledge lifecycle on it (createMindBot({ folder }): FolderGate): a changed file has what was
+   learned from its old version taken back, a forgotten file (or folder) is refused until relearn, and a removed file
+   is taken back (bot.retract) unless the library forgets it anyway.
    Loaded with the engine (main.ts imports it when MindBot starts), so it is not counted before MindBot. */
 import { FolderIndex, idbPages, type PageStore } from '../../src/folder-index';
 import type { Doc } from '../../src/index';
@@ -30,9 +33,10 @@ export class DesktopFolder extends FolderIndex {
     return { docs, corpus: null };
   }
 
-  override async remove(path: string): Promise<boolean> {
+  /** Removes a file; MindBot takes back what it learned from it unless `retract` is false (a forget follows). */
+  override async remove(path: string, o: { retract?: boolean } = {}): Promise<boolean> {
     this.recent = this.recent.filter(p => p !== path);
-    return super.remove(path);
+    return super.remove(path, o);
   }
 }
 

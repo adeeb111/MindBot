@@ -92,6 +92,15 @@ export class Ledger {
     if (n) this.save();
     return n;
   }
+  /** Lets go of a live source's row (a document the app no longer has: bot.retract). A tombstone, or a forget still
+   *  under way, stays. Whether a row went. */
+  drop(path: string): boolean {
+    const b = this.now(), row = b.rows[path];
+    if (!row || row.f || row.p?.length) return false;
+    delete b.rows[path];
+    this.save();
+    return true;
+  }
   /** How much of a document was read, when a cap cut it; n >= m clears it. */
   markRead(path: string, n: number, m: number, unit: 'characters' | 'bytes' = 'characters') {
     const rows = this.now().rows;

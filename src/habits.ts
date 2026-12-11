@@ -8,6 +8,7 @@
 
 import { factsOf, sameName } from './ontology';
 import type { Doc } from './find';
+import { onSpace } from './space';
 
 export interface Learned {
   files: number;
@@ -20,6 +21,8 @@ export interface Learned {
 const SENT = /(?<=[.!?])\s+|\n+/;
 const key = (s: string) => s.toLowerCase().replace(/\d+/g, '#').replace(/[^\p{L}#]+/gu, ' ').trim();
 let last: { sig: string; out: Learned } | null = null;
+/* (another MindBot's files may have the same paths: what was worked out from them is not taken for these) */
+onSpace(() => { last = null; });
 
 /** What the files indexed now teach (worked out once per set of files: the same files give it back at once). */
 export function learnedFrom(docs: Doc[], o: { /** false: only the repeated lines (what boilerplate() needs), not the names */ names?: boolean } = {}): Learned {
