@@ -22,7 +22,10 @@ const title = (s: string) => s.replace(/(^|[\s-])\p{Ll}/gu, m => m.toUpperCase()
 export class Conversation {
   private last?: { relation: string; subject?: string; object?: string; kind: Phrase["kind"] };
   private pending?: { options: string[]; resume: (id: string) => Turn };
-  constructor(private readonly mind: MindBotV2, private readonly lexicon: Lexicon) {
+  private readonly mind: MindBotV2;
+  private readonly lexicon: Lexicon;
+  constructor(mind: MindBotV2, lexicon: Lexicon) {
+    this.mind = mind; this.lexicon = lexicon;
     if (!lexicon || !Array.isArray(lexicon.phrases) || lexicon.phrases.length > 512) throw new Error("Invalid lexicon");
   }
 

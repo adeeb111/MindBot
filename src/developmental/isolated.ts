@@ -15,8 +15,10 @@ export type IsolatedLimits = {
   signal?: AbortSignal;
 };
 export class IsolatedStop extends Error {
-  constructor(readonly reason: "timeout" | "memory-limit" | "aborted" | "crashed", detail?: string) {
+  readonly reason: "timeout" | "memory-limit" | "aborted" | "crashed";
+  constructor(reason: "timeout" | "memory-limit" | "aborted" | "crashed", detail?: string) {
     super("Isolated work stopped: " + reason + (detail ? " (" + detail + ")" : ""));
+    this.reason = reason;
   }
 }
 

@@ -211,10 +211,10 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | 11 | Cortex: study queue, priorities, CPU/RAM/disk/battery budgets, resume after restart | Done in code, Phase 3 (`resources.ts`, `node-resources.ts`, priorities and budget gate in `Cortex`). Battery comes from the host | P1 |
 | 12 | Sleep and consolidation: episodic to semantic, rehearsal, checkpoints, measured benefit | Done in code, Phase 3 (`sleep.ts`: checkpoint, consolidate, rehearse, restore on failure, before/after measure) | P1 |
 | 13 | Conversation: intent, references, follow-ups, clarification, composed answers checked against meaning | Partial: Phase 4 added `conversation.ts` for V2 (intents, "it", "what about", which-one questions, answers read back before sending). English question shapes only; the V1 chat keeps its own conversation | P1 |
-| 14 | Procedures and planning: learned procedures, branches, authorization, outcome checks | Partial | P1 |
-| 15 | Mentor: optional teachers, cost tracking, verification, local-only mode with no fallback | Partial | P1 |
+| 14 | Procedures and planning: learned procedures, branches, authorization, outcome checks | Done in code, Phase 5 (`plan.ts`: procedures as data, planning, branches, confirm/forbidden steps, outcome checks; `procedure.ts` still learns chains from demonstrations) | P1 |
+| 15 | Mentor: optional teachers, cost tracking, verification, local-only mode with no fallback | Done in code, Phase 5 (`mentor.ts`: budgets and ledger, agreement between teachers, contradiction check, local-only refuses remote teachers) | P1 |
 | 16 | Portable education packages: format, signatures, dependencies, rollback, no code | Done in code, Phase 2 (`package.ts`, `docs/EDUCATION-PACKAGES.md`) | P1 |
-| 17 | Shared SDK: stable versioned API, cancellation, host tools, examples, product integration | Partial | P0 |
+| 17 | Shared SDK: stable versioned API, cancellation, host tools, examples, product integration | Partial: Phase 5 added `sdk/mind.ts` (version 2.0.0, frozen surface guarded by a test), `docs/SDK.md` and a working example. Putting it inside PDFBrick and the other apps is still to do in those repos | P0 |
 | 18 | Security, privacy, reliability: threat model, source authorization, isolation, crash and concurrency tests | Partial | P0 |
 | 19 | Performance: measured memory, CPU, latency, 4 GB dual-core run, limits that stop work | Unverified | P0 |
 | 20 | Independent examiner: frozen versions, independent material, external custody, baselines, signed releases | Infrastructure exists | P0 |
