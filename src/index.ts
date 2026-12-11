@@ -58,6 +58,9 @@ export function createMindBot(o: {
       }
       if (explicit) {
         const request = text.slice('/study '.length).trim();
+        const { handleStudyCommand } = await import('./developmental/commands');
+        const message = await handleStudyCommand(research.engine,research.curriculum,request);
+        if (message !== undefined) { dialogue.reset(); return {kind:'say',text:message}; }
         const setting = /^remember my ([a-z][a-z -]{0,39}) is (.{1,128})$/i.exec(request);
         const recall = /^what is my ([a-z][a-z -]{0,39})\?$/i.exec(request);
         const remove = /^forget my ([a-z][a-z -]{0,39})$/i.exec(request);

@@ -39,6 +39,7 @@ export class StudyPipeline{
   }
   this.memory=memory;this.books=next;
  }
+ exportSource(id:string,revision:string){return this.memory.exportSource(id,revision);}
  forget(id:string){const next=new Map(this.books);if(!next.delete(id))return false;this.replace(next);return true;}
  answer(q:Question){
   if(!q||Object.keys(q).length!==3||typeof q.subject!=="string"||typeof q.object!=="string"||!valid(q.subject)||!valid(q.object)||!["member","subclass"].includes(q.predicate))return {state:"unknown" as const,proof:[] as string[]};

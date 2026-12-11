@@ -1,3 +1,5 @@
+import { handleStudyCommand } from "../src/developmental/commands.ts";
+import { ResearchDialogue } from "../src/developmental/dialogue.ts";
 import type { Meaning } from "../src/developmental/mir.ts";
 import type { CurriculumItem } from "../src/developmental/cortex.ts";
 import { createInterface } from "node:readline";
@@ -10,6 +12,7 @@ if (!database) throw new Error("Usage: npm run research -- DATABASE [NAMESPACE]"
 
 const runtime = await openResearchRuntime({ database, namespace });
 const { engine } = runtime;
+const dialogue = new ResearchDialogue(engine,"chat");
 const terminal = createInterface({ input: stdin, output: stdout, terminal: stdout.isTTY });
 console.log("MindBot research playground. Type help to see commands.");
 
@@ -23,6 +26,7 @@ async function execute(line: string): Promise<unknown> {
   switch (command) {
     case "help":
       return [
+        "chat QUESTION or teach NAME | TEXT",
         "genesis",
         "spatial JSON with left and right positions",
         "phrase JSON with atom and scope",
@@ -103,6 +107,11 @@ async function execute(line: string): Promise<unknown> {
       const points = payload<{ left: Parameters<typeof Genesis.spatialRelation>[0]; right: Parameters<typeof Genesis.spatialRelation>[1] }>(text);
       return Genesis.spatialRelation(points.left, points.right);
     }
+    case "chat": {
+      const result = await handleStudyCommand(engine,"chat",text);
+      if (result !== undefined) { dialogue.reset(); return result; }
+      return dialogue.answer(text) ?? "Unrecognized question";
+    }
     case "genesis":
       return { version: Genesis.version, primitives: Genesis.primitives };
     case "study": {
@@ -148,6 +157,7 @@ async function execute(line: string): Promise<unknown> {
     }
     case "restart":
       await engine.open();
+      dialogue.reset();
       return { reopened: true };
     case "forget":
       await engine.forget(payload<string>(text));

@@ -24,6 +24,31 @@ export class ResearchDialogue {
   answer(text: string) {
     if (text.length > 200) return undefined;
     const normalized = text.trim().toLowerCase();
+    const trait = /^does ([a-z][a-z0-9 -]{0,79}?) have the property ([a-z][a-z0-9 -]{0,79})\?$/.exec(normalized);
+    if (trait) {
+      this.reset();
+      const [,subject,property] = trait;
+      const report = this.engine.queryProperty(this.curriculum,this.curriculum+":individual:"+subject,property);
+      const claim = subject + " has the property " + property;
+      const text = report.state === "candidate" ? "The curriculum rule suggests that " + claim + "." :
+        report.state === "reported" ? "The sources report that " + claim + "." :
+        report.state === "refuted" ? "The sources explicitly report that " + subject + " lacks the property " + property + "." :
+        report.state === "conflicting" ? "The sources disagree about whether " + claim + "." :
+        "I have no supported conclusion about whether " + claim + ".";
+      return {text,evidence:report.evidence};
+    }
+    const plan = /^how (?:can|could) ([a-z][a-z0-9 -]{0,79}?) go from ([a-z][a-z0-9 -]{0,79}?) to ([a-z][a-z0-9 -]{0,79})\?$/.exec(normalized);
+    if (plan) {
+      this.reset();
+      const [,subject,before,after] = plan;
+      const args = [this.curriculum + ":individual:" + subject];
+      const procedure = this.engine.composeProcedure(this.curriculum,[{relation:"state:"+before,args}],{relation:"state:"+after,args});
+      if (!procedure) return {text:"I have no demonstrated procedure for that transition.",evidence:[]};
+      const actions = procedure.steps.map(step => step.action);
+      return {text:actions.length ? "The demonstrations suggest trying " + actions.join(", then ") + "." :
+        subject + " is already in the requested state.",
+        evidence:this.engine.evidenceDetails([procedure.premise,...procedure.steps.flatMap(step=>step.evidence)])};
+    }
     const property = /^(does) ([a-z][a-z0-9 -]{0,79}?) (use|mean) ([a-z][a-z0-9 -]{0,79})\?$/.exec(normalized);
     if (property) {
       this.reset();
@@ -43,7 +68,11 @@ export class ResearchDialogue {
       this.reset();
       const atom = this.engine.resolveConstruction(normalized, this.curriculum);
       if (!atom) return undefined;
-      const report = this.engine.query(atom);
+      const academic = ["uses","defined-as"].includes(atom.relation) && atom.args.length === 2;
+      const grounded = academic ? {relation:atom.relation,args:[this.curriculum+":individual:"+atom.args[0],
+        this.curriculum+":term:"+atom.args[1]]} : atom;
+      const scoped = this.engine.query(grounded);
+      const report = academic && scoped.state === "unknown" ? this.engine.query(atom) : scoped;
       const description = atom.relation + "(" + atom.args.join(", ") + ")";
       const responses: Record<string, string> = {
         "positive-support": "The sources support " + description + ".",
@@ -73,6 +102,13 @@ export class ResearchDialogue {
         evidence: proof.steps.map(step => ({ ...step, negative: false, span: undefined })),
         proof
       };
+      if (this.relation === "member") {
+        const candidate = this.engine.classifyByExample(this.curriculum,atom.args[0],atom.args[1]);
+        if (candidate) return {text:"The examples suggest " + subject + " may be a member of " + category +
+          ". It has the property " + candidate.property + ", shared by " + candidate.inside +
+          " labelled members and explicitly absent from " + candidate.outside + " labelled nonmembers.",
+          evidence:candidate.evidence};
+      }
     }
     const classification = this.relation === "member" ? "a member of" : "a subclass of";
     const textByState = {

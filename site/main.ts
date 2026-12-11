@@ -27,11 +27,10 @@ const host: Host = {
 
 const botReady = (async () => {
   try {
-    const [{ BrowserStore }, { MindBotV2 }, { studyTaxonomy }, { extractTaxonomy }] = await Promise.all([
+    const [{ BrowserStore }, { MindBotV2 }, { studyTaxonomy }] = await Promise.all([
       import('../src/developmental/browser-store'),
       import('../src/developmental/v2'),
-      import('../src/developmental/study'),
-      import('../src/developmental/pipeline')
+      import('../src/developmental/study')
     ]);
     const store = await BrowserStore.open('chat');
     const engine = new MindBotV2(store);
@@ -57,13 +56,18 @@ const botReady = (async () => {
           if (known.has(file.id) || reviewed.has(file.id) || file.text.length > 65536) continue;
           if (checked++ >= 8) break;
           const document = { source: file.id, revision: '1', text: file.text };
-          if (new Blob([file.text]).size > 65536 || file.text.split(/\r?\n/, 513).length > 512 ||
-              !extractTaxonomy({ id: document.source, revision: document.revision, text: document.text }).edges.length) {
+          if (new Blob([file.text]).size > 65536 || file.text.split(/\r?\n/, 513).length > 512) {
             if (reviewed.size >= 2048) reviewed.clear();
             reviewed.add(file.id);
             continue;
           }
-          await studyTaxonomy(engine, document, 'chat', hash);
+          try {
+            await studyTaxonomy(engine, document, 'chat', hash, undefined, true);
+          } catch (error) {
+            if (!(error instanceof Error) || error.message !== 'Sentence budget') throw error;
+          }
+          if (reviewed.size >= 2048) reviewed.clear();
+          reviewed.add(file.id);
         }
       }
     } });

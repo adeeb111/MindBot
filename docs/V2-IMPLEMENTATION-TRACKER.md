@@ -1,6 +1,24 @@
 # MindBot V2 implementation tracker
 
-Base commit `a6361dc07ffa534d9e60a888709e1e49b48291d0` on `origin/main`. The implementation lives on the local `codex/mindbot-v2` branch. The existing product entry point remains separate.
+Current implementation branch: `codex/developmental-runtime`. Earlier phase reports below describe historical snapshots. The current Node and browser runtimes share the paragraph reader, chat dialogue and durable learning engine. The full regression suite remains deferred at the founder's request. Independent qualification awaits an external examiner.
+
+## Use the integrated runtime
+
+In the browser chat, enter `/study help` for the teaching commands. In the Node playground, enter `chat` followed by the same command or question. Each named lesson has a revision. Corrections replace its active observations, and forgetting removes derived practice records as well.
+
+```text
+/study teach Field guide | Ada is a member of vela. Ada has the property striped. Bo is a member of vela. Bo has the property striped. Cy is not a member of vela. Cy lacks the property striped. Dee has the property striped.
+/study Is Dee a member of vela?
+/study correct Field guide | Dee is not a member of vela.
+/study Is Dee a member of vela?
+/study forget lesson Field guide
+```
+
+The reader also accepts controlled curriculum laws with explicit exceptions, trainer-labelled practice transitions, demonstration sequences, and paired question forms. Conditional and universally quantified MIR statements can yield candidate conclusions with supporting evidence in the same scope. Cross-domain rule transfer requires an explicit one-to-one predicate mapping and expected artifact digest. Imported rules enter the candidate store. Curriculum sessions enforce document, input-byte, elapsed-time, process CPU and heap budgets cooperatively. The host supplies the authorized materials.
+
+The offline examination tools now include a read-only frozen learner, an operator-side manifest freezer, and a scorer that requires an independent runner's signature binding the submission to the challenge, frozen implementation and artifact. The freeze manifest includes the evaluator dependency digests. The grader key, runner key and founder release are externally controlled. No signed results have been generated for this implementation.
+
+Manual development checks covered a new entity, reopening SQLite, a source revision and deletion, abstention on an unknown exception, a grounded learned paraphrase and transfer of a demonstrated procedure to a fourth entity. The supported constructions are bounded. These checks leave open-ended acquisition, broader compositional generalization, and independent evaluation unestablished.
 
 ## Run the research runtime
 

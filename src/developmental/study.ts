@@ -1,5 +1,4 @@
-import { extractStudyClaim } from "./scholar.ts";
-import { extractTaxonomy } from "./pipeline.ts";
+import { readCurriculum } from "./reading.ts";
 import { identifier, type Meaning } from "./mir.ts";
 import type { Fact, MindBotV2 } from "./v2.ts";
 
@@ -20,7 +19,8 @@ export async function studyDocument(
   document: Document,
   hash: Digest,
   extract: (text: string) => readonly Extraction[] | Promise<readonly Extraction[]>,
-  canCommit: () => boolean = () => true
+  canCommit: () => boolean = () => true,
+  skipEmpty = false
 ) {
   checkDocument(document);
   const { source, revision, text } = document;
@@ -30,6 +30,7 @@ export async function studyDocument(
   const observedAt = Date.now();
   const claims = await extract(text);
   if (!Array.isArray(claims) || claims.length > 512) throw new Error("Extraction budget");
+  if (skipEmpty && claims.length === 0) return 0;
   const digest = await hash(text);
   const facts: Fact[] = [];
   const meanings: { id: string; source: string; revision: string; meaning: Meaning }[] = [];
@@ -48,44 +49,20 @@ export async function studyDocument(
   return claims.length;
 }
 
-export async function studyTaxonomy(engine: MindBotV2, document: Document, curriculum: string, hash: Digest, canCommit?: () => boolean) {
+export async function studyTaxonomy(engine: MindBotV2, document: Document, curriculum: string, hash: Digest, canCommit?: () => boolean, skipEmpty = false) {
   if (typeof curriculum !== "string" || !/^[a-z0-9-]{1,24}$/.test(curriculum)) {
     throw new Error("Invalid controlled curriculum identity");
   }
   let unresolved = 0;
   const reported = await studyDocument(engine, { ...document, scope: document.scope ?? curriculum }, hash, async text => {
-    const extraction = extractTaxonomy({ id: document.source, revision: document.revision, text });
-    unresolved = extraction.unresolved;
-    const taxonomy: Pick<Fact, "id" | "atom" | "negative" | "span">[] = await Promise.all(extraction.edges.map(async edge => ({
-      id: await hash(edge.id),
-      span: "Line " + edge.source.span,
-      atom: {
-        relation: edge.predicate,
-        args: [
-          curriculum + (edge.predicate === "member" ? ":individual:" : ":class:") + edge.subject,
-          curriculum + ":class:" + edge.object
-        ]
-      },
-      negative: edge.negative
-    })));
-    const consumed = new Set(extraction.edges.map(edge => Number(edge.source.span)));
-    const lines = text.split(/\r?\n/);
-    for (let i = 0; i < lines.length; i++) {
-      if (consumed.has(i + 1)) continue;
-      const claim = extractStudyClaim(lines[i], { id: document.source, revision: document.revision, line: i + 1 });
-      if (!claim) continue;
-      const relation = claim.relation === "is-a" ? "member" : claim.relation;
-      taxonomy.push({
-        id: await hash(JSON.stringify([document.source, document.revision, i])),
-        span: "Line " + (i + 1), negative: false,
-        atom: { relation, args: [
-          curriculum + ":individual:" + claim.subject,
-          curriculum + (relation === "member" ? ":class:" : ":term:") + claim.object
-        ] }
-      });
-      unresolved--;
-    }
-    return taxonomy;
-  }, canCommit);
+    const parsed = readCurriculum(text,curriculum);
+    unresolved = parsed.unresolved;
+    return Promise.all(parsed.readings.map(async item => {
+      const identity: (string | number)[] = [document.source,document.revision,item.line-1];
+      if (item.sentence) identity.push(item.sentence);
+      return { id:await hash(JSON.stringify(identity)), atom:item.atom, negative:item.negative,
+        span:"Line " + item.line + (item.sentence ? ", sentence " + (item.sentence+1) : "") };
+    }));
+  }, canCommit, skipEmpty);
   return { reported, unresolved };
 }

@@ -1,12 +1,25 @@
+import { exportRule, importRule } from "./transfer.ts";
 import type { SemanticMemory } from "./semantic.ts";
 import { openResourceReader } from "./resource-reader.ts";
 import { connectTeacher, type TeacherEndpoint } from "./teacher-endpoint.ts";
 import { openQualification, type ReleasePolicy } from "./qualification.ts";
-import { Cortex } from "./cortex.ts";
+import { Cortex, type CurriculumItem } from "./cortex.ts";
 import { createHash } from "node:crypto";
 import { MindBotV2 } from "./v2.ts";
 import { studyDocument, studyTaxonomy, type Document, type Extraction } from "./study.ts";
 import { SQLiteStore } from "./sqlite-store.ts";
+
+async function loadDuringTurn(load:(source:string,signal?:AbortSignal)=>Promise<Document>, id:string, signal?:AbortSignal) {
+  if (!signal) return load(id);
+  signal.throwIfAborted();
+  let stop: (()=>void) | undefined;
+  const canceled = new Promise<never>((_,reject) => {
+    stop = () => reject(signal.reason);
+    signal.addEventListener("abort",stop,{once:true});
+  });
+  try { return await Promise.race([load(id,signal),canceled]); }
+  finally { if (stop) signal.removeEventListener("abort",stop); }
+}
 
 export type { Document, Extraction } from "./study.ts";
 
@@ -42,10 +55,12 @@ export async function openResearchRuntime(options: RuntimeOptions) {
     },
     connectTeacher: (endpoint: TeacherEndpoint) => connectTeacher(engine, host, teacherOrigins, endpoint),
     engine,
+    exportRule: (ref:Parameters<typeof exportRule>[1]) => exportRule(engine,ref,digest),
+    importRule: (rule:Parameters<typeof importRule>[1], expected:string, target:Parameters<typeof importRule>[3]) => importRule(engine,rule,expected,target,digest),
     dependents: (source: string, revision: string, evidence: string) => store.dependents(source, revision, evidence),
     qualifiedQuery: options.releases ? openQualification(engine, namespace, options.releases) : undefined,
     cortex: new Cortex(),
-    importSemanticSource(memory: SemanticMemory, source: string, revision: string) {
+    importSemanticSource(memory: Pick<SemanticMemory,"exportSource">, source: string, revision: string) {
       const records = memory.exportSource(source,revision);
       const meanings = records.map(record => ({...record,source,revision}));
       return engine.replaceSource({source,revision,digest:digest(JSON.stringify(records))},[],meanings);
@@ -62,7 +77,7 @@ export async function openResearchRuntime(options: RuntimeOptions) {
       const item = engine.nextStudy(options.topic, options.maxBytes);
       if (!item) return null;
       try {
-        const document = await options.load(item.id, options.signal);
+        const document = await loadDuringTurn(options.load,item.id,options.signal);
         if (!options.idle() || options.signal?.aborted) return null;
         if (document.source !== item.id || typeof document.text !== "string" ||
             Buffer.byteLength(document.text) > options.maxBytes) throw Error("Document outside study budget");
@@ -83,6 +98,46 @@ export async function openResearchRuntime(options: RuntimeOptions) {
   let active = false;
   return {
     ...runtime,
+    async educate(items: CurriculumItem[], options: StudyOptions & {
+      maxDocuments:number; maxTotalBytes:number; maxMillis:number; maxCpuMicros:number; maxHeapBytes:number
+    }) {
+      if (!Number.isSafeInteger(options.maxDocuments) || options.maxDocuments < 1 || options.maxDocuments > 128 ||
+          !Number.isSafeInteger(options.maxTotalBytes) || options.maxTotalBytes < 1 || options.maxTotalBytes > 8388608 ||
+          !Number.isSafeInteger(options.maxMillis) || options.maxMillis < 1 || options.maxMillis > 30000 ||
+          !Number.isSafeInteger(options.maxCpuMicros) || options.maxCpuMicros < 1 ||
+          !Number.isSafeInteger(options.maxHeapBytes) || options.maxHeapBytes < 1) throw Error("Invalid education budget");
+      if (active) throw Error("Education already in progress");
+      const deadline = AbortSignal.timeout(options.maxMillis);
+      const signal = options.signal ? AbortSignal.any([options.signal,deadline]) : deadline;
+      const cpu = process.cpuUsage();
+      const idle = () => {
+        const usage = process.cpuUsage(cpu);
+        return !signal.aborted && options.idle() && usage.user+usage.system <= options.maxCpuMicros &&
+          process.memoryUsage().heapUsed <= options.maxHeapBytes;
+      };
+      let bytes = 0;
+      const studied: {source:string; reported:number; unresolved:number}[] = [];
+      active = true;
+      try {
+        if (!idle()) return {studied,bytes};
+        await engine.registerCurriculum(items);
+        while (idle() && studied.length < options.maxDocuments && bytes < options.maxTotalBytes) {
+          const maxBytes = Math.min(options.maxBytes,options.maxTotalBytes-bytes);
+          let source = "";
+          const result = await runtime.studyNext({...options,signal,idle,maxBytes,load:async (id,abort) => {
+            const document = await options.load(id,abort);
+            source = id;
+            if (typeof document.text !== "string") throw Error("Invalid study document");
+            bytes += Buffer.byteLength(document.text);
+            return document;
+          }});
+          if (!result) break;
+          studied.push({source,...result});
+        }
+        if (idle()) await engine.consolidate();
+        return {studied,bytes};
+      } finally { active = false; }
+    },
     async tick(mode: Mode, options: StudyOptions & {
       maxMillis: number; maxHeapBytes: number; maxCpuMicros: number;
     }) {
@@ -106,7 +161,7 @@ export async function openResearchRuntime(options: RuntimeOptions) {
             const signal = options.signal ? AbortSignal.any([options.signal,deadline]) : deadline;
             return await runtime.studyNext({ ...options, idle, signal });
           }
-          case "practice": return engine.nextExercise();
+          case "practice": return engine.rehearse();
           case "reflect": {
             const snapshot = engine.exportSnapshot();
             const negative = new Set(snapshot.facts.filter(f => f.negative).map(f => JSON.stringify([f.atom.relation, f.atom.args])));
