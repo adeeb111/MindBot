@@ -20,15 +20,28 @@ const QUIET = new Set(('a an and are as at be been but by can could did do does 
   'pdfbrick file files document documents page pages much many lot lots so too very just really also any there here its im get got cant dont doesnt isnt please ok okay hi hey thanks thank i\'m it\'s').split(' '));
 
 /** The words of a text that carry meaning, plain and lower case ("Invoices," → "invoice"). Numbers stay as written. */
+/* (a word is a letter or digit, then letters, digits, apostrophes, stops and dashes: the text is split on everything
+   else, and a piece's leading apostrophes, stops and dashes go, which is the word a match from its first letter or
+   digit would give; no match object per word, the costliest part of reading a file) */
+const NOT_WORD = /[^\p{L}\p{N}'’.-]+/u;
+const EDGE = (c: number) => c === 39 || c === 8217 || c === 46 || c === 45;
 export function terms(text: string): string[] {
   const out: string[] = [];
+  let s = text.toLowerCase();
   /* PDF/A, PDF/X and PDF/UA are names of their own, not "pdf" and a letter */
-  for (const m of text.toLowerCase().replace(/\bpdf\s?\/\s?(a|x|ua|e|vt)\b/g, 'pdf$1').matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu)) {
-    let w = m[0].replace(/['’.-]+$/, '').replace(/['’]s$/, '');
+  if (s.includes('pdf')) s = s.replace(/\bpdf\s?\/\s?(a|x|ua|e|vt)\b/g, 'pdf$1');
+  for (const piece of s.split(NOT_WORD)) {
+    let a = 0;
+    while (a < piece.length && EDGE(piece.charCodeAt(a))) a++;
+    if (a >= piece.length) continue;
+    let w = a ? piece.slice(a) : piece;
+    if (EDGE(w.charCodeAt(w.length - 1))) w = w.replace(/['’.-]+$/, '');
+    if (w.endsWith("'s") || w.endsWith('’s')) w = w.slice(0, -2);
     /* "Wi-Fi" is "wifi", "e-mail" is "email" (a number such as 2026-03-04 keeps its dashes) */
-    if (/^\p{L}[\p{L}-]*-\p{L}+$/u.test(w) && w.length <= 12) w = w.replace(/-/g, '');
+    if (w.length <= 12 && w.includes('-') && /^\p{L}[\p{L}-]*-\p{L}+$/u.test(w)) w = w.replace(/-/g, '');
     if (!w || QUIET.has(w) || w.length > 40) continue;
-    out.push(/^\d/.test(w) ? w.replace(/[,]/g, '') : stem(w));
+    const c0 = w.charCodeAt(0);
+    out.push(c0 >= 48 && c0 <= 57 ? (w.includes(',') ? w.replace(/[,]/g, '') : w) : stem(w));
   }
   return out;
 }
@@ -36,8 +49,12 @@ export function terms(text: string): string[] {
 export function stem(w: string): string {
   if (w.length <= 4 || /\d/.test(w)) return w;
   /* expire, expires, expired → expir: a final e goes too, so every form is one word */
-  const r = w.replace(/(?:ies)$/, 'y').replace(/(?:sses)$/, 'ss').replace(/(?:ing|ed)$/, '').replace(/([^s])s$/, '$1');
-  return r.length > 5 ? r.replace(/e$/, '') : r;
+  let r = w;
+  if (r.endsWith('ies')) r = `${r.slice(0, -3)}y`;
+  if (r.endsWith('sses')) r = r.slice(0, -2);
+  if (r.endsWith('ing')) r = r.slice(0, -3); else if (r.endsWith('ed')) r = r.slice(0, -2);
+  if (r.length >= 2 && r.endsWith('s') && r.charCodeAt(r.length - 2) !== 115) r = r.slice(0, -1);
+  return r.length > 5 && r.endsWith('e') ? r.slice(0, -1) : r;
 }
 
 interface Chunk { d: Doc; where: string; page?: number; text: string; tf: Map<string, number>; len: number }
@@ -50,6 +67,8 @@ function chunks(d: Doc): Chunk[] {
   /* (not a file the folder index loaded for this question: it gives only the pages a question needs, cheap to read
      again, and keeping them would fill the cache with pages asked for once) */
   const keep = !!d.path && !turnCorpus?.paths.has(d.path);
+  /* (those are read once a turn however often the turn searches them: the same file, the same pieces) */
+  if (!keep && turnCorpus?.paths.has(d.path)) { let t = turnChunks.get(d); if (!t) turnChunks.set(d, t = made(d)); return t; }
   const had = keep ? chunked.get(key) : undefined;
   if (had) return had.map(c => ({ ...c, d }));
   const out = made(d);
@@ -95,7 +114,9 @@ export interface Corpus { N: number; len: number; df: Map<string, number>; paths
 /* the folder index's figures for the turn being answered (chat.ts sets them; turns run one at a time) */
 let turnCorpus: Corpus | null = null;
 /** Sets (or clears, with null) the folder index's figures for the turn being answered. */
-export const useCorpus = (c: Corpus | null) => { turnCorpus = c; };
+export const useCorpus = (c: Corpus | null) => { turnCorpus = c; turnChunks = new WeakMap(); };
+/* the pieces of the files the folder index loaded for the turn, let go with it */
+let turnChunks = new WeakMap<Doc, Chunk[]>();
 
 /** The pieces of a file as the search reads them: where each is, its text, its words and their counts, its length in
  *  words (the folder index keeps these on disk). */
@@ -142,29 +163,9 @@ export function retrieve(docs: Doc[], question: string, k = 6, m?: Meaning | nul
      all weighs half (it may be a way of asking, not what is asked about) */
   const maxIdf = Math.log(1 + (N + 0.5) / 0.5);
   const total = each.reduce((n, g) => { const mine = g.filter(w => !lw.has(w)); return n + (mine.length ? Math.max(...mine.map(idf)) : g.length ? Math.max(...g.map(idf)) : maxIdf * 0.5); }, 0) || 1;
-  const scored: (Passage & { c: Chunk })[] = [];
   /* meaning: every piece is compared with the question (pieces are remembered while the app is open) */
   const qv = m ? m.embed(question) : null;
-  for (const c of all) {
-    let score = 0, hit = 0, held = 0, rare = 0, exact = 0;
-    for (const g of groups) {
-      let best = 0, bestW = '';
-      for (const w of g) { const f = c.tf.get(w) ?? 0; if (!f) continue; const v = idf(w) * (lw.get(w) ?? 1) * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * c.len / avg)); if (v > best) { best = v; bestW = w; } }
-      /* a word matched only by a spelling guess counts half towards how sure the answer is */
-      if (best) { score += best; hit++; const guessed = !qs.includes(bestW) && fixed.some(f => f[1] === bestW), kin = lw.get(bestW); held += Math.max(...g.filter(w => !lw.has(w)).map(idf), 0) * (kin ?? (guessed ? 0.9 : 1)); if (!guessed && !kin) exact++; rare = Math.max(rare, idf(bestW) / maxIdf); }
-    }
-    const near = qv && m && c.where !== 'File name' && !c.d.path.startsWith('pack:linux:') && all.length <= MEANING_MOST ? alikeQ(qv, vecOf(m, c)) : undefined;
-    if (!hit && !(near !== undefined && near >= NEAR_LOW)) continue;
-    /* in a few pieces of text no word can be rare, so a word that labels a value there ("deposit" in "Security deposit:
-       $500") counts as one the question is about */
-    if (hit && rare < 0.6 && (ix ? N : all.length) < 8 && !c.d.strict) {
-      const labels = factsOfText(c.d.path, c.text).flatMap(f => f.field.split(' '));
-      if (qs.some(q => labels.some(l => l === q || (q.length >= 4 && l.startsWith(q))))) rare = 1;
-    }
-    /* a question that names the file or command ("tar", "Acme") favours it; so does an entry's own weight */
-    if (score) score *= (c.d.boost ?? 1) * (nameOf(c.d).some(w => qs.includes(w)) ? 1.6 : 1);
-    scored.push({ c, path: c.d.path, name: c.d.name, modified: c.d.modified, where: c.where, page: c.page, text: c.text, score, covered: qs.length ? hit / qs.length : 0, sure: Math.min(1, held / total), all: hit === qs.length, strict: !!c.d.strict, rare, hits: hit, exact, named: nameOf(c.d).some(w => qs.includes(w)), near });
-  }
+  const scored = scoreChunks(all, { groups, qs, fixed, lw, idf, maxIdf, total, avg, qv, m: m ?? null, small: (ix ? N : all.length) < 8 });
   if (qv) {
     /* words and meaning together: each passage's place in both lists, added (reciprocal rank fusion) */
     const byWords = [...scored].sort((a, b) => (b.sure ?? 0) - (a.sure ?? 0) || b.score - a.score), byMeaning = [...scored].sort((a, b) => (b.near ?? 0) - (a.near ?? 0));
@@ -181,6 +182,35 @@ export function retrieve(docs: Doc[], question: string, k = 6, m?: Meaning | nul
   if (qv && m) for (const p of out) if (!p.strict && p.where !== 'File name' && (p.near ?? 0) >= 0.25) p.line = Math.max(...sentencesOf(p.text).map(s => alike(qv, m.embed(s))));
   /* words of the question that no file has, in any spelling or other word for it */
   return Object.assign(out, { fixed, absent: qs.filter((_, i) => !each[i].length) });
+}
+
+interface Scoring { groups: string[][]; qs: string[]; fixed: [string, string][]; lw: Map<string, number>; idf: (w: string) => number; maxIdf: number; total: number; avg: number; qv: Float32Array | null; m: Meaning | null; /** fewer than 8 pieces in all: no word can be rare */ small: boolean }
+/* Every piece scored against the question (retrieve). Kept apart from retrieve, so what the engine compiles for this
+   hot loop stays small. */
+function scoreChunks(all: Chunk[], o: Scoring): (Passage & { c: Chunk })[] {
+  const { groups, qs, fixed, lw, idf, maxIdf, total, avg, qv, m } = o;
+  const scored: (Passage & { c: Chunk })[] = [];
+  for (const c of all) {
+    let score = 0, hit = 0, held = 0, rare = 0, exact = 0;
+    for (const g of groups) {
+      let best = 0, bestW = '';
+      for (const w of g) { const f = c.tf.get(w) ?? 0; if (!f) continue; const v = idf(w) * (lw.get(w) ?? 1) * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * c.len / avg)); if (v > best) { best = v; bestW = w; } }
+      /* a word matched only by a spelling guess counts half towards how sure the answer is */
+      if (best) { score += best; hit++; const guessed = !qs.includes(bestW) && fixed.some(f => f[1] === bestW), kin = lw.get(bestW); held += Math.max(...g.filter(w => !lw.has(w)).map(idf), 0) * (kin ?? (guessed ? 0.9 : 1)); if (!guessed && !kin) exact++; rare = Math.max(rare, idf(bestW) / maxIdf); }
+    }
+    const near = qv && m && c.where !== 'File name' && !c.d.path.startsWith('pack:linux:') && all.length <= MEANING_MOST ? alikeQ(qv, vecOf(m, c)) : undefined;
+    if (!hit && !(near !== undefined && near >= NEAR_LOW)) continue;
+    /* in a few pieces of text no word can be rare, so a word that labels a value there ("deposit" in "Security deposit:
+       $500") counts as one the question is about */
+    if (hit && rare < 0.6 && o.small && !c.d.strict) {
+      const labels = factsOfText(c.d.path, c.text).flatMap(f => f.field.split(' '));
+      if (qs.some(q => labels.some(l => l === q || (q.length >= 4 && l.startsWith(q))))) rare = 1;
+    }
+    /* a question that names the file or command ("tar", "Acme") favours it; so does an entry's own weight */
+    if (score) score *= (c.d.boost ?? 1) * (nameOf(c.d).some(w => qs.includes(w)) ? 1.6 : 1);
+    scored.push({ c, path: c.d.path, name: c.d.name, modified: c.d.modified, where: c.where, page: c.page, text: c.text, score, covered: qs.length ? hit / qs.length : 0, sure: Math.min(1, held / total), all: hit === qs.length, strict: !!c.d.strict, rare, hits: hit, exact, named: nameOf(c.d).some(w => qs.includes(w)), near });
+  }
+  return scored;
 }
 
 const names = new Map<Doc, string[]>();

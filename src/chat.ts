@@ -882,7 +882,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   }
   /* lines that are in nearly every file (a footer, a disclaimer) come after the others; never hidden */
   {
-    const { learnedFrom, boilerplate } = await import('./habits'), l = learnedFrom(always);
+    const { learnedFrom, boilerplate } = await import('./habits'), l = learnedFrom(always, { names: false });
     const tail = ps.filter(p => boilerplate(p.text, l));
     if (tail.length && tail.length < ps.length) { note(`${tail.length} passage${tail.length === 1 ? ' is' : 's are'} only lines found in nearly every file: listed last.`); ps = Object.assign([...ps.filter(p => !tail.includes(p)), ...tail], { fixed: ps.fixed, absent: ps.absent }); }
   }
