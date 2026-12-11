@@ -149,22 +149,37 @@ const sess = { get: (k: string) => { try { return session.getItem(k); } catch { 
    cloud folder, a share that went away or a slow disk must not hold the chat. The reply says it went without them. */
 export const FILES_WAIT_MS = 4000;
 const GUARDED = Symbol('guarded');
+const LATE = Symbol('late');
+/* Files, packs and the app's own data share one wait per message: whatever has not arrived after FILES_WAIT_MS counts
+   as empty, so a slow or stuck source (a cloud placeholder, a sleeping drive) can delay a reply by 4 s at most. */
 function guarded(src: Sources): Sources {
   if ((src as { [GUARDED]?: true })[GUARDED]) return src;
+  const until = Date.now() + FILES_WAIT_MS;
+  const out = { ...src, [GUARDED]: true } as Sources & { [LATE]?: boolean };
   const once = <T>(get: (() => Promise<T>) | undefined, empty: T, what: string): (() => Promise<T>) | undefined => {
     if (!get) return undefined;
     let p: Promise<T> | undefined;
     return () => p ??= new Promise<T>(resolve => {
-      const timer = setTimeout(() => { src.why?.push(`Your ${what} took more than ${FILES_WAIT_MS / 1000} s to load, so this reply was worked out without them.`); resolve(empty); }, FILES_WAIT_MS);
+      const timer = setTimeout(() => {
+        out[LATE] = true;
+        src.why?.push(`Your ${what} took more than ${FILES_WAIT_MS / 1000} s to load, so this reply was worked out without them.`);
+        resolve(empty);
+      }, Math.max(0, until - Date.now()));
       Promise.resolve().then(get).then(v => { clearTimeout(timer); resolve(v); }, () => { clearTimeout(timer); resolve(empty); });
     });
   };
-  return { ...src, docs: once(() => src.docs(), [] as Doc[], 'files')!, packs: once(src.packs, [] as Doc[], 'packs'), [GUARDED]: true } as Sources;
+  out.docs = once(() => src.docs(), [] as Doc[], 'files')!;
+  out.packs = once(src.packs, [] as Doc[], 'packs');
+  const app = src.app;
+  if (app) out.app = once(() => app(), null as unknown as Knows, 'app data');
+  return out;
 }
 
 export async function respond(text: string, given: Sources): Promise<Reply> {
   const src = guarded(given);
-  const r = await respondTo(text, src);
+  let r = await respondTo(text, src);
+  /* files that did not arrive in time are not "no folders": say they were slow */
+  if ((src as { [LATE]?: boolean })[LATE] && r.kind === 'none' && r.text === NO_INDEX) r = { ...r, text: 'Your files are taking too long to load, so I answered without them. Ask again in a moment.' };
   /* where the last answer came from, for "where did that come from?" (this conversation only) */
   if (src.whole !== false) { const cs = 'cites' in r ? (r as { cites?: Cite[] }).cites : 'files' in r ? (r as { files?: Cite[] }).files : undefined; try { if (cs?.length) session.setItem(LAST_CITES, JSON.stringify(cs.slice(0, 4))); else if (r.kind !== 'say' || !/^From /.test((r as { text: string }).text)) session.removeItem(LAST_CITES); } catch { /* not kept */ } }
   /* the same question again with nothing found: said once how to teach it, instead of the same "not found" */

@@ -91,7 +91,10 @@ try { const l = JSON.parse(localStorage.getItem(CHAT) ?? '[]'); turns = Array.is
 /** Saved without the step-by-step notes, which are only for this page. */
 const keepLog = () => {
   if (turns.length > KEEP) turns = turns.slice(-KEEP);
-  try { localStorage.setItem(CHAT, JSON.stringify(turns.map(t => ({ ...t, why: [] })))); } catch { /* too big to keep: this page only */ }
+  /* When the browser's storage is full, keep fewer of the oldest turns rather than stop saving the newest. */
+  for (let n = turns.length; n > 0; n = Math.floor(n / 2)) {
+    try { localStorage.setItem(CHAT, JSON.stringify(turns.slice(-n).map(t => ({ ...t, why: [] })))); return; } catch { /* try fewer */ }
+  }
 };
 /** How many of the newest turns are on screen. */
 let drawn = 0;
@@ -144,7 +147,6 @@ const el = (cls: string, text?: string) => { const e = document.createElement('d
 function turnNodes(t: Turn, last: boolean): HTMLElement[] {
   const out: HTMLElement[] = [el('msg me', t.me)];
   if (!t.reply) return out;
-  out.push(el('seen', 'Seen'));
   out.push(...replyNodes(t, last));
   return out;
 }
@@ -153,11 +155,11 @@ function replyNodes(t: Turn, last: boolean): HTMLElement[] {
   const html = pieces(t.reply), out: HTMLElement[] = [];
   html.forEach((h, k) => {
     const bot = el('msg bot');
-    bot.innerHTML = h + (k === html.length - 1 && t.why.length ? `<details class="how"><summary>How it got this · ${t.ms} ms</summary><ol>${t.why.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '');
+    bot.innerHTML = h + (k === html.length - 1 && t.why.length ? `<details class="how"><summary>How it got this · ${Math.round(Number(t.ms)) || 0} ms</summary><ol>${t.why.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '');
     out.push(bot);
   });
   out.push(rating(t));
-  if (last && t.reply.next?.length) out.push(chipRow(t.reply.next));
+  if (last && turns[turns.length - 1] === t && t.reply.next?.length) out.push(chipRow(t.reply.next));
   return out;
 }
 
@@ -181,7 +183,8 @@ async function rate(t: Turn, dir: 'up' | 'down', row: HTMLElement) {
   keepLog();
   const bot = await botReady;
   await bot.feedback('text' in t.reply && typeof t.reply.text === 'string' ? t.reply.text : shown(t.reply).text, dir === 'up');
-  if (dir === 'down') {
+  if (dir === 'down' && !row.dataset.asked) {
+    row.dataset.asked = '1';
     const ask: Turn = { me: '', reply: { kind: 'say', text: 'Thanks for telling me. What should I have said? To teach me, say: when I ask that, say (your answer).' }, why: [], ms: 0 };
     const nodes = replyNodes(ask, false).filter(n => !n.classList.contains('rate'));
     row.after(...nodes);
@@ -206,7 +209,8 @@ function draw() {
   drawn = Math.min(PAGE, turns.length);
   if (!turns.length) chat.innerHTML = EMPTY;
   const from = turns.length - drawn;
-  turns.slice(from).forEach((t, k) => chat.append(...turnNodes(t, from + k === turns.length - 1)));
+  /* No reply chips after a reload: what they offer ("where did that come from?") belongs to the visit that asked. */
+  turns.slice(from).forEach(t => chat.append(...turnNodes(t, false)));
   chat.scrollTop = chat.scrollHeight;
   $('filecount').textContent = files.length ? `Files · ${files.length}` : 'Files';
 }
@@ -245,16 +249,20 @@ async function send(text: string) {
   chat.append(me, typing);
   toEnd();
   const prev = [...turns].reverse().find(x => x !== turn)?.me, last = turns[turns.length - 2]?.reply;
-  const bot = await botReady;
-  me.after(el('seen', 'Seen'));
   const t0 = performance.now();
   try {
+    const bot = await botReady;
+    /* "Seen" sits under your newest message only */
+    chat.querySelectorAll('.seen').forEach(n => n.remove());
+    me.after(el('seen', 'Seen'));
     turn.reply = await bot.respond(text, { docs: async () => docs(), attached: [], model: false, prev, lastKind: last?.kind, why: turn.why, now: new Date() });
   } catch (err) {
-    turn.reply = { kind: 'none', text: `Something went wrong: ${(err as Error).message}` };
+    turn.reply = { kind: 'none', text: `Something went wrong: ${err instanceof Error ? err.message : String(err)}` };
   }
   turn.ms = Math.round(performance.now() - t0);
-  typing.replaceWith(...replyNodes(turn, true));
+  let nodes: HTMLElement[];
+  try { nodes = replyNodes(turn, true); } catch { nodes = [el('msg bot', 'Something went wrong showing this reply.')]; }
+  typing.replaceWith(...nodes);
   keepLog();
   toEnd();
 }

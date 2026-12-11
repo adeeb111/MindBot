@@ -12,6 +12,10 @@ interface Shape {
   swaps: [string, string][]; banned: string[];
   weights: Record<string, number>;
   last?: { line: string; at: number };
+  /** the lines Ask said lately, newest last, so a thumbs up or down on a reply finds the line it came from */
+  recent?: string[];
+  /** rated lines, oldest first; only the newest 500 keep their weight (a dropped line stays dropped) */
+  rated?: string[];
 }
 const KEY = 'ask.style';
 const empty = (): Shape => ({ seen: [], swaps: [], banned: [], weights: {} });
@@ -60,18 +64,26 @@ export function choose(list: string[], rnd = Math.random): string {
   for (let i = 0; i < ok.length; i++) { r -= w[i]; if (r <= 0) return ok[i]; }
   return ok[ok.length - 1];
 }
-/** Your thumbs up or down on one of Ask's lines: chosen more after up, less after down, never again after two downs. */
-export function rate(line: string, up: boolean) {
-  const s = load(), key = line.trim();
-  if (!key) return;
+/** Your thumbs up or down on one of Ask's replies: its line is chosen more after up, less after down, never again
+ *  after two downs. The reply's text is matched to the line it was made from, before names were filled in. */
+export function rate(reply: string, up: boolean) {
+  const s = load(), text = reply.trim();
+  if (!text) return;
+  const key = [...(s.recent ?? [])].reverse().find(line => fits(line, text)) ?? text;
   const weights = { ...s.weights, [key]: (s.weights[key] ?? 0) + (up ? 1 : -1) };
-  /* (the 500 most recent ratings are kept) */
-  const keys = Object.keys(weights);
-  for (const k of keys.slice(0, Math.max(0, keys.length - 500))) delete weights[k];
-  save({ ...s, weights });
+  const rated = [...(s.rated ?? []).filter(k => k !== key), key];
+  while (rated.length > 500) { const old = rated.shift()!; if ((weights[old] ?? 0) > -2) delete weights[old]; }
+  save({ ...s, weights, rated });
+}
+/* A line fits a reply when the reply says the line, with any {slot} standing for a few words; the reply may carry
+   more after the line (a second paragraph, say). */
+function fits(line: string, reply: string) {
+  const plain = (v: string) => v.toLowerCase().replace(/,/g, '').replace(/[!.]+/g, '.').replace(/\s+/g, ' ').trim();
+  const pattern = plain(line).split(/\s*\{[a-z]+\}\s*/i).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.{0,80}?');
+  try { return new RegExp('^' + pattern).test(plain(reply)) || plain(shape(line)) === plain(reply); } catch { return false; }
 }
 /** Ask just said this line (what you say next is your reaction to it). */
-export function said(line: string, now = Date.now()) { const s = load(); save({ ...s, last: { line, at: now } }); }
+export function said(line: string, now = Date.now()) { const s = load(); save({ ...s, last: { line, at: now }, recent: [...(s.recent ?? []).filter(l => l !== line), line].slice(-40) }); }
 
 /* (each at the start of a sentence, wherever it is in the line) */
 const CASUAL: [RegExp, string][] = [[/(^|[.!?]\s+)Hello\b/g, '$1Hey'], [/(^|[.!?]\s+)Of course\b/g, '$1Sure'], [/\bI am\b/g, "I'm"], [/\bdo not\b/g, "don't"], [/(^|[.!?]\s+)Yes\b/g, '$1Yep']];
@@ -127,12 +139,11 @@ export function describe(s = load()): string | null {
 
 /* Next steps under a reply: one to three short messages you can send with one tap, offered only where MindBot can
    really answer them, so a tap never ends in "I don't know". Picked by rule from the reply, never written by a model. */
-type Shown = { kind: string; text?: string; cites?: unknown[]; steps?: string[]; shown?: number };
+type Shown = { kind: string; text?: string; cites?: unknown[] };
 const HELLO = /^\s*(?:hi|hey|hello|hiya|yo|salam\w*|good (?:morning|afternoon|evening)|how are (?:you|u|things))\b/i;
 export function nextSteps(asked: string, reply: Shown): string[] {
   const out: string[] = [];
   const text = typeof reply.text === 'string' ? reply.text : '';
-  if (reply.kind === 'steps' && (reply.steps?.length ?? 0) > (reply.shown ?? 0)) out.push('Next');
   if ((reply.kind === 'answer' || reply.kind === 'files') && reply.cites?.length) out.push('Where did that come from?');
   if (reply.kind === 'say' && /^(?:Got it|Okay, I'll remember)/.test(text) && /^\s*remember\b/i.test(asked)) out.push('What do you know about me?');
   if (HELLO.test(asked) || (reply.kind !== 'calc' && /^I don't know\b|^I still can't answer/.test(text))) out.push('What can you do?');

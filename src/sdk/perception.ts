@@ -7,7 +7,7 @@
 // still get text layers, conversations and records. Pages with a reliable text layer are never sent to OCR.
 import { identifier } from "../developmental/mir.ts";
 import { detectScripts, normalize, sentences, type Script } from "../developmental/script.ts";
-import type { LanguageObservation } from "../developmental/language.ts";
+import { hashString, type LanguageObservation } from "../developmental/language.ts";
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type OcrWord = { text: string; box: Box; confidence: number };
@@ -94,11 +94,16 @@ export class Perception {
     }
   }
 
-  /** Installed OCR models, discovered from the adapter once. */
-  async ocrLanguages(): Promise<string[]> {
+  /** Installed OCR models, discovered from the adapter once. An adapter that does not answer within waitMs counts
+   *  as having none for now, and is asked again next time. */
+  async ocrLanguages(waitMs = 2000): Promise<string[]> {
     if (!this.ocr) return [];
     if (!this.installed) {
-      const found = await this.ocr.languages();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<undefined>(resolve => { timer = setTimeout(() => resolve(undefined), Math.max(1, waitMs)); });
+      const found = await Promise.race([Promise.resolve().then(() => this.ocr!.languages()).catch(() => undefined), late]);
+      clearTimeout(timer);
+      if (found === undefined) return [];
       this.installed = Array.isArray(found) ? found.filter(l => typeof l === "string" && /^[a-z_]{2,16}$/.test(l)).slice(0, 128) : [];
     }
     return [...this.installed];
@@ -131,7 +136,8 @@ export class Perception {
       const scale = Math.min(300 / 72, Math.sqrt(12e6 / Math.max(1, page.width * page.height)));
       const pixels = page.width * page.height * scale * scale;
       if (out.usage.pixels + pixels > budget.maxPixels) { out.skipped.push({ page: page.page, reason: "budget" }); out.cursor = page.page; out.usage.pages--; break; }
-      const result = await this.recognisePage(input, page, scale, maxPasses, budget, started);
+      const passes = Math.max(1, Math.min(maxPasses, Math.floor((budget.maxPixels - out.usage.pixels) / Math.max(1, pixels))));
+      const result = await this.recognisePage(input, page, scale, passes, budget, started);
       out.usage.pixels += pixels * result.passes;
       out.usage.ocrPasses += result.passes;
       if (result.aborted) { out.skipped.push({ page: page.page, reason: "aborted" }); out.cursor = page.page; break; }
@@ -156,7 +162,7 @@ export class Perception {
   /** Choose OCR models: the host's hint, then the scripts in any partial text layer, then what earlier pages of
    *  this source used, then a probe with one installed model whose result names the script for a second pass. */
   private async recognisePage(input: SourceInput, page: PageInput, scale: number, maxPasses: number, budget: Budget, started: number) {
-    const installed = await this.ocrLanguages();
+    const installed = await this.ocrLanguages(Math.min(2000, budget.deadlineMs - (Date.now() - started)));
     const units: Unit[] = [];
     let passes = 0;
     const fromScripts = (scripts: Script[]) => [...new Set(scripts.flatMap(s => OCR_BY_SCRIPT[s] ?? []))].filter(l => installed.includes(l));
@@ -200,9 +206,13 @@ export class Perception {
     }
     this.recent.set(input.source, choice);
     // Group words into lines by vertical overlap, keeping each word's box and confidence in the line's box.
+    /* Words come sorted top to bottom, so only the last few lines can still take a word; this keeps grouping linear. */
     const lines: OcrWord[][] = [];
     for (const w of [...words].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)) {
-      const line = lines.find(l => Math.abs(l[0].box.y - w.box.y) < Math.max(l[0].box.h, w.box.h) * 0.5);
+      let line: OcrWord[] | undefined;
+      for (let i = lines.length - 1; i >= 0 && i >= lines.length - 8; i--) {
+        if (Math.abs(lines[i][0].box.y - w.box.y) < Math.max(lines[i][0].box.h, w.box.h) * 0.5) { line = lines[i]; break; }
+      }
       if (line) line.push(w); else lines.push([w]);
     }
     lines.forEach((line, n) => {
@@ -235,7 +245,7 @@ export function unitsToObservations(units: Unit[], options: { lang?: string; min
     sentences(u.text).forEach((sentence, i) => {
       if (out.length >= (options.max ?? 512) || sentence.length > 1024) return;
       const span = ("p" + u.page + ".l" + u.line + ".s" + i).slice(0, 128);
-      out.push({ id: ("u." + u.source + "." + u.revision + "." + span).slice(0, 128), kind: "utterance",
+      out.push({ id: "u." + hashString(u.source + "\u0001" + u.revision) + "." + span, kind: "utterance",
         ref: { source: u.source, revision: u.revision, span }, origin: u.origin === "provided" ? "conversation" : "document",
         ...(options.lang ? { lang: options.lang } : {}), text: sentence });
     });

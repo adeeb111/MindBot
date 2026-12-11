@@ -214,7 +214,8 @@ export function generate(pack: GrammarPack, clause: Clause): { words: string[]; 
       aux = slot(clause.tense === "past" ? pack.support.past : pack.support.present, agree); main = [p.lemma];
     } else main = [inflectVerb(pack, p.lemma, clause.tense === "past" ? "past" : agree.person === 3 && agree.number === "sg" ? "thirdSingular" : "base")];
   } else {
-    const complement = p.kind === "noun" ? [article(pack, p.lemma), p.lemma] : [p.lemma];
+    /* A noun complement agrees in number with the subject: "a cat" for one, "cats" for more than one. */
+    const complement = p.kind !== "noun" ? [p.lemma] : agree.number === "pl" ? [pluralOf(pack, p.lemma)] : [article(pack, p.lemma), p.lemma];
     const be = slot(clause.tense === "past" ? pack.copula.past : pack.copula.present, agree);
     if (clause.modality === "possible") { aux = pack.modals.possible; main = ["be", ...complement]; }
     else if (clause.tense === "future") { aux = pack.modals.future; main = ["be", ...complement]; }

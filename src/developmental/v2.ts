@@ -844,7 +844,15 @@ export class MindBotV2 {
  }
  async consolidateLanguage(){let added=0;await this.change(s=>{added=consolidate(this.language(s));this.language(s).clock++;});return added;}
  /** For the Language Academy: bounded edits to curricula, practice and review state, validated like any change. */
- async changeLanguage(fn:(l:LanguageState)=>void){await this.change(s=>{fn(this.language(s));interpretAll(this.language(s));this.syncLanguageFacts(s);});}
+ async changeLanguage(fn:(l:LanguageState)=>void,options:{reread?:boolean}={}){await this.change(s=>{
+  const l=this.language(s),seen=[l.observations,l.observations.length,l.consolidated,l.consolidated.length];
+  fn(l);
+  /* Text is read again only when the evidence or the kept words changed, or when the caller asks (review edits do not). */
+  const changed=seen[0]!==l.observations||seen[1]!==l.observations.length||seen[2]!==l.consolidated||seen[3]!==l.consolidated.length;
+  if(options.reread??changed){interpretAll(l);this.syncLanguageFacts(s);}
+ });}
+ /** The language model of the saved state, built once and reused until the state changes. */
+ languageModel(){return modelOf(this.state.language??emptyLanguageState());}
  languageSnapshot():LanguageState{return copy(this.state.language??emptyLanguageState());}
  read(text:string,lang?:string){
   if(typeof text!=="string"||!text.length||text.length>1024)throw Error("Invalid text");

@@ -34,6 +34,7 @@ export type Consolidated =
   | { kind: "construction"; lang: string; parts: string[]; deps: Dep[] }
   | { kind: "operator"; lang: string; form: string; op: Op; position: Position; deps: Dep[] };
 export type GapKind = "unknown-word" | "unknown-language" | "unknown-construction" | "ambiguous" | "conflict" | "reinterpretation";
+const GAP_KINDS: readonly GapKind[] = ["unknown-word", "unknown-language", "unknown-construction", "ambiguous", "conflict", "reinterpretation"];
 export type LanguageGap = {
   id: string; kind: GapKind; lang?: string; form?: string; script?: string; detail?: string;
   refs: LangRef[]; count: number; status: "open" | "asked" | "resolved";
@@ -143,13 +144,23 @@ export function validateLanguageState(s: unknown): asserts s is LanguageState {
   if (!list(st.gaps, LIMITS.gaps) || !st.gaps.every(g => own(g, ["id", "kind", "refs", "count", "status"], ["lang", "form", "script", "detail"]) &&
       identifier(g.id) && list(g.refs, 8) && g.refs.every(ref) && Number.isSafeInteger(g.count) && (g.count as number) >= 1 &&
       ["open", "asked", "resolved"].includes(g.status as string) && (g.lang === undefined || langCode(g.lang)) &&
+      GAP_KINDS.includes(g.kind as GapKind) && (g.script === undefined || text(g.script, 32)) &&
       (g.form === undefined || text(g.form, 128)) && (g.detail === undefined || text(g.detail, 256)))) bad("gaps");
+  const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0;
   if (!list(st.curricula, LIMITS.curricula) || !st.curricula.every(c => own(c, ["lang", "materials", "stages"]) && langCode(c.lang) &&
-      list(c.materials, 512) && list(c.stages, STAGES.length))) bad("curricula");
+      list(c.materials, 512) && c.materials.every(m => own(m, ["source", "revision", "bytes", "studied"]) && identifier(m.source) &&
+        identifier(m.revision) && count(m.bytes) && typeof m.studied === "boolean") &&
+      list(c.stages, STAGES.length) && c.stages.every(g => own(g, ["name", "met", "value", "n"]) && STAGES.includes(g.name as Stage) &&
+        typeof g.met === "boolean" && typeof g.value === "number" && Number.isFinite(g.value) && count(g.n)))) bad("curricula");
   if (!list(st.practice, LIMITS.practice) || !st.practice.every(p => own(p, ["lang", "item", "ok", "tick"], ["source"]) && langCode(p.lang) &&
       text(p.item, 256) && typeof p.ok === "boolean" && Number.isSafeInteger(p.tick))) bad("practice");
   if (!list(st.derivations, LIMITS.derivations) || !st.derivations.every(d => own(d, ["source", "revision", "atom", "negative", "modality", "lexemes", "construction"], ["fact"]) &&
-      identifier(d.source) && identifier(d.revision) && list(d.lexemes, 16))) bad("derivations");
+      identifier(d.source) && identifier(d.revision) && (d.fact === undefined || identifier(d.fact)) &&
+      own(d.atom, ["relation", "args"]) && concept(d.atom.relation) && list(d.atom.args, 4) && d.atom.args.length > 0 &&
+      d.atom.args.every(concept) && typeof d.negative === "boolean" && (d.modality === "asserted" || d.modality === "possible") &&
+      list(d.lexemes, 16) && d.lexemes.every(w => text(w, 260)) && text(d.construction, 512))) bad("derivations");
+  const facts = st.derivations.flatMap(d => d.fact === undefined ? [] : [d.fact]);
+  if (new Set(facts).size !== facts.length) bad("duplicate derivation");
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -207,7 +218,7 @@ export class LanguageModel {
 
     const glosses = observations.filter((o): o is Extract<LanguageObservation, { kind: "gloss" }> => o.kind === "gloss");
     const labelled = observations.flatMap(o => o.kind === "utterance" && o.lang && o.text && o.meaning
-      ? [{ lang: o.lang, keys: keysOf(o.text), meaning: o.meaning, weight: 1, ref: o.ref, derived: false, id: o.id }] : []);
+      ? [{ lang: o.lang, keys: keysOf(o.text), meaning: o.meaning, weight: o.origin === "mentor" ? 0.5 : 1, ref: o.ref, derived: false, id: o.id }] : []);
     // The newest labelled evidence, per language, up to the budget; older evidence is kept in memory and in
     // consolidated knowledge but does not take part in each rebuild.
     const perLang = new Map<string, number>();
@@ -225,10 +236,15 @@ export class LanguageModel {
     let derived = 0;
     const aligned = observations.filter((o): o is Extract<LanguageObservation, { kind: "aligned" }> => o.kind === "aligned" && !!o.text);
     if (aligned.length) {
-      for (const o of aligned) {
+      /* Translations share the per-language budget with labelled text, newest first, so a large aligned corpus does
+         not grow every rebuild. */
+      for (const o of [...aligned].reverse()) {
+        const n = perLang.get(o.lang) ?? 0;
+        if (n >= budget.modelItems) continue;
         const read = this.parse(o.pair.text, { lang: o.pair.lang, record: false });
         if (read.state !== "parsed" || read.lang !== o.pair.lang) continue;
         this.items.push({ lang: o.lang, keys: keysOf(o.text!), meaning: read.meaning, weight: 0.5, ref: o.ref, derived: true, id: o.id });
+        perLang.set(o.lang, n + 1);
         derived++;
       }
       if (derived) this.learn(glosses, consolidated);
@@ -419,10 +435,15 @@ export class LanguageModel {
       this.operators.set(c.lang, ops);
     }
     // Function words: frequent in labelled sentences, with no meaning of their own.
+    const itemsPerKey = new Map<string, number>();
+    for (const item of this.items) for (const key of new Set(item.keys)) {
+      const k = item.lang + "\u0001" + key;
+      itemsPerKey.set(k, (itemsPerKey.get(k) ?? 0) + 1);
+    }
     for (const item of this.items) for (const key of item.keys) {
       const senses = this.senses.get(item.lang)?.get(key);
       if ((senses && senses.length) || this.operators.get(item.lang)?.has(key)) continue;
-      const seen = this.items.filter(i => i.lang === item.lang && i.keys.includes(key)).length;
+      const seen = itemsPerKey.get(item.lang + "\u0001" + key) ?? 0;
       if (seen >= 2) {
         const set = this.functionWords.get(item.lang) ?? new Set<string>();
         set.add(key); this.functionWords.set(item.lang, set);
@@ -995,15 +1016,19 @@ const hasOp = (m: LangMeaning, op: Op) => op === "not" ? m.polarity === "negativ
 const sorted = (m: LangMeaning) => ({ ...m, roles: Object.fromEntries(Object.entries(m.roles).sort()) });
 const dedupe = <T>(items: T[]) => [...new Map(items.map(i => [JSON.stringify(i), i])).values()];
 const keysOf = (value: string) => tokenize(value, LIMITS.tokens).map(t => t.key);
-/* A word's character n-grams, kept for the words seen most recently: the same words come back in every rebuild. */
+/* A word's character n-grams. Only the first 48 characters of a word count. Words of up to 24 characters are cached,
+   4096 of them in the order first seen (about 10 MB at the very most), because the same words come back in every
+   rebuild; longer words are rare and computed each time. */
 const gramCache = new Map<string, string[]>();
-function wordGrams(key: string): string[] {
+function wordGrams(word: string): string[] {
+  const key = word.length > 48 ? word.slice(0, 48) : word;
   let out = gramCache.get(key);
   if (out) return out;
   const g = ["^", ...graphemes(key), "$"];
   out = [];
   for (let n = 1; n <= 3; n++) for (let i = 0; i + n <= g.length; i++) out.push(g.slice(i, i + n).join(""));
-  if (gramCache.size >= 8192) gramCache.delete(gramCache.keys().next().value!);
+  if (key.length > 24) return out;
+  if (gramCache.size >= 4096) gramCache.delete(gramCache.keys().next().value!);
   gramCache.set(key, out);
   return out;
 }
@@ -1023,11 +1048,16 @@ export function graphemes(value: string): string[] {
   return graphemeSegmenter ? [...graphemeSegmenter.segment(value)].map(s => s.segment) : [...value];
 }
 
-const cache = new WeakMap<LanguageState, LanguageModel>();
-/** The model for a state, built once per state object (states are replaced, never mutated, after validation). */
+type Cached = { model: LanguageModel; observations: unknown[]; observed: number; consolidated: unknown[]; kept: number };
+const cache = new WeakMap<LanguageState, Cached>();
+/** The model for a state. The model reads only the observations and consolidated lists, and every change either
+ *  replaces a list or adds to it, so a cached model is reused only while both lists are the same and as long. */
 export function modelOf(state: LanguageState): LanguageModel {
-  let model = cache.get(state);
-  if (!model) { model = new LanguageModel(state); cache.set(state, model); }
+  const hit = cache.get(state);
+  if (hit && hit.observations === state.observations && hit.observed === state.observations.length &&
+      hit.consolidated === state.consolidated && hit.kept === state.consolidated.length) return hit.model;
+  const model = new LanguageModel(state);
+  cache.set(state, { model, observations: state.observations, observed: state.observations.length, consolidated: state.consolidated, kept: state.consolidated.length });
   return model;
 }
 
@@ -1183,11 +1213,19 @@ export function atomOf(meaning: LangMeaning): { relation: string; args: string[]
 
 /** Re-read every unlabelled utterance with the current model. Statements that parse become derivations; what does
  *  not parse becomes a learning gap (unknown word, unknown language, unknown construction, ambiguity). Derivations of
- *  sources whose raw text was closed are kept as they were. */
+ *  sources whose raw text was closed are kept while the words they were read with are still known. */
 export function interpretAll(s: LanguageState) {
   const model = modelOf(s);
   const live = new Set(s.observations.filter(o => o.kind === "utterance" && !o.meaning && o.text).map(o => o.ref.source + "\u0001" + o.ref.revision));
-  const kept = s.derivations.filter(d => !live.has(d.source + "\u0001" + d.revision));
+  /* A closed-book derivation stays only while every word sense it was read with is still known, so forgetting the
+     source that taught a word also removes facts that were read with that word. */
+  const known = (lexeme: string) => {
+    const at = lexeme.indexOf("=");
+    const key = at < 0 ? lexeme : lexeme.slice(0, at), concept = at < 0 ? undefined : lexeme.slice(at + 1);
+    for (const words of model.senses.values()) if (words.get(key)?.some(sense => concept === undefined || sense.concept === concept)) return true;
+    return false;
+  };
+  const kept = s.derivations.filter(d => !live.has(d.source + "\u0001" + d.revision) && d.lexemes.every(known));
   const asked = new Set(s.gaps.filter(g => g.status === "asked").map(g => g.id));
   s.gaps = s.gaps.filter(g => g.kind === "reinterpretation");
   const derived: Derivation[] = [];
@@ -1216,9 +1254,9 @@ export function interpretAll(s: LanguageState) {
   s.derivations = [...kept, ...derived];
 }
 
-/** Keep what is qualified, with its sources, so it survives a closed book. Returns how many entries were added. */
-export function consolidate(s: LanguageState, now = s.clock): number {
-  const model = modelOf(s);
+/** Keep what is qualified, with its sources, so it survives a closed book. Returns how many entries were added.
+ *  A caller may pass the model of an identical saved state to skip a rebuild. */
+export function consolidate(s: LanguageState, now = s.clock, model: LanguageModel = modelOf(s)): number {
   let added = 0;
   const depsOf = (pred: (i: Item) => boolean) => {
     const seen = new Map<string, Dep>();

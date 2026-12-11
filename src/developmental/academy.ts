@@ -133,16 +133,20 @@ export class LanguageAcademy {
   }
 
   /** One bounded sleep cycle: consolidate, review due words against the current evidence, record contradictions.
-   *  Stops as soon as the foreground is busy, the signal aborts or the time budget is spent. */
+   *  The foreground, the signal and the time budget are checked between steps; one step (the first model build after
+   *  a change, or saving) is not interrupted. */
   async sleep(options: { foregroundIdle: () => boolean; signal?: AbortSignal }): Promise<SleepReport> {
     const started = Date.now();
     const report: SleepReport = { consolidated: 0, reviewed: 0, demoted: 0, conflicts: 0, ms: 0 };
     const stop = (): SleepReport["stoppedBy"] => options.signal?.aborted ? "abort" : !options.foregroundIdle() ? "foreground" : Date.now() - started > this.limits.cycleMs ? "budget" : undefined;
     report.stoppedBy = stop();
     if (report.stoppedBy) return { ...report, ms: Date.now() - started };
+    /* The saved state's model is reused, so a cycle does not rebuild the model or read every text again; new kept
+       words take effect in readings at the next change of evidence. */
+    const model = this.mind.languageModel();
+    if ((report.stoppedBy = stop())) return { ...report, ms: Date.now() - started };
     await this.mind.changeLanguage(l => {
-      report.consolidated = consolidate(l);
-      const model = modelOf(l);
+      report.consolidated = stop() ? 0 : consolidate(l, l.clock, model);
       const due = l.consolidated.filter(c => c.kind === "lexeme" && c.due <= l.clock).slice(0, this.limits.reviewPerCycle);
       for (const c of due) {
         if (c.kind !== "lexeme") continue;
@@ -160,7 +164,7 @@ export class LanguageAcademy {
       }
       report.conflicts = model.conflicts.length;
       l.clock++;
-    });
+    }, { reread: false });
     report.stoppedBy ??= stop();
     report.ms = Date.now() - started;
     return report;
