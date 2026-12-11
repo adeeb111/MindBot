@@ -103,6 +103,8 @@ export function sync(docs: FileDoc[]): FileItem[] {
   return [...byFile.values()].flatMap(x => x.items);
 }
 export const fileItems = () => [...byFile.values()].flatMap(x => x.items);
+/** The files whose facts are held now. */
+export const filePaths = (): string[] => [...byFile.keys()];
 export function forgetFiles() { byFile.clear(); rejectedLog.length = 0; }
 /** Forgets one file's facts (and what was rejected from it); whether it had any. */
 export function forgetFile(path: string): boolean {

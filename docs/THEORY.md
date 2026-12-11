@@ -127,6 +127,13 @@ Everything MindBot knows is an **item** with the same envelope:
 - **Two sources that disagree** are both kept and shown as a contradiction. Neither one wins silently.
 - **You can see, correct and remove** anything it knows.
 - **Forgetting is deliberate.** Old, unused and superseded items fade on a schedule.
+- **One ledger of sources** (`src/lifecycle.ts`) is the store of record for each source's state: live with its
+  content hash, forgotten (a tombstone), or a forget still under way. A changed hash takes back everything learned
+  from the old version before the new one is learned. A forgotten document is not learned again when the app offers
+  it again; only an explicit `relearn` does (or a changed content, if the app turned on `relearnChanged`). A forget
+  writes the tombstone first, then reaches each store; a store that failed is retried every turn. The research
+  engine reads its tombstones through the same ledger. When a cap cut a document, the ledger keeps how much was read,
+  and an answer from it says "I read only the first N of M".
 
 ## 5. Teaching it
 

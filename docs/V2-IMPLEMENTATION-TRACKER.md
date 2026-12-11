@@ -341,3 +341,38 @@ round); all unchanged.
   "The deposit is two months of rent" and "The bus to New York leaves at 9" (same with the chat page's line units).
 - Scale (Node, 2000 files, 120k parts): first question about 1 s while the index builds, then 0.1 to 0.4 s.
 - Not done: a Windows build (needs Windows or CI, and Adeeb's go-ahead), PDF and Office files, a run on 4 GB hardware.
+
+## Knowledge lifecycle round (11 December 2026, branch work/life)
+
+Nine review findings on how knowledge is learned, changed and forgotten. New: `src/lifecycle.ts` (rules, hashes, cuts) and
+`src/ledger.ts` (the ledger of sources, loaded on first need); `src/vocab-from.ts` and `src/stages/scholar-learned.ts`
+(loaded only for a forget or a study pass). Tests: `tests/lifecycle.test.ts` (one test per finding, each failing before this round).
+
+| Finding | Now |
+| --- | --- |
+| 1 (HIGH) forgetting reversed when the host offers the document again | A persisted tombstone per source (path and content hash) in the ledger. Every turn's documents pass `admit`: a forgotten one is left out, unchanged or changed. Only `bot.relearn(path or folder)` brings it back, or a changed content when the app sets `lifecycle: { relearnChanged: true }` (off by default). Same content is always refused. `bot.forget()` (everything) clears the ledger with the namespace. |
+| 2 (HIGH, MB-D08) failed deletions let documents reappear | `forgetSource` is journalled: tombstone and the list of stores to reach written first, each store ticked off when reached. A failed store stays listed; `finishForgets` retries before every turn (and so at start-up), and the tombstone refuses the document meanwhile. An engine the app configured that fails to open now counts as a failed store instead of "nothing to reach". |
+| 3 (HIGH) V1 and V2 keep separate knowledge stores | Partly. The ledger is now the one store of record for source state (live, hash, forgotten, pending, read extent) for both paths: `MindBotV2.useLedger` makes `forgotten()` read through it and `forget()` write to it; the engine's own tombstone list is moved into the ledger once (`Ledger.migrate`) and stays only as the copy a backup carries; `importMemory` drops sources the ledger forgot. A source the app studies again behind MindBot's back (a refresh) is retracted on the next research turn. **Still two stores of facts:** file facts (`store.ts`, contract Items rebuilt from the documents each turn) and the engine's MIR facts (snapshot). Merging them needs the engine on every turn (against the 30 MB answering budget); `migrate.ts` was not extended. knowledge.ts and graph.ts keep their own shapes. |
+| 4 (HIGH, MB-D01) stale knowledge after a document changes | The ledger keeps each source's content hash (two FNV-1a passes, cached per path by version, date and length). A changed hash retracts the old version from every store (file facts, scholar and its kept claims, knowledge, graph, word meanings, engine facts with the new `MindBotV2.retract` that leaves no tombstone, claims) before the turn learns the new one. Only documents given to a turn are checked; the background indexer only refuses forgotten files (its raw bytes don't hash like the host's text). |
+| 5 (HIGH, MB-D02) removing a folder does not revoke from every store | `bot.forgetFolder(folder)`: the folder is tombstoned (new files under it refused until `relearn(folder)`), `sourcesUnder` lists its sources from every store that can list them (ledger, file facts, scholar in memory and kept, knowledge, graph, word meanings, engine, claims), each is forgotten journalled, and documents waiting for study under it are dropped. The test checks every store empty for the folder and the other folder untouched. |
+| 6 (MEDIUM) vocabulary can't be forgotten per document | `Vocab.from`: the documents each acronym and word came from, as base-36 indexes into a path list, `*` for more than 16. `forgetVocabFrom(path)` removes words only that document taught, and those words from other words' neighbours. Word meanings learned by an older version (no provenance) all go on a single-document forget, to be safe. |
+| 7 (MEDIUM) background indexing does not feed Scholar | What `bot.index` takes is queued (at most 24 documents, about 512 thousand characters; text from `host.textUnits` or the string read). `bot.study()` learns the queue first, on the turn line, only when idle, inside the learning pass (`learnQueued`), and keeps the claims under the namespace (`scholar.learned`, about 400 KB at most); a turn given the same revision takes them without reading. It runs in the app's thread before the worker pass, not in the worker (the queue lives in this thread). The queue is in memory: lost on restart. |
+| 8 (MEDIUM, MB-D07) partial processing not disclosed | Scholar notes a cut (`MAX_DOC_CHARS`, 262,144 characters) with `noteCut`; the ledger keeps n of m. An answer citing a cut document adds "I read only the first N of M characters of …"; a file too big for the indexer is recorded as not read (0 of M bytes). `bot.sources()` and `bot.status().sources.cut` show both. File search reads whole documents, so it needs no line. |
+| 9 (MEDIUM, MB-D09) V2 init failure silently falls back | The failure is recorded, `console.warn` once, shown in `bot.status().advanced` (`configured`, `on`, `error`, `at`), and the chat says "The advanced part (the research engine) is off: it could not start (…)" for `/study` and when asked ("is the advanced part on?"). |
+
+SDK additions (additive): `MindBot.relearn`, `forgetFolder`, `sources`, `status`; option `lifecycle`; types `Status`,
+`SourceStatus`, `SourceState`; `Forgotten.vocab`; `MindBotV2.useLedger`, `retract`, `sources`; `forgetSource(path,
+reach, { tombstone, only })`, `finishForgets`, `forgetFolder`, `sourcesUnder`, `STORES`, `Reach.ledger`,
+`Reach.queued` (forget.ts); `filePaths` (store.ts); `docIds` (stages/scholar.ts); `learnedPaths`, `forgetLearned`, `learnQueued`
+(stages/scholar-learned.ts); `Vocab.from`, `keepVocab` (vocab.ts); `taughtBy`, `vocabSources`, `forgetVocabFrom`
+(vocab-from.ts); `claimSources`
+(curriculum.ts); `src/lifecycle.ts`.
+
+Still not done: one store of facts (finding 3, above); change detection for files only the background indexer sees;
+the study queue does not survive a restart; the ledger, in localStorage without a host store, holds about 60 bytes a
+source (20,000 sources is about 1.2 MB of localStorage). The idle-heap check of `tests/memory-budget.test.ts` passes
+with about 8 KB to spare (main had about 47 KB): forgetting, the ledger and the new scholar and vocabulary parts are
+loaded only when needed to keep it there.
+
+Measured after this round: Ask Academy open 180, sealed 106; Conversation Academy open 52/52, sealed 45/52; 590 tests
+pass (2 skipped).

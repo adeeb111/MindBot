@@ -305,6 +305,12 @@ export async function forgetClaimsFrom(kept: Pick<Kept, "getItem" | "setItem">, 
   return gone;
 }
 
+/** Every source a queued, accepted or rejected claim was read in. */
+export function claimSources(kept: Pick<Kept, "getItem" | "setItem">): string[] {
+  const state = readState(kept);
+  return [...new Set([...state.pending.map(c => c.source), ...state.accepted.map(c => c.source), ...state.rejected.map(r => r.claim.source)])];
+}
+
 /** Queues a claim read in a document or said in conversation for the mentor desk. Returns false when it is malformed
  *  or already queued. */
 export function queueClaim(kept: Pick<Kept, "getItem" | "setItem">, claim: { atom: Atom; negative?: boolean; source: string }, now = Date.now()): boolean {

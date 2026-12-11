@@ -8,7 +8,13 @@ import { onSpace } from './space';
 import { kvGet, kvSet, kvDel } from './askdb';
 import { terms } from './find';
 
-export interface Vocab { acronyms: Record<string, string>; near: Record<string, [string, number][]>; files: number; at: number }
+export interface Vocab {
+  acronyms: Record<string, string>; near: Record<string, [string, number][]>; files: number; at: number;
+  /** Which documents taught each word (lifecycle): `src` lists the documents' paths; `acr` and `near` give, per word,
+   *  their indexes in base 36 joined by '.', or '*' for a word more than 16 documents taught (one document forgotten
+   *  never takes it). Without it (learned by an older version) a word can't be traced to a document. */
+  from?: { src: string[]; acr: Record<string, string>; near: Record<string, string> };
+}
 let learned: Vocab = { acronyms: {}, near: {}, files: 0, at: 0 };
 /** What has been learned so far. */
 export const vocab = () => learned;
@@ -26,18 +32,27 @@ const keep = () => { void kvSet(KEY, learned, 300_000); };
  *  together, so one document can't be taken out of it on its own. */
 export const forgetVocab = () => { learned = { acronyms: {}, near: {}, files: 0, at: 0 }; read = null; void kvDel(KEY); };
 
+const MANY = 16;
+const pack = (ids: Set<number> | undefined) => !ids ? '' : ids.size > MANY ? '*' : [...ids].sort((a, b) => a - b).map(i => i.toString(36)).join('.');
+/** Keeps what was learned (vocab-from.ts, after taking a document out). */
+export const keepVocab = (v: Vocab) => { learned = v; keep(); };
+
 /* "Purchase Order (PO)" and "PO (Purchase Order)": the capitals of the words are the letters of the acronym */
 const LONG_SHORT = /\b((?:[A-Z][a-z]+[\s-]+(?:(?:of|and|for|the|&)[\s-]+)?){1,5}[A-Z][a-z]+)\s*\(\s*([A-Z][A-Z0-9&]{1,7})\s*\)/g;
 const SHORT_LONG = /\b([A-Z][A-Z0-9&]{1,7})\s*\(\s*((?:[A-Z][a-z]+[\s-]+(?:(?:of|and|for|the|&)[\s-]+)?){1,5}[A-Z][a-z]+)\s*\)/g;
 const initials = (long: string) => long.split(/[\s-]+/).filter(w => !/^(of|and|for|the|&)$/i.test(w)).map(w => w[0]).join('').toUpperCase();
 
 /** Learns from the files' text, a little at a time (`pause` gives way to you between steps). */
-export async function learnVocab(docs: { units: { text: string }[] }[], pause: () => Promise<unknown> = async () => {}): Promise<Vocab> {
+export async function learnVocab(docs: { path?: string; units: { text: string }[] }[], pause: () => Promise<unknown> = async () => {}): Promise<Vocab> {
   const acr = new Map<string, Map<string, number>>();
   const count = new Map<string, number>(), pair = new Map<string, Map<string, number>>();
   let steps = 0;
   const WINDOW = 4, MOST_TOKENS = 4_000_000, WORDS = 8000, ROW = 100;
-  const texts = function* () { let tokens = 0; for (const d of docs) for (const u of d.units) { if (tokens > MOST_TOKENS) return; const t = u.text.slice(0, 100_000); tokens += t.length / 6; yield t; } };
+  /* which document each text is from, for the words' provenance */
+  let doc = 0;
+  const texts = function* () { let tokens = 0; for (let i = 0; i < docs.length; i++) { doc = i; for (const u of docs[i].units) { if (tokens > MOST_TOKENS) return; const t = u.text.slice(0, 100_000); tokens += t.length / 6; yield t; } } };
+  const acrFrom = new Map<string, Set<number>>(), wordFrom = new Map<string, Set<number>>();
+  const taught = (m: Map<string, Set<number>>, k: string) => { const s = m.get(k) ?? new Set<number>(); if (s.size <= MANY) s.add(doc); m.set(k, s); };
   /* first: acronyms, and how often each word is used */
   for (const text of texts()) {
     for (const re of [LONG_SHORT, SHORT_LONG]) for (const m of text.matchAll(re)) {
@@ -49,6 +64,7 @@ export async function learnVocab(docs: { units: { text: string }[] }[], pause: (
       for (let k = ws.length - 1; k >= 0; k--) { const cand = ws.slice(k).join(' '); if (initials(cand) === letters) { long = cand; break; } if (initials(cand).length > letters.length) break; }
       if (!long) continue;
       const k = short.toLowerCase(), l = acr.get(k) ?? new Map(); l.set(long.toLowerCase(), (l.get(long.toLowerCase()) ?? 0) + 1); acr.set(k, l);
+      taught(acrFrom, k);
     }
     for (const w of terms(text)) if (w.length >= 4 && !/^\d/.test(w)) count.set(w, (count.get(w) ?? 0) + 1);
     if (++steps % 50 === 0) await pause();
@@ -57,6 +73,7 @@ export async function learnVocab(docs: { units: { text: string }[] }[], pause: (
   const kept = new Set([...count].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, WORDS).map(([w]) => w));
   for (const text of texts()) {
     const ws = terms(text).filter(w => kept.has(w));
+    for (const w of ws) taught(wordFrom, w);
     for (let i = 0; i < ws.length; i++) for (let j = i + 1; j <= i + WINDOW && j < ws.length; j++) {
       if (ws[i] === ws[j]) continue;
       const [a, b] = ws[i] < ws[j] ? [ws[i], ws[j]] : [ws[j], ws[i]];
@@ -79,6 +96,13 @@ export async function learnVocab(docs: { units: { text: string }[] }[], pause: (
   /* a word's five strongest neighbours, scored 0 to 1; at most 8,000 words kept */
   const words = [...near].sort((x, y) => (count.get(y[0]) ?? 0) - (count.get(x[0]) ?? 0)).slice(0, 8000);
   for (const [w, l] of words) { const top = l.sort((x, y) => y[1] - x[1]).slice(0, 5); const max = top[0][1]; out.near[w] = top.map(([b, s]) => [b, Math.round((s / Math.max(max, 1)) * 100) / 100]); }
+  /* provenance: for every word kept, the documents it came from (a document without a path can't be forgotten alone,
+     so it counts as many) */
+  const from: NonNullable<Vocab['from']> = { src: docs.map(d => typeof d.path === 'string' ? d.path : ''), acr: {}, near: {} };
+  const traced = (ids: Set<number> | undefined) => ids && [...ids].some(i => !from.src[i]) ? '*' : pack(ids);
+  for (const k of Object.keys(out.acronyms)) from.acr[k] = traced(acrFrom.get(k)) || '*';
+  for (const [w, l] of Object.entries(out.near)) for (const x of [w, ...l.map(([b]) => b)]) if (!(x in from.near)) from.near[x] = traced(wordFrom.get(x)) || '*';
+  out.from = from;
   learned = out;
   keep();
   return out;

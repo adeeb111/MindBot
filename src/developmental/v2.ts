@@ -146,6 +146,11 @@ export class MindBotV2 {
  readonly compiler=new Compiler();
  private readonly store:LocalStore;
  constructor(store:LocalStore){this.store=store;}
+ /* the ledger of sources (src/lifecycle.ts), when the MindBot gave one: the store of record for tombstones, read
+    through by forgotten() and written by forget(); the snapshot's own list stays as the copy a backup carries */
+ private ledger?:{has(source:string):boolean;add(source:string):void};
+ /** Reads (and writes) tombstones through the MindBot's ledger of sources (lifecycle.ts). */
+ useLedger(view:{has(source:string):boolean;add(source:string):void}|undefined){this.ledger=view;}
  async open(){if(this.busy)throw Error("Busy");this.busy=true;try{const s=await this.store.load();if(s)this.validate(s);this.state=s?copy(s):{version:1,facts:[],lessons:[]};this.gaps.clear();}finally{this.busy=false;}}
  private validate(s:Snapshot){
   if(!s||s.version!==1||!list(s.facts,8192)||!list(s.lessons,512))throw Error("Snapshot bounds");
@@ -333,7 +338,13 @@ export class MindBotV2 {
    gone.push(source);
    s.forgotten=gone.slice(-4096);
   });
+  this.ledger?.add(source);
  }
+ /** Takes out everything learned from a source without a tombstone: for a document that changed, before its new
+  *  version is learned (lifecycle.ts). */
+ async retract(source:string){if(!token(source))throw Error("Invalid source");if(!this.holds(source))return;await this.change(s=>this.purge(s,source));}
+ /** Every source anything is known from now (facts, meanings, clauses, language evidence). */
+ sources():string[]{const s=this.state;return [...new Set([...s.facts.map(f=>f.source),...(s.meanings??[]).map(m=>m.source),...(s.clauses??[]).map(c=>c.source),...(s.language?.observations??[]).map(o=>o.ref.source)])];}
  private purge(s:Snapshot,source:string){
   {
    this.removeSource(s,source);
@@ -362,7 +373,9 @@ export class MindBotV2 {
   if(hashString(JSON.stringify(bundle.snapshot))!==bundle.checksum)throw Error("Memory backup is damaged");
   const incoming=copy(bundle.snapshot);
   this.validate(incoming);
-  const tombstones=[...new Set([...(this.state.forgotten??[]),...(incoming.forgotten??[])])].slice(-4096);
+  const ledger=this.ledger;
+  const sourcesIn=new Set([...incoming.facts.map(f=>f.source),...(incoming.meanings??[]).map(m=>m.source),...(incoming.language?.observations??[]).map(o=>o.ref.source),...(incoming.archive??[]).map(e=>e.revision.source)]);
+  const tombstones=[...new Set([...(this.state.forgotten??[]),...(incoming.forgotten??[]),...(ledger?[...sourcesIn].filter(x=>ledger.has(x)):[])])].slice(-4096);
   const dropped:string[]=[];
   await this.change(s=>{
    for(const k of Object.keys(s) as (keyof Snapshot)[])delete s[k];
@@ -987,7 +1000,7 @@ export class MindBotV2 {
  /** Whether anything is known from a source now: facts, meanings, clauses or language evidence. */
  holds(source:string):boolean{const s=this.state;return s.facts.some(f=>f.source===source)||!!s.meanings?.some(m=>m.source===source)||!!s.clauses?.some(c=>c.source===source)||!!s.language?.observations.some(o=>o.ref.source===source);}
  /** Whether a source was forgotten (and stays forgotten until studied again on purpose). */
- forgotten(source:string):boolean{return !!this.state.forgotten?.includes(source);}
+ forgotten(source:string):boolean{return !!this.state.forgotten?.includes(source)||!!this.ledger?.has(source);}
  private rankedGaps(pending: ReadonlyMap<string, number>) {
   const counts = new Map((this.state.studyGaps ?? []).map(gap => [key(gap.question), gap.count]));
   for (const [id, count] of pending) counts.set(id, Math.min(1000, (counts.get(id) ?? 0) + count));
