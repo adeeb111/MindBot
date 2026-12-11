@@ -1,7 +1,10 @@
-/* The desktop app's library: the text MindBot has read from the folders the person picked, kept on this computer
-   (IndexedDB inside the app). Only a small index stays in memory (each file's name, size, date and a compact set of
-   its words); a file's text is read from IndexedDB when MindBot needs it for a question, into a small cache with a
-   fixed size, so a question never makes it open a file and a big library never fills the memory.
+/* The desktop app's library: the files MindBot has read from the folders the person picked, kept on this computer.
+   With MindBot's folder index (src/folder-index.ts, in IndexedDB; use({ folder })), the text lives there only, once:
+   the library keeps a small list of the files (name, folder, size, date, length) and feeds each file read into the
+   folder index, which loads only the pages a question needs into its own bounded working set. Files and folders that
+   go are forgotten by MindBot too (forgetSource, forgetFolder); a folder added again is learned again (relearn).
+   Without a folder index (tests of the older way), the text is kept beside the list and read per question into a
+   small cache, found through a compact set of each file's words.
    The app (Rust, desktop/src-tauri) lists and reads the folders; the indexer (src/developmental/restraint.ts) decides
    when and how much; this file turns what was read into text units and keeps them.
    - A file already kept, with the same size and date, is not offered again, so a pass after the weekly wait only
@@ -11,6 +14,7 @@
    - The library has a cap on how much text it keeps; past it, new files wait and the app says so. */
 import { readFormat, formatOf } from '../../src/sdk/formats';
 import type { Doc, IndexEntry, IndexJob, IndexReport } from '../../src/index';
+import type { FolderIndex } from '../../src/folder-index';
 
 export interface Unit { where: string; text: string }
 export interface Kept { path: string; root: string; name: string; size: number; modified: number; units: Unit[] }
@@ -31,12 +35,23 @@ export interface Listed { path: string; root: string; size: number; modified: nu
 export interface Listing { files: Listed[]; complete: boolean; incomplete?: string[] }
 /** Calls into the app (Tauri's invoke). */
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
+/** What the library uses of MindBot's folder index (src/folder-index.ts FolderIndex). */
+export type FolderLike = Pick<FolderIndex, 'add' | 'addMany' | 'remove' | 'list' | 'docs' | 'flush'>;
+/** What the library tells MindBot when files or folders go, or a folder comes back (the knowledge lifecycle). */
+export interface Lifecycle {
+  forgetSource(path: string): Promise<unknown>;
+  forgetFolder(folder: string): Promise<number>;
+  relearn(pathOrFolder: string): Promise<number>;
+}
 
 /** How much text the library keeps on disk: about 2.5 million characters. */
 export const CAP_CHARS = 2_500_000;
 /** How much of it may be in memory at once: about 600,000 characters (roughly 2 MB), read for the question asked. */
 export const CACHE_CHARS = 600_000;
 const MAX_UNITS = 4000;
+/* how much text one step of the move into the folder index carries (about 400 KB) */
+const MOVE_CHARS = 200_000;
+const NO_KEYS = new Uint8Array(0);
 
 const nameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 const lines = (text: string) => text.split(/\r?\n/).map((t, k) => ({ where: `Line ${k + 1}`, text: t.trim() })).filter(u => u.text);
@@ -97,19 +112,21 @@ function fit(m: Meta, words: string[]) {
 }
 
 const sizeOf = (units: Unit[]) => { let n = 0; for (const u of units) n += u.text.length + u.where.length; return n; };
-const metaOf = (k: Kept): Meta => ({ path: k.path, root: k.root, name: k.name, size: k.size, modified: k.modified, chars: sizeOf(k.units), parts: k.units.length, keys: keysOf(k.name, k.units) });
+const metaOf = (k: Kept, keys = true): Meta => ({ path: k.path, root: k.root, name: k.name, size: k.size, modified: k.modified, chars: sizeOf(k.units), parts: k.units.length, keys: keys ? keysOf(k.name, k.units) : NO_KEYS });
 /** Whether a path is in one of these folders (or is one of them). */
 export function under(path: string, folders: string[]) {
   return folders.some(f => { const base = f.replace(/[\\/]+$/, ''); return path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}\\`); });
 }
 
-export function memoryShelf(): Shelf & { reads: number } {
+export function memoryShelf(): Shelf & { reads: number; texts(): number } {
   const metas = new Map<string, Meta>(), texts = new Map<string, Unit[]>();
   const shelf = {
     reads: 0,
+    /** how many files have their text kept here */
+    texts: () => texts.size,
     metas: async () => [...metas.values()],
     text: async (path: string) => { shelf.reads++; return texts.get(path); },
-    put: async (m: Meta, units: Unit[]) => { metas.set(m.path, m); texts.set(m.path, units); },
+    put: async (m: Meta, units: Unit[]) => { metas.set(m.path, m); if (units.length) texts.set(m.path, units); else texts.delete(m.path); },
     del: async (ps: string[]) => { for (const p of ps) { metas.delete(p); texts.delete(p); } },
     clear: async () => { metas.clear(); texts.clear(); },
   };
@@ -150,7 +167,8 @@ export function idbShelf(name = 'mindbot-desktop-files'): Shelf {
   return {
     metas: () => get<Meta[]>('meta', s => s.getAll()),
     text: async path => (await get<{ units: Unit[] } | undefined>('text', s => s.get(path)))?.units,
-    put: (m, units) => tx('readwrite', (meta, text) => { meta.put(m); text.put({ path: m.path, units }); }),
+    /* (no units: the text lives in the folder index, so none is kept here) */
+    put: (m, units) => tx('readwrite', (meta, text) => { meta.put(m); if (units.length) text.put({ path: m.path, units }); else text.delete(m.path); }),
     del: ps => tx('readwrite', (meta, text) => { for (const p of ps) { meta.delete(p); text.delete(p); } }),
     clear: () => tx('readwrite', (meta, text) => { meta.clear(); text.clear(); }),
   };
@@ -174,16 +192,57 @@ export class Library {
   private listed: Set<string> | null = null;
   /** Folders the last listing did not list in full; null when it did not say (then nothing is dropped). */
   private incomplete: string[] | null = null;
+  /** MindBot's folder index, where the text lives when there is one; and MindBot, told what goes and comes back. */
+  private folder: FolderLike | null = null;
+  private life: Lifecycle | null = null;
 
   constructor(shelf: Shelf, invoke: Invoke, limit = 20000, cap = CAP_CHARS, cacheCap = CACHE_CHARS) {
     this.shelf = shelf; this.invoke = invoke; this.limit = limit; this.cap = cap; this.cacheCap = cacheCap;
   }
 
-  /** Loads the index of what was kept, once, at start. No text is read. */
+  /** Gives the library MindBot's folder index (before load()), and MindBot itself for the lifecycle. */
+  use(o: { folder?: FolderLike; life?: Lifecycle }) {
+    if (o.folder) this.folder = o.folder;
+    if (o.life) this.life = o.life;
+  }
+
+  /** Loads the list of what was kept, once, at start. No text is read, except once, to move text kept the older way
+   *  into the folder index. */
   async load() {
-    let all: Meta[] = [];
-    try { all = await this.shelf.metas(); } catch { all = []; }
-    for (const m of all) this.addMeta(m);
+    let all: Meta[] | null;
+    try { all = await this.shelf.metas(); } catch { all = null; }
+    for (const m of all ?? []) this.addMeta(this.folder ? { ...m, keys: NO_KEYS } : m);
+    if (this.folder && all) { try { await this.settle(); } catch { /* tried again at the next start */ } }
+  }
+
+  /** Makes the list and the folder index agree: text kept the older way (beside the list) moves into the folder
+   *  index, a step at a time, and is let go here; a file whose text is nowhere leaves the list, so the next pass
+   *  reads it again; a file only the folder index has (a write cut short) leaves it. Nothing is read again that
+   *  was kept. */
+  private async settle() {
+    const folder = this.folder!;
+    const have = new Set(await folder.list());
+    let batch: Doc[] = [], moved: Meta[] = [], chars = 0;
+    const lost: string[] = [];
+    const step = async () => {
+      if (!batch.length) return;
+      await folder.addMany(batch);
+      for (const m of moved) { try { await this.shelf.put({ ...m, keys: NO_KEYS }, []); } catch { /* moved; let go next time */ } }
+      batch = []; moved = []; chars = 0;
+    };
+    for (const m of this.list()) {
+      if (have.has(m.path)) continue;
+      let units: Unit[] | undefined;
+      try { units = await this.shelf.text(m.path); } catch { units = undefined; }
+      if (!units?.length) { lost.push(m.path); continue; }
+      batch.push(this.doc(m.path, units)); moved.push(m); chars += m.chars;
+      if (chars > MOVE_CHARS) await step();
+    }
+    await step();
+    for (const p of lost) { const m = this.index.get(p); if (m) { this.chars -= m.chars; this.index.delete(p); } }
+    if (lost.length) { try { await this.shelf.del(lost); } catch { /* left out of the list all the same */ } }
+    for (const p of have) if (!this.index.has(p)) await folder.remove(p);
+    await folder.flush();
   }
 
   private addMeta(m: Meta) {
@@ -206,7 +265,8 @@ export class Library {
 
   get files() { return this.index.size; }
   get used() { return this.chars / this.cap; }
-  /** Characters of text in memory now (never much more than the cache's size). */
+  /** Characters of text the library holds in memory now (never much more than the cache's size; none with a folder
+   *  index, whose working set MindBot counts itself, bot.memory()). */
   get held() { return this.cacheChars; }
   /** A rough size of the library in memory, in bytes: the index plus the text in the cache. */
   get bytes() {
@@ -223,13 +283,18 @@ export class Library {
     const m = this.index.get(path);
     return { path, name: m?.name ?? nameOf(path), modified: m?.modified ?? 0, units };
   }
-  /** The files whose text is in memory now. */
+  /** The files whose text is in the library's own cache now (none with a folder index). */
   docs(): Doc[] {
     return [...this.cache].filter(([p]) => this.index.has(p)).map(([p, u]) => this.doc(p, u));
   }
 
-  /** One file's text: from memory, else from the shelf (and then kept in memory, within the cache's size). */
+  /** One file's text: from memory, else from the shelf (and then kept in memory, within the cache's size); with a
+   *  folder index, from there, kept by no one after. */
   async textOf(path: string): Promise<Unit[] | undefined> {
+    if (this.folder) {
+      if (!this.index.has(path)) return undefined;
+      try { return (await this.folder.docs([path]))[0]?.units; } catch { return undefined; }
+    }
     const had = this.cache.get(path);
     if (had) { this.remember(path, had); return had; }
     if (!this.index.has(path)) return undefined;
@@ -239,9 +304,11 @@ export class Library {
     return units;
   }
 
-  /** What MindBot answers a question from. A library that fits the cache is read whole; a bigger one gives the
+  /** What MindBot answers a question from. With a folder index, nothing: MindBot searches the folder index itself
+   *  (createMindBot({ folder })). Otherwise, a library that fits the cache is read whole; a bigger one gives the
    *  files whose words fit the question best, as many as fit the cache, read from the shelf only now. */
   async docsFor(question = ''): Promise<Doc[]> {
+    if (this.folder) return [];
     let want: Meta[];
     if (this.chars <= this.cacheCap) want = this.list();
     else {
@@ -296,8 +363,15 @@ export class Library {
         const text = typeof content === 'string' ? content : new TextDecoder().decode(content);
         const units = unitsOf(entry.path, text);
         const k: Kept = { path: entry.path, root: roots.get(entry.path) ?? '', name: nameOf(entry.path), size: entry.size ?? text.length, modified: entry.modified ?? 0, units };
-        const m = metaOf(k), old = this.index.get(entry.path);
+        const folder = this.folder, m = metaOf(k, !folder), old = this.index.get(entry.path);
         if (this.chars - (old ? old.chars : 0) + m.chars > this.cap) { this.full++; return; }
+        if (folder) {
+          /* the text goes to the folder index (a changed file replaces what it had); only the list entry stays here */
+          try { await folder.add(this.doc(m.path, units)); } catch { return; }
+          this.addMeta(m);
+          try { await this.shelf.put(m, []); } catch { /* listed for this session only; read again next start */ }
+          return;
+        }
         this.addMeta(m);
         this.remember(m.path, units);
         try { await this.shelf.put(m, units); } catch { /* kept for this session only */ }
@@ -310,29 +384,47 @@ export class Library {
   async afterPass(report: IndexReport) {
     const listed = this.listed, incomplete = this.incomplete;
     this.listed = null; this.incomplete = null;
-    if (report.status !== 'done' || !listed || !incomplete) return;
-    const gone = [...this.index.keys()].filter(p => !listed.has(p) && !under(p, incomplete));
-    await this.drop(gone);
+    if (report.status === 'done' && listed && incomplete) {
+      const gone = [...this.index.keys()].filter(p => !listed.has(p) && !under(p, incomplete));
+      /* a file gone from its folder is forgotten by MindBot too, from every store */
+      await this.drop(gone, true);
+    }
+    /* what the pass gave the folder index is written to disk now, not kept waiting in memory */
+    try { await this.folder?.flush(); } catch { /* written with the next change */ }
   }
 
-  /** Forgets the files under a folder the person removed. */
+  /** Forgets the files under a folder the person removed, here and in MindBot (forgetFolder: every store, and the
+   *  folder refused until it is added again). */
   async dropRoot(root: string) {
-    await this.drop(this.list().filter(m => m.root === root).map(m => m.path));
+    await this.drop(this.list().filter(m => m.root === root || under(m.path, [root])).map(m => m.path), false);
+    try { await this.life?.forgetFolder(root); } catch { /* MindBot finishes forgets at its next turn */ }
+    try { await this.folder?.flush(); } catch { /* written with the next change */ }
   }
 
-  private async drop(paths: string[]) {
+  /** A folder the person added: if MindBot forgot it before (it was removed), it may learn it again. */
+  async addedRoot(root: string) {
+    try { await this.life?.relearn(root); } catch { /* nothing was forgotten */ }
+  }
+
+  private async drop(paths: string[], forget: boolean) {
     if (!paths.length) return;
     for (const p of paths) {
       const m = this.index.get(p);
       if (m) { this.chars -= m.chars; this.index.delete(p); }
       const u = this.cache.get(p);
       if (u) { this.cacheChars -= sizeOf(u); this.cache.delete(p); }
+      if (this.folder) { try { await this.folder.remove(p); } catch { /* left out at the next start (settle) */ } }
+      if (forget && this.life) { try { await this.life.forgetSource(p); } catch { /* MindBot finishes forgets at its next turn */ } }
     }
     try { await this.shelf.del(paths); } catch { /* gone from memory; the shelf tries again next time */ }
   }
 
+  /** Lets go of every file (with "forget everything": MindBot forgets the rest itself). */
   async clear() {
     this.index.clear(); this.chars = 0; this.cache.clear(); this.cacheChars = 0; this.skipped = {}; this.full = 0;
     try { await this.shelf.clear(); } catch { /* nothing kept */ }
+    if (this.folder) {
+      try { for (const p of await this.folder.list()) await this.folder.remove(p); await this.folder.flush(); } catch { /* left out at the next start (settle) */ }
+    }
   }
 }
