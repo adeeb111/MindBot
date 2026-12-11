@@ -144,8 +144,13 @@ export class MindBotV2 {
  private mentor?: (a:Atom,signal:AbortSignal)=>Promise<Lesson[]>;
  private teaching?:AbortController;
  readonly compiler=new Compiler();
- private readonly store:LocalStore;
+ private store:LocalStore;
  constructor(store:LocalStore){this.store=store;}
+ /** Keeps facts in the MindBot's one fact table (src/fact-table.ts) from now on: `wrap` gets the store this engine
+  *  was made with and gives the store to use instead (developmental/fact-store.ts). Once per engine; the facts it
+  *  holds now go with the next save. Whether the store was wrapped by this call. */
+ useFacts(wrap:(inner:LocalStore)=>LocalStore):boolean{if(this.factsWrapped)return false;this.store=wrap(this.store);this.factsWrapped=true;return true;}
+ private factsWrapped=false;
  /* the ledger of sources (src/lifecycle.ts), when the MindBot gave one: the store of record for tombstones, read
     through by forgotten() and written by forget(); the snapshot's own list stays as the copy a backup carries */
  private ledger?:{has(source:string):boolean;add(source:string):void};

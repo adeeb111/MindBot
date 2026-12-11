@@ -199,6 +199,14 @@ export function createMindBot(o: {
     wired.add(mind);
     /* its tombstones read through the ledger; its own list moved in once */
     try { const ledger = await ledgerOf(); if (!ledger.migrated()) ledger.migrate(mind.exportSnapshot().forgotten ?? []); mind.useLedger(ledger.view()); } catch { /* it keeps its own list */ }
+    /* an engine the app made keeps its facts in the one fact table from now on; what it holds is moved in once */
+    if (research?.engine === mind) {
+      try {
+        const { FactTableStore } = await import('./developmental/fact-store.ts');
+        let ft: InstanceType<typeof FactTableStore> | undefined;
+        if (mind.useFacts(inner => (ft = new FactTableStore(inner, localIn(space, o.store))))) ft?.adopt(mind.exportSnapshot().facts);
+      } catch { /* it keeps its facts in its own store */ }
+    }
     return mind;
   };
   const failed = (error: unknown) => {
@@ -207,8 +215,9 @@ export function createMindBot(o: {
     v2 = { on: false, error: message, at: Date.now() };
   };
   const engine = (): Promise<MindBotV2> => (research?.engine ? Promise.resolve(research.engine) : made ??= (async () => {
-    const [{ MindBotV2 }, { SpaceStore }] = await Promise.all([import('./developmental/v2'), import('./developmental/space-store')]);
-    const mind = new MindBotV2(new SpaceStore({ space, store: o.store }));
+    const [{ MindBotV2 }, { SpaceStore }, { FactTableStore }] = await Promise.all([import('./developmental/v2'), import('./developmental/space-store'), import('./developmental/fact-store.ts')]);
+    /* its facts in the one fact table (fact-table.ts), the rest of what it keeps in its snapshot */
+    const mind = new MindBotV2(new FactTableStore(new SpaceStore({ space, store: o.store }), localIn(space, o.store)));
     await mind.open();
     return mind;
   })().catch(error => { made = undefined; throw error; })).then(wire, error => { failed(error); throw error; });
