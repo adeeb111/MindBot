@@ -111,3 +111,22 @@ The lessons teach words, not facts about the people in them. One name can live i
 Not yet there: enough depth in each subject to pass a school-level exam. The English lessons do not yet cover
 "me" and "you" after a preposition, plurals, or more than one clause. No subject expert has reviewed the facts;
 they were checked by hand, relation by relation, and by the consistency test.
+
+## The curriculum, the mentor desk and review by people
+
+- **Curriculum** (`src/developmental/curriculum.ts`): every installed package becomes Cortex items (16 English lessons
+  or 48 facts each, 74 items in all), each needing the one before it, a package after the packages it depends on.
+  `bot.study()` studies one item per idle slice (English lessons go into the language memory through the
+  LanguageAcademy), reviews due items with spaced review, then sleeps (consolidation, then the mentor desk).
+  It waits while a turn is waiting, while `host.busy()` is true, or when a device sample fails `mayStudy`.
+  `bot.curriculum()` reports items studied, what is next, what is due, levels per subject and English words kept.
+- **Mentor desk before promotion**: `bot.claim({ atom, negative?, source })` queues a claim read in a document or said
+  in conversation. In sleep, the local education teacher (the facts of studied items) and any teachers the host gave
+  vote; a claim is promoted into memory only when `mentor.agreement` teachers agree (default 1), rejected when a
+  package denies it, and otherwise stays pending, outside memory, so it is never answered as fact. A remote teacher
+  is never asked unless `createMindBot({ mentor: { allowRemote: true } })`.
+- **Review by people**: `npm run review:export` writes a queue (English lessons and grammar-pack forms and sentences
+  for native speakers, facts for subject experts), each with its meaning and a digest. `npm run review:import --
+  verdicts.json` takes signed verdicts (correct, or wrong with a fix; reviewer, role, date) and records them in
+  `education/reviews.json`; malformed, unsigned, stale or future-dated verdicts are refused. A review counts only
+  while the item's digest is unchanged. **No reviews are recorded yet**: the file ships empty.
