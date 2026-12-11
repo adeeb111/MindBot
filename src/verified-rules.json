@@ -3,10 +3,10 @@
  "packages": {
   "foundations-common-sense": "2b2644b2772d5b3f62498198375b6173273961c4889859c01faa643e75999cf4",
   "foundations-computing": "e6b78eb50080b9a447c30d5e47e4b6e28d52210eaa693c8f3d1b35a68a607cc7",
-  "foundations-geography": "d0f64859f621405d32f3967c9bd78c430ed9ec4c86599cdc732ee79a393b5c29",
+  "foundations-geography": "187edf7375d2e4d2e4d1a38586d1acff26675d61fe8e58426fd6430398162b98",
   "foundations-logic": "c70d934f76e9439f9154fb86ebacf28a64f8de5ce2334b0e289fd681da1a2ca3",
-  "foundations-maths": "405a41c4b34fddb2e60853ec2fce33ca67ced248b2962eaabed6e70feb9f7c8d",
-  "foundations-science": "e0d6e0d9d5e54498612c7cee59cfea2a1780156a3430a34162dd84a9a0a96084",
+  "foundations-maths": "cc1b289b4ea09849e7c3d5c8a58f90e732313c21a550e3716c01f6846f8c7408",
+  "foundations-science": "c064e5949cac0d72c8ac12891bfa796bad3c3048394f88bec669c9425a9e300e",
   "foundations-time": "79bc0257204f3566565ef74e727f2acf23d6e6e2fd9e8e68b817cbd9472044bb"
  },
  "disjoint": [
@@ -103,7 +103,7 @@
    "carnivore"
   ]
  ],
- "found": 35,
+ "found": 37,
  "kept": 11,
  "used": 1,
  "rules": [
@@ -136,6 +136,80 @@
    },
    "shape": "chain",
    "support": 21,
+   "counter": 0,
+   "heldOut": {
+    "right": 12,
+    "wrong": 0,
+    "precision": 1
+   },
+   "generalization": {
+    "right": 0,
+    "wrong": 0,
+    "precision": null,
+    "learnedOn": []
+   },
+   "used": false,
+   "why": "kept, not used: not checked on a domain it was not found in"
+  },
+  {
+   "rule": {
+    "premises": [
+     {
+      "relation": "square-root",
+      "args": [
+       "$0",
+       "$1"
+      ]
+     }
+    ],
+    "conclusion": {
+     "relation": "squared",
+     "args": [
+      "$1",
+      "$0"
+     ]
+    },
+    "exceptions": []
+   },
+   "shape": "inverse",
+   "support": 19,
+   "counter": 0,
+   "heldOut": {
+    "right": 12,
+    "wrong": 0,
+    "precision": 1
+   },
+   "generalization": {
+    "right": 0,
+    "wrong": 0,
+    "precision": null,
+    "learnedOn": []
+   },
+   "used": false,
+   "why": "kept, not used: not checked on a domain it was not found in"
+  },
+  {
+   "rule": {
+    "premises": [
+     {
+      "relation": "squared",
+      "args": [
+       "$0",
+       "$1"
+      ]
+     }
+    ],
+    "conclusion": {
+     "relation": "square-root",
+     "args": [
+      "$1",
+      "$0"
+     ]
+    },
+    "exceptions": []
+   },
+   "shape": "inverse",
+   "support": 19,
    "counter": 0,
    "heldOut": {
     "right": 12,
@@ -301,80 +375,6 @@
    "counter": 0,
    "heldOut": {
     "right": 5,
-    "wrong": 0,
-    "precision": 1
-   },
-   "generalization": {
-    "right": 0,
-    "wrong": 0,
-    "precision": null,
-    "learnedOn": []
-   },
-   "used": false,
-   "why": "kept, not used: not checked on a domain it was not found in"
-  },
-  {
-   "rule": {
-    "premises": [
-     {
-      "relation": "square-root",
-      "args": [
-       "$0",
-       "$1"
-      ]
-     }
-    ],
-    "conclusion": {
-     "relation": "squared",
-     "args": [
-      "$1",
-      "$0"
-     ]
-    },
-    "exceptions": []
-   },
-   "shape": "inverse",
-   "support": 11,
-   "counter": 0,
-   "heldOut": {
-    "right": 6,
-    "wrong": 0,
-    "precision": 1
-   },
-   "generalization": {
-    "right": 0,
-    "wrong": 0,
-    "precision": null,
-    "learnedOn": []
-   },
-   "used": false,
-   "why": "kept, not used: not checked on a domain it was not found in"
-  },
-  {
-   "rule": {
-    "premises": [
-     {
-      "relation": "squared",
-      "args": [
-       "$0",
-       "$1"
-      ]
-     }
-    ],
-    "conclusion": {
-     "relation": "square-root",
-     "args": [
-      "$1",
-      "$0"
-     ]
-    },
-    "exceptions": []
-   },
-   "shape": "inverse",
-   "support": 11,
-   "counter": 0,
-   "heldOut": {
-    "right": 6,
     "wrong": 0,
     "precision": 1
    },
