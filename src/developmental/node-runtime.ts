@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { MindBotV2 } from "./v2.ts";
 import { studyDocument, studyTaxonomy, type Document, type Extraction } from "./study.ts";
 import { SQLiteStore } from "./sqlite-store.ts";
+import { runIsolated, type IsolatedLimits } from "./isolated.ts";
 
 async function loadDuringTurn(load:(source:string,signal?:AbortSignal)=>Promise<Document>, id:string, signal?:AbortSignal) {
   if (!signal) return load(id);
@@ -67,6 +68,12 @@ export async function openResearchRuntime(options: RuntimeOptions) {
     },
     ingest: (document: Document, extract: (text: string) => readonly Extraction[]) =>
       studyDocument(engine, document, digest, extract),
+    /** Like ingest, but the host's extractor runs in a worker thread with enforced time and memory limits, so an
+     *  extractor stuck on a hostile document is killed and nothing is learned from it (MB-R36). */
+    async ingestIsolated(document: Document, extractor: { module: string | URL; name: string }, limits: IsolatedLimits) {
+      const found = await runIsolated<Extraction[]>(extractor.module, extractor.name, [document.text], limits);
+      return studyDocument(engine, document, digest, () => found);
+    },
     studyTaxonomy: (document: Document, curriculum: string) =>
       studyTaxonomy(engine, document, curriculum, digest),
     async studyNext(options: {
