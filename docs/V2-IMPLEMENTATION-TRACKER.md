@@ -326,3 +326,18 @@ Still not done, and why:
 
 Measured after this round: Ask Academy open 180, sealed 106; Conversation Academy open 52/52, sealed 45/52 (45 before this
 round); all unchanged.
+
+## Desktop app (11 December 2026, branch claude/desktop-app)
+
+`desktop/`: MindBot on its own as a Tauri 2 app, to test it on Adeeb's PC and files. Chat, teaching and likes only.
+- The chat screen moved from `site/main.ts` into `site/chat-view.ts`, shared by the chat page and the app.
+- `desktop/files-core` (Rust) lists and reads only folders picked in the app's folder dialog. Online-only files
+  (Windows Cloud Files attributes, macOS dataless flag, Linux blocks) are never opened; links are not followed.
+- `desktop/ui/library.ts` keeps what was read in IndexedDB (about 2.5 million characters, about 8 MB, at most; budget 30 MB) and offers the indexer only
+  new or changed files, so the weekly look reads little. `bot.index()` (restraint.ts) does the pacing.
+- Checked on Linux under Xvfb: reads a test folder once, skips a link and a sparse file, answers "what is the rent?"
+  with the file named, keeps the chat and the index across restarts, "Check now" rereads nothing unchanged.
+- Engine gaps it found at once: "and the deposit?" and "when does the bus leave?" get no answer from files that say
+  "The deposit is two months of rent" and "The bus to New York leaves at 9" (same with the chat page's line units).
+- Scale (Node, 2000 files, 120k parts): first question about 1 s while the index builds, then 0.1 to 0.4 s.
+- Not done: a Windows build (needs Windows or CI, and Adeeb's go-ahead), PDF and Office files, a run on 4 GB hardware.

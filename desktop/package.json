@@ -1,0 +1,13 @@
+{
+  "name": "mindbot-desktop",
+  "private": true,
+  "description": "MindBot on its own, as a desktop app (Tauri). Run npm ci in the repo root first.",
+  "scripts": {
+    "ui": "node build-ui.mjs",
+    "dev": "tauri dev",
+    "app": "tauri build --no-bundle"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0"
+  }
+}

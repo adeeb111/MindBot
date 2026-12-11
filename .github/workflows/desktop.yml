@@ -1,0 +1,40 @@
+# Builds the MindBot desktop app for Windows as one portable exe (no installer) and keeps it on the run's page for
+# 14 days. Runs by hand (Actions > Desktop app > Run workflow) or when this file changes, never on every push.
+name: Desktop app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - run: npx tauri build --no-bundle
+        working-directory: desktop
+      - name: Name the exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item desktop/src-tauri/target/release/mindbot-desktop.exe out/MindBot.exe
+          "{0:N1} MB" -f ((Get-Item out/MindBot.exe).Length / 1MB)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MindBot-windows-portable
+          path: out/MindBot.exe
+          retention-days: 14
