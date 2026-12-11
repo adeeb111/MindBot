@@ -26,6 +26,7 @@
     "src",
     "tests",
     "site",
+    "desktop/ui",
     "scripts/research-playground.ts",
     "scripts/research-experiment.ts",
     "scripts/examiner.ts",

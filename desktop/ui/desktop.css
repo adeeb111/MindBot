@@ -1,0 +1,20 @@
+/* The desktop app's additions to the chat page's styles: the folder sheet and the state line. Same palette. */
+.state-i { display: inline-flex; align-items: center; gap: 5px; }
+.state-i svg, .x svg, .list svg, .detail svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sheet { width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--card); color: var(--text); }
+.sheet::backdrop { background: color-mix(in srgb, #000 30%, transparent); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: var(--ink); }
+.x { width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.x:hover { background: var(--soft); }
+.list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; }
+.list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--soft); font-size: 13px; }
+.list li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.list li.none { background: none; color: var(--muted); }
+.sheet-tools { display: flex; gap: 6px; }
+.detail { margin-top: 12px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.detail .row { display: flex; align-items: center; gap: 8px; }
+.detail .row svg { flex: none; }
+.detail .meter { width: 80px; height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; flex: none; }
+.detail .meter i { display: block; height: 100%; background: var(--accent); }
+.help { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); font-size: 10px; color: var(--muted); cursor: default; }
+.state-i.over { color: #b4553f; }
