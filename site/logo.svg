@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <title>MindBot</title>
-  <!-- a speech bubble holding three linked dots: talking, from what it has connected -->
-  <path d="M14 8h36a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H30l-11 9v-9h-5a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="#22262b"/>
-  <path d="M22 34l10-12 10 12z" stroke="#8fa3b5" stroke-width="2.5" stroke-linejoin="round"/>
-  <circle cx="22" cy="34" r="4.5" fill="#f4f5f6"/>
-  <circle cx="32" cy="22" r="4.5" fill="#f4f5f6"/>
-  <circle cx="42" cy="34" r="4.5" fill="#8fa3b5"/>
+  <!-- a brain seen from above: the left half drawn as folds, the right half as linked nodes -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#22262b"/>
+  <path d="M30 15c-4.5-1.6-9.5.4-10.8 4.6-4.6.8-6.9 5.6-4.8 9.4-2.9 2.7-2.6 7.6.8 9.7-.6 4.8 3.3 8.6 8 7.9 1.7 3 4.6 3.9 6.8 2.7z" stroke="#f4f5f6" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M30 24c-3 .2-5.4-1.4-6.4-3.8M30 33.5c-3.6 0-6.4 2-7 5M23.5 29c-1.8-.4-3.6.2-4.8 1.6" stroke="#f4f5f6" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M34 15c4.5-1.6 9.5.4 10.8 4.6 4.6.8 6.9 5.6 4.8 9.4 2.9 2.7 2.6 7.6-.8 9.7.6 4.8-3.3 8.6-8 7.9-1.7 3-4.6 3.9-6.8 2.7z" stroke="#8fa3b5" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M38.5 23.5l6 6.5-6 7.5" stroke="#8fa3b5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="38.5" cy="23.5" r="2.6" fill="#f4f5f6"/>
+  <circle cx="44.5" cy="30" r="2.6" fill="#f4f5f6"/>
+  <circle cx="38.5" cy="37.5" r="2.6" fill="#8fa3b5"/>
 </svg>

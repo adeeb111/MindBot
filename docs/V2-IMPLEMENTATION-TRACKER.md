@@ -133,7 +133,7 @@ The Node SDK can import a reported revision from legacy SemanticMemory into mana
 - **Perception SDK** (`src/sdk/perception.ts`, `tesseract-ocr.ts`). OCR and document reading sit outside the core as a host adapter. Page, pixel, pass and time budgets are hard limits. A slow OCR language list returns empty after 2 s instead of hanging. PDFBrick ships 21 OCR languages, not the 37 the spec assumed.
 - **Chat page**. Short bubbles, Seen under the newest message only, typing dots, jump to latest, the last 2000 messages kept and paged, thumbs up or down that change which reply styles are used. File reads share one 4 s limit and the reply says when files were skipped.
 - **Tests and checks**. `tests/language-v2.test.ts` (9), `tests/v2-combined.test.ts` (4, covering Codex's `/study` lessons and preferences together with language memory, reopen, forgetting and tampering), and `scripts/language-verification.ts`.
-- **Logo options**. Three mind logos in `site/logo-options/` for Adeeb to pick from. `site/logo.svg` is unchanged until he picks.
+- **Logo**. A new mind logo, picked by Adeeb from three options: a brain seen from above, the left half drawn as folds and the right half as linked nodes, in the existing palette. It replaces the speech-bubble logo in `site/logo.svg`.
 
 ### Fixed in review
 
@@ -169,4 +169,4 @@ The same two tests fail on both: one needs the `pdf-lib` package and one uses a 
 
 ### Next
 
-Run `npm ci` and `npm test` with Adeeb's yes, then the site build in a real browser. Pick a logo. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
+Run `npm ci` and `npm test` with Adeeb's yes, then the site build in a real browser. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
