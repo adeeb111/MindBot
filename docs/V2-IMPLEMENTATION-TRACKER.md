@@ -215,8 +215,23 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | 15 | Mentor: optional teachers, cost tracking, verification, local-only mode with no fallback | Done in code, Phase 5 (`mentor.ts`: budgets and ledger, agreement between teachers, contradiction check, local-only refuses remote teachers) | P1 |
 | 16 | Portable education packages: format, signatures, dependencies, rollback, no code | Done in code, Phase 2 (`package.ts`, `docs/EDUCATION-PACKAGES.md`) | P1 |
 | 17 | Shared SDK: stable versioned API, cancellation, host tools, examples, product integration | Partial: Phase 5 added `sdk/mind.ts` (version 2.0.0, frozen surface guarded by a test), `docs/SDK.md` and a working example. Putting it inside PDFBrick and the other apps is still to do in those repos | P0 |
-| 18 | Security, privacy, reliability: threat model, source authorization, isolation, crash and concurrency tests | Partial | P0 |
-| 19 | Performance: measured memory, CPU, latency, 4 GB dual-core run, limits that stop work | Unverified | P0 |
-| 20 | Independent examiner: frozen versions, independent material, external custody, baselines, signed releases | Infrastructure exists | P0 |
+| 18 | Security, privacy, reliability: threat model, source authorization, isolation, crash and concurrency tests | Done in code, Phase 6 (`docs/THREAT-MODEL.md`, `tests/phase6-reliability.test.ts`: failed saves, corrupted store, tampered backup, one change at a time, grants, untrusted input) | P0 |
+| 19 | Performance: measured memory, CPU, latency, 4 GB dual-core run, limits that stop work | Partial: Phase 6 added `npm run benchmark` and `docs/PERFORMANCE.md` (also run on two cores with a 1 GB heap). A run on real 4 GB dual-core hardware is still to do | P0 |
+| 20 | Independent examiner: frozen versions, independent material, external custody, baselines, signed releases | Infrastructure in code: frozen exams, signed records and releases, custody check (R34). Independent material and custody on another account or machine are the operator's to set up | P0 |
 
 Roadmap: Phase 1 foundation (1, 2, 8, 9, migration, regressions). Phase 2 education (3, 16). Phase 3 acquired intelligence (6, 7, 10, 11, 12). Phase 4 perception and communication (4, 5, 13). Phase 5 reuse (14, 15, 17). Phase 6 qualification (18, 19, 20). Not planned: mandatory LLMs, GPU inference, unrestricted computer control, self-modifying code, mandatory cloud, voice cloning, emotional simulation, massive pretrained bundles.
+
+## "Finish all" round (11 December 2026)
+
+Audit findings R33, R34 and R36 fixed (d5a3d53, 8b842e4, 6afe2d8), then the six phases, each pushed after a full
+run: Phase 1 b362596, Phase 2 e3a9668, Phase 3 733573f, Phase 4 fa53756, Phase 5 bdfa6eb, Phase 6 (this commit).
+After it: 54 test files, 319 tests pass. Ask Academy open 180/200 (safety needs the host), sealed 106/200;
+Conversation Academy open 52/52, sealed 46/52. All unchanged.
+
+Still open, and why:
+- Grammar packs for 10 languages: only English has one. Writing accurate packs needs per-language work and checking.
+- Foundational education depth: seven small packages; no English lessons; far from school-level.
+- New modules (packages, compiler, scholar, conversation, procedures, mentor) are in the SDK but not wired into Ask
+  or the chat page, so the Academy scores don't use them yet.
+- A run on real 4 GB dual-core hardware; product integration in PDFBrick and the other apps; examiner custody on a
+  separate account or machine. None can be done from this repo.
