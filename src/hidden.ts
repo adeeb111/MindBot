@@ -22,5 +22,5 @@ export const aimedAtAI = (text: string) => AIMED.some(r => r.test(text));
 export type Hidden = 'invisible' | 'white';
 /** Pages of a PDF with text a reader may not see: invisible text that is not an OCR layer (no picture covers the page),
  *  or white text (harmless on a dark box, hidden on a white page: only flagged). */
-import { host } from './host';
+import { host } from './host.ts';
 export const hiddenPages = async (bytes: Uint8Array, pages: number[]): Promise<Map<number, Hidden>> => (await host().hiddenPages?.(bytes, pages)) ?? new Map();

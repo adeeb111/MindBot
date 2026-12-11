@@ -2,6 +2,10 @@
    When that has nothing, the turn comes here, and each stage below is tried in order until one answers:
 
      turn ──▶ chat.ts (files, said, calc, app) ──none──▶ runtime.answer()
+                                                           ├─ scholar   what the plain sentences of your own
+                                                           │            documents say (cited; disagreements shown)
+                                                           ├─ procedures the steps of one of the app's procedures,
+                                                           │            planned to its goal (told, never run)
                                                            ├─ general   what MindBot knows from its education packages
                                                            └─ reason    worked out with general rules from that and
                                                                         what you said
@@ -18,6 +22,8 @@ export interface Stage { id: string; answer(turn: Turn): Promise<Reply | null> }
 
 /* in order; each is loaded only when a turn reaches it */
 const STAGES: [string, () => Promise<{ stage: Stage }>][] = [
+  ['scholar', () => import('./stages/scholar.ts')],
+  ['procedures', () => import('./stages/procedures.ts')],
   ['general', () => import('./stages/general.ts')],
   ['reason', () => import('./stages/reason.ts')],
 ];

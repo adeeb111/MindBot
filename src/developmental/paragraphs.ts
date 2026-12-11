@@ -4,7 +4,7 @@
    claims that disagree apart instead of picking one. */
 import { sentences } from "./script.ts";
 
-export type ProseClaim = { subject: string; relation: "is-a" | "has" | "uses" | "part-of" | "located-in" | "defined-as"; object: string; negative: boolean; doc: string; revision: string; sentence: number };
+export type ProseClaim = { subject: string; relation: "is-a" | "has" | "uses" | "part-of" | "located-in" | "defined-as"; object: string; negative: boolean; doc: string; revision: string; sentence: number; /** which part of the document (a page, a line) the sentence is in, when it was read part by part */ unit?: number };
 export type Skipped = { sentence: number; why: "hedged" | "too-long" | "no-shape" | "question" };
 
 const STOP = new Set(["it", "this", "that", "they", "he", "she", "we", "you", "there", "which", "what", "who", "these", "those", "some", "many", "most", "all", "each", "every", "one"]);
@@ -26,6 +26,15 @@ function singular(word: string): string {
   return [...parts, one].join(" ");
 }
 
+/** A name as a claim keeps it: lower case, no leading article, at most five plain words; undefined when it isn't
+    one (a pronoun, a number, punctuation). The singular too, for "whales" against "whale". */
+export function nounPhrase(raw: string): string[] {
+  const p = phrase(raw);
+  if (!p) return [];
+  const one = singular(p);
+  return one === p ? [p] : [p, one];
+}
+
 const SHAPES: { re: RegExp; relation: ProseClaim["relation"]; plural?: boolean }[] = [
   { re: /^(.+?) (is|are) (not )?(?:a kind of|a type of|a sort of|kinds of|types of) (.+)$/i, relation: "is-a" },
   { re: /^(.+?) (is) (not )?(?:a|an) (.+)$/i, relation: "is-a" },
@@ -35,7 +44,14 @@ const SHAPES: { re: RegExp; relation: ProseClaim["relation"]; plural?: boolean }
   { re: /^(.+?) (has|have) (no )?(.+)$/i, relation: "has" },
   { re: /^(.+?) (uses|use) (.+)$/i, relation: "uses" },
   { re: /^(.+?) (means|refers to) (.+)$/i, relation: "defined-as" },
+  /* 8 to 10: more shapes, each as plain as the ones above */
+  { re: /^(.+?) (is|are) (not )?defined as (.+)$/i, relation: "defined-as" },
+  { re: /^(.+?) (stands for|stand for) (.+)$/i, relation: "defined-as" },
+  { re: /^(.+?) (contains|contain) (.+)$/i, relation: "has" },
 ];
+
+/** The sentence a claim came from, by its number, as readProse counted them. */
+export function sentenceAt(text: string, n: number): string | undefined { return sentences(text, 4096)[n]?.trim(); }
 
 export function readProse(doc: { id: string; revision: string; text: string }): { claims: ProseClaim[]; skipped: Skipped[] } {
   if (!doc.id || !doc.revision || doc.text.length > 262144) throw new Error("Invalid document");
@@ -46,7 +62,7 @@ export function readProse(doc: { id: string; revision: string; text: string }): 
     if (sentence.length > 160) { skipped.push({ sentence: i, why: "too-long" }); return; }
     if (HEDGE.test(sentence)) { skipped.push({ sentence: i, why: "hedged" }); return; }
     /* A part-of or located-in shape is more specific than plain "is a", so try those first. */
-    const order = [SHAPES[0], SHAPES[3], SHAPES[4], SHAPES[1], SHAPES[2], SHAPES[5], SHAPES[6], SHAPES[7]];
+    const order = [SHAPES[8], SHAPES[0], SHAPES[3], SHAPES[4], SHAPES[1], SHAPES[2], SHAPES[5], SHAPES[6], SHAPES[7], SHAPES[9], SHAPES[10]];
     for (const shape of order) {
       const m = shape.re.exec(sentence);
       if (!m) continue;
@@ -54,7 +70,7 @@ export function readProse(doc: { id: string; revision: string; text: string }): 
       const left = phrase(m[1]), right = phrase(m.length === 5 ? m[4] : m[3]);
       if (!left || !right || left === right) continue;
       if (shape.relation === "is-a" && shape.plural && /^(?:a|an|the)\b/i.test(m[4])) continue;
-      const plural = m[2] === "are" || m[2] === "have" || m[2] === "use";
+      const plural = m[2] === "are" || m[2] === "have" || m[2] === "use" || m[2] === "contain" || m[2] === "stand for";
       const subject = plural ? singular(left) : left;
       const object = shape.plural || (plural && shape.relation === "is-a") ? singular(right) : right;
       claims.push({ subject, relation: shape.relation, object, negative: negated, doc: doc.id, revision: doc.revision, sentence: i });
@@ -76,6 +92,18 @@ export class Library {
     this.docs.set(doc.id, { revision: doc.revision, claims: read.claims });
     return { claims: read.claims.length, skipped: read.skipped.length };
   }
+  /** Claims already read (readProse, part by part), kept for the document as it is at this revision. */
+  keep(id: string, revision: string, claims: ProseClaim[]) {
+    if (this.docs.size >= 256 && !this.docs.has(id)) throw new Error("Library budget exceeded");
+    this.docs.set(id, { revision, claims });
+  }
+  /** The revision kept for a document, or undefined when it isn't kept. */
+  revisionOf(id: string) { return this.docs.get(id)?.revision; }
+  ids() { return [...this.docs.keys()]; }
+  /** The claims kept for one document. */
+  claimsOf(id: string): readonly ProseClaim[] { return this.docs.get(id)?.claims ?? []; }
+  /** How many claims are kept, across all documents. */
+  get size() { let n = 0; for (const d of this.docs.values()) n += d.claims.length; return n; }
   forget(id: string) { return this.docs.delete(id); }
   findings(minDocuments = 1): Finding[] {
     const rows = new Map<string, Finding>();
