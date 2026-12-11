@@ -27,10 +27,12 @@ What MindBot protects, from whom, and how. Each line names the code and the test
 | A corrupted store or tampered backup | Every snapshot is validated on open; backups carry a checksum | `v2.ts`; `tests/phase6-reliability.test.ts` |
 | Forgotten data coming back from an old backup | Forgetting leaves a tombstone, and importing purges tombstoned sources | `v2.ts`; `tests/phase1-foundation.test.ts` |
 | The learner grading its own exam | The examiner refuses to run when its material or key is inside the code tree or readable by others; records are signed | `examiner-bundle.ts`, `examiner-record.ts`; `tests/examiner-custody.test.ts` |
+| Someone working in the repo reads or tunes to the sealed questions, or forges a score | The examiner key and sealed bundle live on another account or machine (docs/EXAMINER.md). The tools refuse a key or bundle inside the repo or the checkout under test, a key others can read, and a key the repo trusts for another job. Bundles are AES-256-GCM encrypted and signed. The candidate gets one question at a time and never an expected answer; the examiner judges and signs a record (commit, bundle digest, score, time, key fingerprint) that verifies with the public key in `keys/trusted.json` | `examiner-seal.ts`, `scripts/exam.ts`; `tests/examiner-seal.test.ts` |
 
 ## Limits
 
 - Code that runs on the main thread (not in `runIsolated`) can only be stopped between steps.
-- The sealed test sets live in this repo, so they are sealed by rule only. A truly sealed set needs another account or
-  machine (operator's job).
+- The sealed test sets in `tests/academy` and `tests/convo` live in this repo, so they are sealed by rule only. The
+  examiner (docs/EXAMINER.md) keeps its own sealed set on another account or machine; setting that up is the owner's
+  job. The candidate still sees each prompt during a run, so run it as another user with no network.
 - The host decides what to send off the device. MindBot can't stop a host that sends data elsewhere.
