@@ -47,6 +47,16 @@ export interface Host {
   meaningFile?(name: string): Promise<ArrayBuffer>;
   /** pages of a PDF with text a reader may not see */
   hiddenPages?(bytes: Uint8Array, pages: number[]): Promise<Map<number, Hidden>>;
+  /** MindBot is a side feature: true while the app is busy (a long job, a large file open, the person working), and
+   *  indexing stops and waits. A hook that throws counts as busy. */
+  busy?(): boolean;
+  /** The app's own check that a file's data is on this device (true), is not (false: a cloud-only placeholder, a
+   *  network file), or is unknown (undefined). It must not open the file. Without it, MindBot uses what the listing
+   *  says, and skips a file when unsure (developmental/restraint.ts). */
+  isLocal?(path: string): boolean | undefined;
+  /** Lets indexing run in the background (still gently and rarely). Off unless true: without it, MindBot indexes
+   *  only when the app asks for a manual pass. */
+  backgroundIndexing?: boolean;
 }
 
 let current: Host = {};

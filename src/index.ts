@@ -10,6 +10,7 @@ import { setSpace, local, session } from './space';
 import { nextSteps, rate } from './style';
 import type { ResearchDialogue } from './developmental/dialogue';
 import type { MindBotV2 } from './developmental/v2';
+import { Indexer, type IndexJob, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
 
 export interface MindBot {
   respond(text: string, src: Sources): Promise<Reply>;
@@ -17,12 +18,21 @@ export interface MindBot {
   feedback(reply: string, up: boolean): Promise<void>;
   /** forgets everything this MindBot kept (its namespace only) */
   forget(): Promise<void>;
+  /** One gentle index pass over the files the app offers (developmental/restraint.ts). Never throws. Background
+   *  passes run only when host.backgroundIndexing is true, and not within the cooldown after a full index; manual
+   *  (the person asked, "check my files") skips both. */
+  index(job: IndexJob, o?: { manual?: boolean }): Promise<IndexReport>;
+  /** Where indexing stands: the last full index, when it may look again, today's use, a pause. */
+  indexing(): IndexInfo;
 }
 
 /* one turn at a time, for every MindBot on the page */
 let line: Promise<unknown> = Promise.resolve();
+/* turns being answered or waiting: indexing steps back while there are any */
+let turns = 0;
 function inTurn<T>(host: Host, space: string, work: () => Promise<T>): Promise<T> {
-  const turn = line.then(() => { setHost(host); setSpace(space); return work(); });
+  turns++;
+  const turn = line.then(() => { setHost(host); setSpace(space); return work(); }).finally(() => { turns--; });
   line = turn.catch(() => undefined);
   return turn;
 }
@@ -31,11 +41,23 @@ export function createMindBot(o: {
   host?: Host;
   space?: string;
   research?: { engine: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void>; prepare?: () => Promise<void>; sourceName?: (id: string) => string };
+  /** limits for indexing (developmental/restraint.ts DEFAULT_INDEX_POLICY: 7 days between full indexes, small caps) */
+  indexing?: Partial<IndexPolicy>;
 } = {}): MindBot {
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
   const research = o.research;
   let dialogue: ResearchDialogue | undefined;
+  let indexer: Indexer | undefined;
+  const indexing = () => indexer ??= new Indexer({
+    namespace: space, policy: o.indexing,
+    background: () => host.backgroundIndexing === true,
+    busy: () => turns > 0 || host.busy?.() === true,
+    isLocal: host.isLocal ? (path: string) => host.isLocal!(path) : undefined,
+  });
   return {
+    /* indexing runs outside the turn line, so a long pass never holds up an answer; it steps back while turns run */
+    index: (job, io) => indexing().run(job, io),
+    indexing: () => indexing().info(),
     respond: (text, src) => inTurn(host, space, async () => withNext(text, await answer(text, src))),
     feedback: (reply, up) => inTurn(host, space, async () => { rate(reply, up); }),
     forget: () => inTurn(host, space, async () => {
@@ -44,6 +66,7 @@ export function createMindBot(o: {
       dialogue?.reset();
       local.clear();
       session.clear();
+      indexing().forget();
       try { indexedDB.deleteDatabase(`${space}-ask`); } catch { /* none */ }
     }),
   };
@@ -108,3 +131,4 @@ export { respondOnce as respond, type Reply, type Sources };
 export { setHost, host, type Host } from './host';
 export type { Doc, Passage } from './find';
 export type { Item, Source, Frame, Evidence, Gap } from './contracts';
+export { DEFAULT_INDEX_POLICY, isPlaceholderName, type IndexJob, type IndexEntry, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';

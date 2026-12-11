@@ -14,15 +14,19 @@ export const setSpace = (name: string) => {
 export const space = () => ns;
 
 interface Kept { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void; keys(): string[]; clear(): void }
-const wrap = (store: () => Storage): Kept => ({
-  getItem: k => store().getItem(`${ns}.${k}`),
-  setItem: (k, v) => store().setItem(`${ns}.${k}`, v),
-  removeItem: k => store().removeItem(`${ns}.${k}`),
-  keys: () => Object.keys(store()).filter(x => x.startsWith(`${ns}.`)).map(x => x.slice(ns.length + 1)),
+const wrap = (store: () => Storage, at: () => string = () => ns): Kept => ({
+  getItem: k => store().getItem(`${at()}.${k}`),
+  setItem: (k, v) => store().setItem(`${at()}.${k}`, v),
+  removeItem: k => store().removeItem(`${at()}.${k}`),
+  keys: () => Object.keys(store()).filter(x => x.startsWith(`${at()}.`)).map(x => x.slice(at().length + 1)),
   /** everything this namespace keeps, and nothing else */
-  clear: () => { for (const k of Object.keys(store())) if (k.startsWith(`${ns}.`)) store().removeItem(k); },
+  clear: () => { for (const k of Object.keys(store())) if (k.startsWith(`${at()}.`)) store().removeItem(k); },
 });
 /** Kept until forgotten (the browser's localStorage, under this namespace). */
 export const local = wrap(() => localStorage);
 /** Kept for this conversation only (sessionStorage, under this namespace). */
 export const session = wrap(() => sessionStorage);
+/** Kept until forgotten, always under one named namespace, whichever namespace is current. For work that runs
+ *  between turns (indexing in the background), when another MindBot may have set its own namespace meanwhile. */
+export const localIn = (name: string): Kept => { const fixed = name.replace(/[^\w.-]/g, '') || 'mindbot'; return wrap(() => localStorage, () => fixed); };
+export type { Kept };
