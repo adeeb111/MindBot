@@ -48,11 +48,24 @@ export function runIsolated<T>(modulePath: string | URL, name: string, args: unk
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearInterval(watch);
       limits.signal?.removeEventListener("abort", onAbort);
       fn();
       void worker.terminate();
     };
     const timer = setTimeout(() => finish(() => reject(new IsolatedStop("timeout"))), limits.timeoutMs);
+    /* V8 does not count large objects (big arrays, buffers) against the old-generation cap promptly: a worker capped
+       at 32 MB was seen holding gigabytes before it was stopped. So the heap is also measured, and the worker is
+       ended as soon as it holds more than its cap allows. */
+    const cap = (limits.memoryMB ?? 0) * 1.25 * 1048576;
+    const measure = (worker as Worker & { getHeapStatistics?: () => Promise<{ used_heap_size: number }> }).getHeapStatistics;
+    let measuring = false;
+    const watch = limits.memoryMB && typeof measure === "function" ? setInterval(() => {
+      if (measuring) return;
+      measuring = true;
+      measure.call(worker).then(s => { if (s.used_heap_size > cap) finish(() => reject(new IsolatedStop("memory-limit", "heap over cap"))); },
+        () => undefined).finally(() => { measuring = false; });
+    }, 25) : undefined;
     const onAbort = () => finish(() => reject(new IsolatedStop("aborted")));
     limits.signal?.addEventListener("abort", onAbort, { once: true });
     worker.once("message", (m: { ok: boolean; value?: T; error?: string }) =>

@@ -42,54 +42,69 @@ function checkInput(facts: Atom[], rules: Rule[]) {
 
 /** Forward chaining with exceptions. Returns every derived fact with its proof. A fact is never used to prove
  *  itself, so circular rules derive nothing new. Exceptions are checked against what is known at the end
- *  (defeasible: a later fact can block an earlier conclusion, and the conclusion is then withdrawn). */
+ *  (defeasible: a later fact can block an earlier conclusion, and the conclusion is then withdrawn, with anything
+ *  built on it). A withdrawn conclusion that another rule, or the same rule from other facts, still reaches is kept. */
 export function deduce(facts: Atom[], rules: Rule[]): { proofs: Map<string, Proof>; blocked: { fact: Atom; rule: string; because: Atom }[]; complete: boolean } {
   checkInput(facts, rules);
-  const proofs = new Map<string, Proof>();
-  for (const f of facts) proofs.set(keyOf(f), { fact: f, from: [], given: true });
-  let steps = 0, complete = true;
-  for (let round = 0; round < LIMITS.depth; round++) {
-    let added = false;
-    for (const rule of rules) {
-      let partial: { b: Bindings; from: Proof[] }[] = [{ b: {}, from: [] }];
-      for (const premise of rule.if) {
-        const next: typeof partial = [];
-        for (const p of partial) for (const proof of proofs.values()) {
-          if (++steps > LIMITS.steps) { complete = false; break; }
-          const b = unify(premise, proof.fact, p.b);
-          if (b) next.push({ b, from: [...p.from, proof] });
+  /* A blocked use of a rule: the rule's position and the facts it was applied to. */
+  const banned = new Set<string>();
+  const blockedBy = new Map<string, { fact: Atom; rule: string; because: Atom }>();
+  let complete = true;
+  for (let pass = 0; ; pass++) {
+    const proofs = new Map<string, Proof>();
+    const uses = new Map<Proof, { rule: number; b: Bindings; use: string }>();
+    for (const f of facts) proofs.set(keyOf(f), { fact: f, from: [], given: true });
+    let steps = 0;
+    for (let round = 0; round < LIMITS.depth; round++) {
+      let added = false;
+      rules.forEach((rule, r) => {
+        let partial: { b: Bindings; from: Proof[] }[] = [{ b: {}, from: [] }];
+        for (const premise of rule.if) {
+          const next: typeof partial = [];
+          for (const p of partial) for (const proof of proofs.values()) {
+            if (++steps > LIMITS.steps) { complete = false; break; }
+            const b = unify(premise, proof.fact, p.b);
+            if (b) next.push({ b, from: [...p.from, proof] });
+          }
+          partial = next;
         }
-        partial = next;
-      }
-      for (const p of partial) {
-        const fact = bind(rule.then, p.b);
-        if (!ground(fact) || proofs.has(keyOf(fact))) continue;
-        proofs.set(keyOf(fact), { fact, rule: rule.id, from: p.from });
-        added = true;
-      }
+        for (const p of partial) {
+          const fact = bind(rule.then, p.b);
+          if (!ground(fact) || proofs.has(keyOf(fact))) continue;
+          const use = r + "|" + p.from.map(f => keyOf(f.fact)).join("|");
+          if (banned.has(use)) continue;
+          const proof: Proof = { fact, rule: rule.id, from: p.from };
+          proofs.set(keyOf(fact), proof);
+          uses.set(proof, { rule: r, b: p.b, use });
+          added = true;
+        }
+      });
+      if (!added) break;
+      if (round === LIMITS.depth - 1) complete = false;
     }
-    if (!added) break;
-    if (round === LIMITS.depth - 1) complete = false;
-  }
-  /* Exceptions: withdraw conclusions whose rule has a holding exception, and anything built on them. */
-  const blocked: { fact: Atom; rule: string; because: Atom }[] = [];
-  for (let changed = true; changed;) {
-    changed = false;
-    for (const [k, proof] of proofs) {
-      if (proof.given) continue;
-      const rule = rules.find(r => r.id === proof.rule)!;
-      let b: Bindings = {};
-      rule.if.forEach((premise, i) => { b = unify(premise, proof.from[i].fact, b) ?? b; });
-      const exception = (rule.unless ?? []).map(u => bind(u, b)).find(u => proofs.has(keyOf(u)));
-      const brokenPremise = proof.from.some(f => !proofs.has(keyOf(f.fact)));
-      if (exception || brokenPremise) {
-        proofs.delete(k);
-        if (exception) blocked.push({ fact: proof.fact, rule: rule.id, because: exception });
-        changed = true;
+    /* Exceptions: a use of a rule whose exception holds is banned, and the facts are chained again without it. */
+    let more = false;
+    for (const [proof, u] of uses) {
+      const exception = (rules[u.rule].unless ?? []).map(x => bind(x, u.b)).find(x => proofs.has(keyOf(x)));
+      if (!exception) continue;
+      banned.add(u.use);
+      blockedBy.set(u.use, { fact: proof.fact, rule: proof.rule!, because: exception });
+      more = true;
+    }
+    if (!more || pass >= 16) {
+      if (more) {
+        /* Out of passes: withdraw what the last bans hit, and anything built on it, and say the answer is partial. */
+        complete = false;
+        for (const [proof, u] of uses) if (banned.has(u.use)) proofs.delete(keyOf(proof.fact));
+        for (let changed = true; changed;) {
+          changed = false;
+          for (const [k, proof] of proofs) if (proof.from.some(f => proofs.get(keyOf(f.fact)) !== f)) { proofs.delete(k); changed = true; }
+        }
       }
+      const blocked = [...blockedBy.values()].filter(x => !proofs.has(keyOf(x.fact)));
+      return { proofs, blocked, complete };
     }
   }
-  return { proofs, blocked, complete };
 }
 
 /** True when a proof uses its own conclusion somewhere below it. deduce never builds one; this checks proofs that

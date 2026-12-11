@@ -43,6 +43,17 @@ function validRef(r:unknown):r is EvidenceRef{
 }
 const copy=<T>(x:T):T=>JSON.parse(JSON.stringify(x));
 const key=(a:Atom)=>JSON.stringify([a.relation,a.args]);
+/* Facts by atom, built once per facts list. Every change makes a new list, so a list's index never goes stale. */
+const factIndex=new WeakMap<Fact[],Map<string,Fact[]>>();
+function factsAbout(facts:Fact[],a:Atom):Fact[]{
+ let index=factIndex.get(facts);
+ if(!index){
+  index=new Map();
+  for(const f of facts){const k=key(f.atom),rows=index.get(k);if(rows)rows.push(f);else index.set(k,[f]);}
+  factIndex.set(facts,index);
+ }
+ return index.get(key(a))??[];
+}
 function fact(f:Fact){
  if(!f)throw Error("Invalid fact");
  const keys=["id","source","revision","atom","negative"];
@@ -358,7 +369,8 @@ export class MindBotV2 {
    Object.assign(s,incoming);
    for(const source of tombstones){
     const present=s.facts.some(f=>f.source===source)||(s.meanings??[]).some(m=>m.source===source)||
-     (s.language?.observations??[]).some(o=>o.ref.source===source);
+     (s.language?.observations??[]).some(o=>o.ref.source===source)||
+     (s.archive??[]).some(entry=>entry.revision.source===source);
     if(present){this.purge(s,source);dropped.push(source);}
    }
    if(tombstones.length)s.forgotten=tombstones;
@@ -391,8 +403,7 @@ export class MindBotV2 {
   *  counting less; abstains (uncertain) when the evidence does not settle it. */
  assess(a:Atom,options:AssessOptions={}){
   atom(a);
-  const k=key(a);
-  return assessEvidence(this.state.facts.filter(f=>key(f.atom)===k).map(f=>({id:f.id,source:f.source,negative:f.negative,
+  return assessEvidence(factsAbout(this.state.facts,a).map(f=>({id:f.id,source:f.source,negative:f.negative,
    ...(f.provenance?{origin:f.provenance.origin,observedAt:f.provenance.observedAt,
     ...(f.provenance.authority?{authority:f.provenance.authority}:{}),
     ...(f.provenance.extractionConfidence!==undefined?{confidence:f.provenance.extractionConfidence}:{})}:{})})),options);
@@ -516,7 +527,7 @@ export class MindBotV2 {
  }
  candidates(){return this.compiler.propose(this.state.lessons);}
  private report(a:Atom){
-  atom(a);const matches=this.state.facts.filter(f=>key(f.atom)===key(a)),p=matches.some(f=>!f.negative),n=matches.some(f=>f.negative);
+  atom(a);const matches=factsAbout(this.state.facts,a),p=matches.some(f=>!f.negative),n=matches.some(f=>f.negative);
   const state=p&&n?"conflicting":p?"positive-support":n?"negative-support":"unknown";
   return {state,proof:matches.map(f=>f.id),evidence:matches.map(({id,source,revision,negative,span})=>({id,source,revision,negative,...(span===undefined?{}:{span})}))};
  }
@@ -601,8 +612,8 @@ export class MindBotV2 {
   atom(a);
   if (scope !== undefined && !token(scope)) throw Error("Invalid evidence scope");
   const origins = new Map<string, { origin: string; positive: EvidenceRef[]; negative: EvidenceRef[] }>();
-  for (const fact of this.state.facts) {
-   if (key(fact.atom) !== key(a) || (scope !== undefined && fact.provenance?.scope !== scope)) continue;
+  for (const fact of factsAbout(this.state.facts, a)) {
+   if ((scope !== undefined && fact.provenance?.scope !== scope)) continue;
    const origin = fact.provenance?.origin ?? fact.source;
    const group = origins.get(origin) ?? { origin, positive: [], negative: [] };
    const refs = fact.negative ? group.negative : group.positive;
@@ -624,8 +635,8 @@ export class MindBotV2 {
  }
  verifyReport(a:Atom,reference:EvidenceRef,negative:boolean){
   atom(a);
-  return validRef(reference)&&typeof negative==="boolean"&&this.state.facts.some(f=>
-   evidenceKey(f)===evidenceKey(reference)&&key(f.atom)===key(a)&&f.negative===negative);
+  return validRef(reference)&&typeof negative==="boolean"&&factsAbout(this.state.facts,a).some(f=>
+   evidenceKey(f)===evidenceKey(reference)&&f.negative===negative);
  }
  // Academy preview: hypotheses are never ordinary evidence.
  preview(a:Atom){atom(a);return this.candidates().map(r=>this.compiler.apply(r,a)).filter((x):x is Atom=>x!==null);}

@@ -57,13 +57,40 @@ function exceptionFor(index: Index, supported: string[], countered: string[]) {
 }
 
 export function compileRules(facts: readonly CompileFact[], options: CompileOptions = {}): CompiledRule[] {
-  const minSupport = options.minSupport ?? 3, maxShare = options.maxCounterShare ?? 0.25;
-  const maxRules = options.maxRules ?? 64;
-  let work = options.maxWork ?? 200000;
+  /* A rule needs at least one supporting case; a count that is not a number falls back to the default. */
+  const count = (value: number | undefined, fallback: number, least: number) => Number.isFinite(value) ? Math.max(least, Math.floor(value!)) : fallback;
+  const minSupport = count(options.minSupport, 3, 1), maxShare = options.maxCounterShare ?? 0.25;
+  const maxRules = count(options.maxRules, 64, 0);
+  let work = count(options.maxWork, 200000, 0);
   const index = new Index(facts);
   const found: CompiledRule[] = [];
   const binary = [...index.binary.keys()].sort(), unary = [...index.unary.keys()].sort();
+  /* Work is counted in fact lookups. Once it runs out, every later search stops too. */
   const spend = (n: number) => { work -= n; return work >= 0; };
+  /* Which binary relations hold for each ordered pair, and each relation's rows by subject. Built once, so a
+     candidate conclusion is judged only when enough cases could support it, instead of trying every relation. */
+  const pairs = new Map<string, Set<string>>();
+  const bySubject = new Map<string, Map<string, string[]>>();
+  for (const [relation, rows] of index.binary) {
+    const subjects = new Map<string, string[]>();
+    for (const [a, b] of rows) {
+      const k = a + "\u0001" + b;
+      const set = pairs.get(k) ?? new Set<string>();
+      set.add(relation);
+      pairs.set(k, set);
+      const list = subjects.get(a) ?? [];
+      list.push(b);
+      subjects.set(a, list);
+    }
+    bySubject.set(relation, subjects);
+  }
+  /* An upper bound on each relation's support over the cases: how many cases it holds for. */
+  const holding = (cases: readonly { args: string[] }[]) => {
+    const counts = new Map<string, number>();
+    for (const c of cases) for (const r of pairs.get(c.args[0] + "\u0001" + c.args[1]) ?? []) counts.set(r, (counts.get(r) ?? 0) + 1);
+    return counts;
+  };
+  const enough = (counts: Map<string, number>, relation: string) => (counts.get(relation) ?? 0) >= minSupport;
 
   const judge = (rule: Clause, shape: CompiledRule["shape"], cases: { subject: string; args: string[] }[]) => {
     let support = 0, unknown = 0;
@@ -82,45 +109,69 @@ export function compileRules(facts: readonly CompileFact[], options: CompileOpti
     validateClause(clause);
     found.push({ rule: clause, shape, support, counter: countered.length, unknown, excused: exception ? countered.length : 0 });
   };
+  const done = () => found.sort((a, b) => b.support - a.support || a.counter - b.counter || JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule))).slice(0, maxRules);
 
   /* Same direction and inverse: p($0,$1) -> q($0,$1) and p($0,$1) -> q($1,$0). */
-  for (const p of binary) for (const q of binary) {
+  for (const p of binary) {
     const rows = index.binary.get(p)!;
-    if (!spend(rows.length * 2)) break;
-    if (p !== q) judge({ premises: [{ relation: p, args: ["$0", "$1"] }], conclusion: { relation: q, args: ["$0", "$1"] }, exceptions: [] },
-      "same", rows.map(([a, b]) => ({ subject: a, args: [a, b] })));
-    judge({ premises: [{ relation: p, args: ["$0", "$1"] }], conclusion: { relation: q, args: ["$1", "$0"] }, exceptions: [] },
-      "inverse", rows.filter(([a, b]) => a !== b).map(([a, b]) => ({ subject: a, args: [b, a] })));
+    if (!spend(rows.length * 2)) return done();
+    const same = rows.map(([a, b]) => ({ subject: a, args: [a, b] }));
+    const inverse = rows.filter(([a, b]) => a !== b).map(([a, b]) => ({ subject: a, args: [b, a] }));
+    const sameCounts = holding(same), inverseCounts = holding(inverse);
+    for (const q of binary) {
+      if (p !== q && enough(sameCounts, q)) {
+        if (!spend(same.length)) return done();
+        judge({ premises: [{ relation: p, args: ["$0", "$1"] }], conclusion: { relation: q, args: ["$0", "$1"] }, exceptions: [] }, "same", same);
+      }
+      if (enough(inverseCounts, q)) {
+        if (!spend(inverse.length)) return done();
+        judge({ premises: [{ relation: p, args: ["$0", "$1"] }], conclusion: { relation: q, args: ["$1", "$0"] }, exceptions: [] }, "inverse", inverse);
+      }
+    }
   }
   /* Property: p($0) -> q($0), and class membership: member($0,C) -> q($0). */
   for (const p of unary) for (const q of unary) {
-    if (p === q || !spend(index.unary.get(p)!.size)) continue;
+    if (p === q) continue;
+    if (!spend(index.unary.get(p)!.size)) return done();
     judge({ premises: [{ relation: p, args: ["$0"] }], conclusion: { relation: q, args: ["$0"] }, exceptions: [] },
       "property", [...index.unary.get(p)!].map(x => ({ subject: x, args: [x] })));
   }
   for (const p of binary) {
     const byObject = new Map<string, string[]>();
-    for (const [a, b] of index.binary.get(p)!) byObject.set(b, [...(byObject.get(b) ?? []), a]);
-    for (const [object, subjects] of byObject) for (const q of unary) {
-      if (subjects.length < minSupport || !spend(subjects.length)) continue;
-      judge({ premises: [{ relation: p, args: ["$0", object] }], conclusion: { relation: q, args: ["$0"] }, exceptions: [] },
-        "property", subjects.map(x => ({ subject: x, args: [x] })));
+    for (const [a, b] of index.binary.get(p)!) {
+      const list = byObject.get(b) ?? [];
+      list.push(a);
+      byObject.set(b, list);
+    }
+    for (const [object, subjects] of byObject) {
+      if (subjects.length < minSupport) continue;
+      for (const q of unary) {
+        if (!spend(subjects.length)) return done();
+        judge({ premises: [{ relation: p, args: ["$0", object] }], conclusion: { relation: q, args: ["$0"] }, exceptions: [] },
+          "property", subjects.map(x => ({ subject: x, args: [x] })));
+      }
     }
   }
   /* Two steps: p($0,$1) and q($1,$2) -> r($0,$2). */
   for (const p of binary) for (const q of binary) {
-    const second = new Map<string, string[]>();
-    for (const [b, c] of index.binary.get(q)!) second.set(b, [...(second.get(b) ?? []), c]);
+    const second = bySubject.get(q)!;
     const cases: { subject: string; args: string[] }[] = [];
-    for (const [a, b] of index.binary.get(p)!) for (const c of second.get(b) ?? []) if (a !== c) cases.push({ subject: a, args: [a, c] });
-    if (cases.length < minSupport || !spend(cases.length * binary.length)) continue;
+    for (const [a, b] of index.binary.get(p)!) {
+      const next = second.get(b);
+      if (!next) continue;
+      if (!spend(next.length)) return done();
+      for (const c of next) if (a !== c) cases.push({ subject: a, args: [a, c] });
+    }
+    if (cases.length < minSupport) continue;
+    const counts = holding(cases);
     for (const r of binary) {
-      if (r === p && r === q) continue;
+      if ((r === p && r === q) || !enough(counts, r)) continue;
+      if (!spend(cases.length)) return done();
       judge({ premises: [{ relation: p, args: ["$0", "$1"] }, { relation: q, args: ["$1", "$2"] }], conclusion: { relation: r, args: ["$0", "$2"] }, exceptions: [] },
         "chain", cases);
     }
   }
-  return found.sort((a, b) => b.support - a.support || a.counter - b.counter || JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule))).slice(0, maxRules);
+  return done();
 }
 
 /** Applies a rule to facts and returns the new conclusions it draws (one step, exceptions respected). */
