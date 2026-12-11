@@ -1,0 +1,787 @@
+{
+ "format": "mindbot-education",
+ "version": 1,
+ "id": "foundations-time",
+ "release": "1.0.0",
+ "title": "Days, months, seasons and units of time",
+ "domain": "time",
+ "licence": "CC0-1.0",
+ "provenance": {
+  "author": "MindBot project",
+  "sources": [
+   "Common knowledge, written for MindBot"
+  ]
+ },
+ "dependencies": [],
+ "facts": [
+  {
+   "id": "member-monday-day-of-week",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "monday",
+     "day-of-week"
+    ]
+   }
+  },
+  {
+   "id": "member-tuesday-day-of-week",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tuesday",
+     "day-of-week"
+    ]
+   }
+  },
+  {
+   "id": "member-wednesday-day-of-week",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "wednesday",
+     "day-of-week"
+    ]
+   }
+  },
+  {
+   "id": "member-thursday-day-of-week",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "thursday",
+     "day-of-week"
+    ]
+   }
+  },
+  {
+   "id": "member-friday-day-of-week",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "friday",
+     "day-of-week"
+    ]
+   }
+  },
+  {
+   "id": "member-saturday-day-of-week",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "saturday",
+     "day-of-week"
+    ]
+   }
+  },
+  {
+   "id": "member-sunday-day-of-week",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sunday",
+     "day-of-week"
+    ]
+   }
+  },
+  {
+   "id": "next-day-monday-tuesday",
+   "atom": {
+    "relation": "next-day",
+    "args": [
+     "monday",
+     "tuesday"
+    ]
+   }
+  },
+  {
+   "id": "next-day-tuesday-wednesday",
+   "atom": {
+    "relation": "next-day",
+    "args": [
+     "tuesday",
+     "wednesday"
+    ]
+   }
+  },
+  {
+   "id": "next-day-wednesday-thursday",
+   "atom": {
+    "relation": "next-day",
+    "args": [
+     "wednesday",
+     "thursday"
+    ]
+   }
+  },
+  {
+   "id": "next-day-thursday-friday",
+   "atom": {
+    "relation": "next-day",
+    "args": [
+     "thursday",
+     "friday"
+    ]
+   }
+  },
+  {
+   "id": "next-day-friday-saturday",
+   "atom": {
+    "relation": "next-day",
+    "args": [
+     "friday",
+     "saturday"
+    ]
+   }
+  },
+  {
+   "id": "next-day-saturday-sunday",
+   "atom": {
+    "relation": "next-day",
+    "args": [
+     "saturday",
+     "sunday"
+    ]
+   }
+  },
+  {
+   "id": "next-day-sunday-monday",
+   "atom": {
+    "relation": "next-day",
+    "args": [
+     "sunday",
+     "monday"
+    ]
+   }
+  },
+  {
+   "id": "member-january-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "january",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-february-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "february",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-march-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "march",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-april-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "april",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-may-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "may",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-june-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "june",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-july-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "july",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-august-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "august",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-september-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "september",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-october-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "october",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-november-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "november",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "member-december-month",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "december",
+     "month"
+    ]
+   }
+  },
+  {
+   "id": "next-month-january-february",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "january",
+     "february"
+    ]
+   }
+  },
+  {
+   "id": "next-month-february-march",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "february",
+     "march"
+    ]
+   }
+  },
+  {
+   "id": "next-month-march-april",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "march",
+     "april"
+    ]
+   }
+  },
+  {
+   "id": "next-month-april-may",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "april",
+     "may"
+    ]
+   }
+  },
+  {
+   "id": "next-month-may-june",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "may",
+     "june"
+    ]
+   }
+  },
+  {
+   "id": "next-month-june-july",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "june",
+     "july"
+    ]
+   }
+  },
+  {
+   "id": "next-month-july-august",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "july",
+     "august"
+    ]
+   }
+  },
+  {
+   "id": "next-month-august-september",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "august",
+     "september"
+    ]
+   }
+  },
+  {
+   "id": "next-month-september-october",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "september",
+     "october"
+    ]
+   }
+  },
+  {
+   "id": "next-month-october-november",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "october",
+     "november"
+    ]
+   }
+  },
+  {
+   "id": "next-month-november-december",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "november",
+     "december"
+    ]
+   }
+  },
+  {
+   "id": "next-month-december-january",
+   "atom": {
+    "relation": "next-month",
+    "args": [
+     "december",
+     "january"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-january-31",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "january",
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-february-28",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "february",
+     "28"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-march-31",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "march",
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-april-30",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "april",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-may-31",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "may",
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-june-30",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "june",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-july-31",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "july",
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-august-31",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "august",
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-september-30",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "september",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-october-31",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "october",
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-november-30",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "november",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-december-31",
+   "atom": {
+    "relation": "days-in-month",
+    "args": [
+     "december",
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "days-in-month-leap-year-february-29",
+   "atom": {
+    "relation": "days-in-month-leap-year",
+    "args": [
+     "february",
+     "29"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-minute-second-60",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "minute",
+     "second",
+     "60"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-hour-minute-60",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "hour",
+     "minute",
+     "60"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-day-hour-24",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "day",
+     "hour",
+     "24"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-week-day-7",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "week",
+     "day",
+     "7"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-year-month-12",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "year",
+     "month",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-common-year-day-365",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "common-year",
+     "day",
+     "365"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-leap-year-day-366",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "leap-year",
+     "day",
+     "366"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-decade-year-10",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "decade",
+     "year",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-century-year-100",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "century",
+     "year",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-winter-december",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "winter",
+     "december"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-winter-january",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "winter",
+     "january"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-winter-february",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "winter",
+     "february"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-spring-march",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "spring",
+     "march"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-spring-april",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "spring",
+     "april"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-spring-may",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "spring",
+     "may"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-summer-june",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "summer",
+     "june"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-summer-july",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "summer",
+     "july"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-summer-august",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "summer",
+     "august"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-autumn-september",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "autumn",
+     "september"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-autumn-october",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "autumn",
+     "october"
+    ]
+   }
+  },
+  {
+   "id": "season-month-northern-autumn-november",
+   "atom": {
+    "relation": "season-month-northern",
+    "args": [
+     "autumn",
+     "november"
+    ]
+   }
+  },
+  {
+   "id": "member-winter-season",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "winter",
+     "season"
+    ]
+   }
+  },
+  {
+   "id": "member-spring-season",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "spring",
+     "season"
+    ]
+   }
+  },
+  {
+   "id": "member-summer-season",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "summer",
+     "season"
+    ]
+   }
+  },
+  {
+   "id": "member-autumn-season",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "autumn",
+     "season"
+    ]
+   }
+  }
+ ]
+}

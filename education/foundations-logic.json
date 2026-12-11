@@ -1,0 +1,185 @@
+{
+ "format": "mindbot-education",
+ "version": 1,
+ "id": "foundations-logic",
+ "release": "1.0.0",
+ "title": "Valid forms, fallacies and connectives",
+ "domain": "logic",
+ "licence": "CC0-1.0",
+ "provenance": {
+  "author": "MindBot project",
+  "sources": [
+   "Common knowledge, written for MindBot"
+  ]
+ },
+ "dependencies": [],
+ "facts": [
+  {
+   "id": "member-modus-ponens-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "modus-ponens",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-modus-tollens-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "modus-tollens",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-hypothetical-syllogism-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "hypothetical-syllogism",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-disjunctive-syllogism-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "disjunctive-syllogism",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-affirming-the-consequent-invalid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "affirming-the-consequent",
+     "invalid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-denying-the-antecedent-invalid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "denying-the-antecedent",
+     "invalid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-circular-reasoning-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "circular-reasoning",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-popularity-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-popularity",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-modus-ponens-invalid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "modus-ponens",
+     "invalid-form"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-and-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "and",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "member-or-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "or",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "member-not-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "not",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "member-if-then-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "if-then",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "needs-all-true-and",
+   "atom": {
+    "relation": "needs-all-true",
+    "args": [
+     "and"
+    ]
+   }
+  },
+  {
+   "id": "needs-one-true-or",
+   "atom": {
+    "relation": "needs-one-true",
+    "args": [
+     "or"
+    ]
+   }
+  },
+  {
+   "id": "true-only-when-false-not",
+   "atom": {
+    "relation": "true-only-when-false",
+    "args": [
+     "not"
+    ]
+   }
+  },
+  {
+   "id": "cannot-both-be-true-contradiction",
+   "atom": {
+    "relation": "cannot-both-be-true",
+    "args": [
+     "contradiction"
+    ]
+   }
+  }
+ ]
+}

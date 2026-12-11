@@ -1,0 +1,633 @@
+{
+ "format": "mindbot-education",
+ "version": 1,
+ "id": "foundations-science",
+ "release": "1.0.0",
+ "title": "Planets, matter and living things",
+ "domain": "science",
+ "licence": "CC0-1.0",
+ "provenance": {
+  "author": "MindBot project",
+  "sources": [
+   "Common knowledge, written for MindBot"
+  ]
+ },
+ "dependencies": [
+  {
+   "id": "foundations-maths",
+   "range": "^1.0.0"
+  }
+ ],
+ "facts": [
+  {
+   "id": "member-mercury-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mercury",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "member-venus-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "venus",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "member-earth-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "earth",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "member-mars-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mars",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "member-jupiter-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "jupiter",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "member-saturn-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "saturn",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "member-uranus-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "uranus",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "member-neptune-planet",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "neptune",
+     "planet"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-mercury-1",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "mercury",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-venus-2",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "venus",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-earth-3",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "earth",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-mars-4",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "mars",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-jupiter-5",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "jupiter",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-saturn-6",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "saturn",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-uranus-7",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "uranus",
+     "7"
+    ]
+   }
+  },
+  {
+   "id": "orbit-order-from-sun-neptune-8",
+   "atom": {
+    "relation": "orbit-order-from-sun",
+    "args": [
+     "neptune",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "member-sun-star",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sun",
+     "star"
+    ]
+   }
+  },
+  {
+   "id": "member-moon-natural-satellite",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "moon",
+     "natural-satellite"
+    ]
+   }
+  },
+  {
+   "id": "orbits-earth-sun",
+   "atom": {
+    "relation": "orbits",
+    "args": [
+     "earth",
+     "sun"
+    ]
+   }
+  },
+  {
+   "id": "orbits-moon-earth",
+   "atom": {
+    "relation": "orbits",
+    "args": [
+     "moon",
+     "earth"
+    ]
+   }
+  },
+  {
+   "id": "largest-planet-jupiter",
+   "atom": {
+    "relation": "largest-planet",
+    "args": [
+     "jupiter"
+    ]
+   }
+  },
+  {
+   "id": "member-solid-state-of-matter",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "solid",
+     "state-of-matter"
+    ]
+   }
+  },
+  {
+   "id": "member-liquid-state-of-matter",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "liquid",
+     "state-of-matter"
+    ]
+   }
+  },
+  {
+   "id": "member-gas-state-of-matter",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "gas",
+     "state-of-matter"
+    ]
+   }
+  },
+  {
+   "id": "freezes-at-celsius-sea-level-water-0",
+   "atom": {
+    "relation": "freezes-at-celsius-sea-level",
+    "args": [
+     "water",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "boils-at-celsius-sea-level-water-100",
+   "atom": {
+    "relation": "boils-at-celsius-sea-level",
+    "args": [
+     "water",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "subclass-mammal-animal",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "mammal",
+     "animal"
+    ]
+   }
+  },
+  {
+   "id": "subclass-bird-animal",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "bird",
+     "animal"
+    ]
+   }
+  },
+  {
+   "id": "subclass-fish-animal",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "fish",
+     "animal"
+    ]
+   }
+  },
+  {
+   "id": "subclass-reptile-animal",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "reptile",
+     "animal"
+    ]
+   }
+  },
+  {
+   "id": "subclass-insect-animal",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "insect",
+     "animal"
+    ]
+   }
+  },
+  {
+   "id": "member-whale-mammal",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "whale",
+     "mammal"
+    ]
+   }
+  },
+  {
+   "id": "member-bat-mammal",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "bat",
+     "mammal"
+    ]
+   }
+  },
+  {
+   "id": "member-dog-mammal",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "dog",
+     "mammal"
+    ]
+   }
+  },
+  {
+   "id": "member-penguin-bird",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "penguin",
+     "bird"
+    ]
+   }
+  },
+  {
+   "id": "member-eagle-bird",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "eagle",
+     "bird"
+    ]
+   }
+  },
+  {
+   "id": "member-shark-fish",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "shark",
+     "fish"
+    ]
+   }
+  },
+  {
+   "id": "member-snake-reptile",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "snake",
+     "reptile"
+    ]
+   }
+  },
+  {
+   "id": "member-bee-insect",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "bee",
+     "insect"
+    ]
+   }
+  },
+  {
+   "id": "flies-eagle",
+   "atom": {
+    "relation": "flies",
+    "args": [
+     "eagle"
+    ]
+   }
+  },
+  {
+   "id": "flies-bat",
+   "atom": {
+    "relation": "flies",
+    "args": [
+     "bat"
+    ]
+   }
+  },
+  {
+   "id": "flies-penguin",
+   "atom": {
+    "relation": "flies",
+    "args": [
+     "penguin"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-whale-fish",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "whale",
+     "fish"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "legs-insect-6",
+   "atom": {
+    "relation": "legs",
+    "args": [
+     "insect",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "produces-plant-oxygen",
+   "atom": {
+    "relation": "produces",
+    "args": [
+     "plant",
+     "oxygen"
+    ]
+   }
+  },
+  {
+   "id": "needs-plant-sunlight",
+   "atom": {
+    "relation": "needs",
+    "args": [
+     "plant",
+     "sunlight"
+    ]
+   }
+  },
+  {
+   "id": "needs-plant-water",
+   "atom": {
+    "relation": "needs",
+    "args": [
+     "plant",
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "breathes-in-human-oxygen",
+   "atom": {
+    "relation": "breathes-in",
+    "args": [
+     "human",
+     "oxygen"
+    ]
+   }
+  },
+  {
+   "id": "breathes-out-human-carbon-dioxide",
+   "atom": {
+    "relation": "breathes-out",
+    "args": [
+     "human",
+     "carbon-dioxide"
+    ]
+   }
+  },
+  {
+   "id": "chemical-formula-water-h2o",
+   "atom": {
+    "relation": "chemical-formula",
+    "args": [
+     "water",
+     "h2o"
+    ]
+   }
+  },
+  {
+   "id": "pulls-down-gravity-object",
+   "atom": {
+    "relation": "pulls-down",
+    "args": [
+     "gravity",
+     "object"
+    ]
+   }
+  }
+ ],
+ "meanings": [
+  {
+   "id": "law-mammals-breathe-air",
+   "meaning": {
+    "version": 1,
+    "proposition": {
+     "kind": "statement",
+     "polarity": "positive",
+     "modality": "reported",
+     "scope": "science",
+     "content": {
+      "kind": "quantified",
+      "quantifier": "all",
+      "variable": "x",
+      "domain": {
+       "kind": "class",
+       "id": "animal"
+      },
+      "body": {
+       "kind": "conditional",
+       "premise": {
+        "kind": "relation",
+        "name": "mammal",
+        "roles": [
+         {
+          "name": "arg1",
+          "value": {
+           "kind": "variable",
+           "name": "x"
+          }
+         }
+        ]
+       },
+       "conclusion": {
+        "kind": "relation",
+        "name": "breathes-air",
+        "roles": [
+         {
+          "name": "arg1",
+          "value": {
+           "kind": "variable",
+           "name": "x"
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "law-birds-lay-eggs",
+   "meaning": {
+    "version": 1,
+    "proposition": {
+     "kind": "statement",
+     "polarity": "positive",
+     "modality": "reported",
+     "scope": "science",
+     "content": {
+      "kind": "quantified",
+      "quantifier": "all",
+      "variable": "x",
+      "domain": {
+       "kind": "class",
+       "id": "animal"
+      },
+      "body": {
+       "kind": "conditional",
+       "premise": {
+        "kind": "relation",
+        "name": "bird",
+        "roles": [
+         {
+          "name": "arg1",
+          "value": {
+           "kind": "variable",
+           "name": "x"
+          }
+         }
+        ]
+       },
+       "conclusion": {
+        "kind": "relation",
+        "name": "lays-eggs",
+        "roles": [
+         {
+          "name": "arg1",
+          "value": {
+           "kind": "variable",
+           "name": "x"
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
+}

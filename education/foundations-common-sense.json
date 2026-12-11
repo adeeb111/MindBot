@@ -1,0 +1,201 @@
+{
+ "format": "mindbot-education",
+ "version": 1,
+ "id": "foundations-common-sense",
+ "release": "1.0.0",
+ "title": "Everyday knowledge",
+ "domain": "common-sense",
+ "licence": "CC0-1.0",
+ "provenance": {
+  "author": "MindBot project",
+  "sources": [
+   "Common knowledge, written for MindBot"
+  ]
+ },
+ "dependencies": [],
+ "facts": [
+  {
+   "id": "member-fire-hot-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "fire",
+     "hot-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-ice-cold-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ice",
+     "cold-thing"
+    ]
+   }
+  },
+  {
+   "id": "needs-human-water",
+   "atom": {
+    "relation": "needs",
+    "args": [
+     "human",
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "needs-human-food",
+   "atom": {
+    "relation": "needs",
+    "args": [
+     "human",
+     "food"
+    ]
+   }
+  },
+  {
+   "id": "needs-human-sleep",
+   "atom": {
+    "relation": "needs",
+    "args": [
+     "human",
+     "sleep"
+    ]
+   }
+  },
+  {
+   "id": "follows-night-day",
+   "atom": {
+    "relation": "follows",
+    "args": [
+     "night",
+     "day"
+    ]
+   }
+  },
+  {
+   "id": "follows-day-night",
+   "atom": {
+    "relation": "follows",
+    "args": [
+     "day",
+     "night"
+    ]
+   }
+  },
+  {
+   "id": "falls-when-dropped-object",
+   "atom": {
+    "relation": "falls-when-dropped",
+    "args": [
+     "object"
+    ]
+   }
+  },
+  {
+   "id": "member-knife-sharp-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "knife",
+     "sharp-thing"
+    ]
+   }
+  },
+  {
+   "id": "used-for-umbrella-rain",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "umbrella",
+     "rain"
+    ]
+   }
+  },
+  {
+   "id": "used-for-key-lock",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "key",
+     "lock"
+    ]
+   }
+  },
+  {
+   "id": "used-for-clock-telling-time",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "clock",
+     "telling-time"
+    ]
+   }
+  },
+  {
+   "id": "wet-water",
+   "atom": {
+    "relation": "wet",
+    "args": [
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "alive-rock",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "rock"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "alive-tree",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "tree"
+    ]
+   }
+  },
+  {
+   "id": "grows-child",
+   "atom": {
+    "relation": "grows",
+    "args": [
+     "child"
+    ]
+   }
+  },
+  {
+   "id": "melts-when-warm-ice",
+   "atom": {
+    "relation": "melts-when-warm",
+    "args": [
+     "ice"
+    ]
+   }
+  },
+  {
+   "id": "cannot-be-in-two-places-at-once-person",
+   "atom": {
+    "relation": "cannot-be-in-two-places-at-once",
+    "args": [
+     "person"
+    ]
+   }
+  },
+  {
+   "id": "older-than-child-parent",
+   "atom": {
+    "relation": "older-than-child",
+    "args": [
+     "parent"
+    ]
+   }
+  }
+ ]
+}

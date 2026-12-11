@@ -1,0 +1,62 @@
+{
+ "format": "mindbot-education-manifest",
+ "version": 1,
+ "packages": [
+  {
+   "file": "foundations-common-sense.json",
+   "id": "foundations-common-sense",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 19,
+   "digest": "9e3d1fb7c2b0b429d4edcbca3fe42f2f160ba6715c3653cbe6dfbf1366c5df77"
+  },
+  {
+   "file": "foundations-computing.json",
+   "id": "foundations-computing",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 31,
+   "digest": "df01aab906f8e997be1aa13d8dfbef72e66c4e49861fea26861f0537143d07dd"
+  },
+  {
+   "file": "foundations-geography.json",
+   "id": "foundations-geography",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 84,
+   "digest": "b0e88b2cd3e66c12aa9e06667d6d2c266baf0330b7ee0d700e4502ca77ff4346"
+  },
+  {
+   "file": "foundations-logic.json",
+   "id": "foundations-logic",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 17,
+   "digest": "95284fcf26817dad20f089d74a087a22f2e333312d5bd3903a7e31f83436d139"
+  },
+  {
+   "file": "foundations-maths.json",
+   "id": "foundations-maths",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 71,
+   "digest": "1b8333c0944dcea28f1250eb083d16fea7bc62e853aa09fb5f18afe4a8136e68"
+  },
+  {
+   "file": "foundations-science.json",
+   "id": "foundations-science",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 51,
+   "digest": "64d0f30031f2c33044f1752619774c99823195375b70bcf14157776e3bea6307"
+  },
+  {
+   "file": "foundations-time.json",
+   "id": "foundations-time",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 76,
+   "digest": "7bc877486bc491263eeefa1f3a9b4a61dba935ccbfd21c9dd9a46f8f398ac8a5"
+  }
+ ]
+}

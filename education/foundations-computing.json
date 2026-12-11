@@ -1,0 +1,335 @@
+{
+ "format": "mindbot-education",
+ "version": 1,
+ "id": "foundations-computing",
+ "release": "1.0.0",
+ "title": "Hardware, software, data and units",
+ "domain": "computing",
+ "licence": "CC0-1.0",
+ "provenance": {
+  "author": "MindBot project",
+  "sources": [
+   "Common knowledge, written for MindBot"
+  ]
+ },
+ "dependencies": [
+  {
+   "id": "foundations-maths",
+   "range": "^1.0.0"
+  }
+ ],
+ "facts": [
+  {
+   "id": "unit-size-byte-bit-8",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "byte",
+     "bit",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-kilobyte-byte-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "kilobyte",
+     "byte",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-kibibyte-byte-1024",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "kibibyte",
+     "byte",
+     "1024"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-megabyte-kilobyte-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "megabyte",
+     "kilobyte",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-gigabyte-megabyte-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "gigabyte",
+     "megabyte",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "binary-digit-0",
+   "atom": {
+    "relation": "binary-digit",
+    "args": [
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "binary-digit-1",
+   "atom": {
+    "relation": "binary-digit",
+    "args": [
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "member-cpu-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cpu",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-memory-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "memory",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-storage-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "storage",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-keyboard-input-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "keyboard",
+     "input-device"
+    ]
+   }
+  },
+  {
+   "id": "member-mouse-input-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mouse",
+     "input-device"
+    ]
+   }
+  },
+  {
+   "id": "member-screen-output-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "screen",
+     "output-device"
+    ]
+   }
+  },
+  {
+   "id": "member-printer-output-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "printer",
+     "output-device"
+    ]
+   }
+  },
+  {
+   "id": "subclass-input-device-hardware",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "input-device",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "subclass-output-device-hardware",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "output-device",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-linux-operating-system",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "linux",
+     "operating-system"
+    ]
+   }
+  },
+  {
+   "id": "member-windows-operating-system",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "windows",
+     "operating-system"
+    ]
+   }
+  },
+  {
+   "id": "member-macos-operating-system",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "macos",
+     "operating-system"
+    ]
+   }
+  },
+  {
+   "id": "member-android-operating-system",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "android",
+     "operating-system"
+    ]
+   }
+  },
+  {
+   "id": "subclass-operating-system-software",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "operating-system",
+     "software"
+    ]
+   }
+  },
+  {
+   "id": "member-pdf-file-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "pdf",
+     "file-format"
+    ]
+   }
+  },
+  {
+   "id": "member-csv-file-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "csv",
+     "file-format"
+    ]
+   }
+  },
+  {
+   "id": "member-json-file-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "json",
+     "file-format"
+    ]
+   }
+  },
+  {
+   "id": "member-html-file-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "html",
+     "file-format"
+    ]
+   }
+  },
+  {
+   "id": "holds-csv-table",
+   "atom": {
+    "relation": "holds",
+    "args": [
+     "csv",
+     "table"
+    ]
+   }
+  },
+  {
+   "id": "holds-json-structured-data",
+   "atom": {
+    "relation": "holds",
+    "args": [
+     "json",
+     "structured-data"
+    ]
+   }
+  },
+  {
+   "id": "holds-html-web-page",
+   "atom": {
+    "relation": "holds",
+    "args": [
+     "html",
+     "web-page"
+    ]
+   }
+  },
+  {
+   "id": "holds-pdf-document",
+   "atom": {
+    "relation": "holds",
+    "args": [
+     "pdf",
+     "document"
+    ]
+   }
+  },
+  {
+   "id": "loses-contents-when-off-memory",
+   "atom": {
+    "relation": "loses-contents-when-off",
+    "args": [
+     "memory"
+    ]
+   }
+  },
+  {
+   "id": "loses-contents-when-off-storage",
+   "atom": {
+    "relation": "loses-contents-when-off",
+    "args": [
+     "storage"
+    ]
+   },
+   "negative": true
+  }
+ ]
+}

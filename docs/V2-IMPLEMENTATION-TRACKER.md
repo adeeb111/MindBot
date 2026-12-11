@@ -200,7 +200,7 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | --- | --- | --- | --- |
 | 1 | Genesis: innate reasoning (abduction, analogy, counterfactuals, time, space, units, probability, part-whole, causation vs correlation) | Done in code, Phase 1 (`reasoning.ts`, `genesis.ts` v2 units) | P0 |
 | 2 | MIR: universal meaning (nested propositions, tense, events, quantifiers, beliefs, multi-entity relations, independent validation) | Done in code, Phase 1 (attitudes, exceptions, time on statements) | P0 |
-| 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial | P1 |
+| 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial: Phase 2 added 7 CC0 packages (about 350 facts) with pinned digests in `education/`. English lessons and school-level depth are missing | P1 |
 | 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial | P1 |
 | 5 | Perception (PDFBrick OCR in place, tables, headings, spreadsheets, slides, HTML/JSON/CSV, code, logs, large documents) | Partial | P1 |
 | 6 | Scholar: learning from ordinary paragraphs across documents | Partial | P1 |
@@ -213,7 +213,7 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | 13 | Conversation: intent, references, follow-ups, clarification, composed answers checked against meaning | Partial | P1 |
 | 14 | Procedures and planning: learned procedures, branches, authorization, outcome checks | Partial | P1 |
 | 15 | Mentor: optional teachers, cost tracking, verification, local-only mode with no fallback | Partial | P1 |
-| 16 | Portable education packages: format, signatures, dependencies, rollback, no code | Mostly missing | P1 |
+| 16 | Portable education packages: format, signatures, dependencies, rollback, no code | Done in code, Phase 2 (`package.ts`, `docs/EDUCATION-PACKAGES.md`) | P1 |
 | 17 | Shared SDK: stable versioned API, cancellation, host tools, examples, product integration | Partial | P0 |
 | 18 | Security, privacy, reliability: threat model, source authorization, isolation, crash and concurrency tests | Partial | P0 |
 | 19 | Performance: measured memory, CPU, latency, 4 GB dual-core run, limits that stop work | Unverified | P0 |
