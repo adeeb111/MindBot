@@ -10,7 +10,11 @@ Patch releases fix facts. A fixed fact may get a new id, because ids come from t
   common-sense 1.1.1: an umbrella is used for keeping off rain and a key for opening locks; the key on a keyboard is
     keyboard-key, so one slug does not name two things.
   time 1.1.1: pm means after-midday, so the slug is not a second spelling of afternoon (a part of the day).
-  english 1.0.1: soup is eaten with a spoon, everything else with a fork (no more meat with a spoon)."""
+  english 1.0.1: soup is eaten with a spoon, everything else with a fork (no more meat with a spoon).
+Releases that add facts within 1.1 (each package stays under the 480-fact limit):
+  maths 1.1.2: squares and square roots to 20, cubes of 11 and 12, factorials to 6, 496 is perfect.
+  science 1.1.2: fourteen more elements with their symbols and atomic numbers.
+  geography 1.1.1: eight more countries with their capitals and continents."""
 import json, os
 
 def pkg(id, title, domain, facts, deps=(), meanings=(), release="1.1.0", language=()):
@@ -714,13 +718,29 @@ for text, m in [
 ]:
     lesson(text, m)
 
+# Release 1.1.2 (maths, science) and 1.1.1 (geography) add facts that are certain and uncontroversial, after the
+# rows before them, so every older id stays the same. Countries whose capital or continent is disputed or shared
+# (two capitals, a seat of government apart from the capital, a country on two continents) are left out on purpose.
+maths += [("squared", str(n), str(n * n)) for n in range(16, 21)] + [("square-root", str(n * n), str(n)) for n in range(13, 21)]
+maths += [("cubed", str(n), str(n ** 3)) for n in (11, 12)]
+maths += [("factorial", str(n), str(f)) for n, f in [(0, 1), (1, 1), (2, 2), (3, 6), (4, 24), (5, 120), (6, 720)]]
+maths += [("member", "496", "perfect-number")]
+for name, symbol, number in [("lithium", "Li", 3), ("beryllium", "Be", 4), ("boron", "B", 5), ("fluorine", "F", 9), ("titanium", "Ti", 22),
+                             ("chromium", "Cr", 24), ("manganese", "Mn", 25), ("cobalt", "Co", 27), ("nickel", "Ni", 28), ("zinc", "Zn", 30),
+                             ("tin", "Sn", 50), ("iodine", "I", 53), ("platinum", "Pt", 78), ("uranium", "U", 92)]:
+    science += [("chemical-symbol", name, symbol), ("atomic-number", name, str(number))]
+for country, capital, cont in [("afghanistan", "kabul", "asia"), ("malaysia", "kuala-lumpur", "asia"), ("syria", "damascus", "asia"),
+                               ("belarus", "minsk", "europe"), ("moldova", "chisinau", "europe"), ("north-macedonia", "skopje", "europe"),
+                               ("libya", "tripoli", "africa"), ("belize", "belmopan", "north-america")]:
+    geo += [("member", country, "country"), ("capital-of", capital, country), ("located-in", country, cont)]
+
 os.makedirs("education", exist_ok=True)
 packages = [
-    pkg("foundations-maths", "Numbers, shapes and measures", "maths", F(maths), release="1.1.1"),
+    pkg("foundations-maths", "Numbers, shapes and measures", "maths", F(maths), release="1.1.2"),
     pkg("foundations-time", "Days, months, seasons and units of time", "time", F(time), release="1.1.1"),
     pkg("foundations-logic", "Valid forms, fallacies and connectives", "logic", F(logic), release="1.1.1"),
-    pkg("foundations-science", "Planets, matter and living things", "science", F(science), ["foundations-maths"], science_laws, release="1.1.1"),
-    pkg("foundations-geography", "Continents, oceans, countries and capitals", "geography", F(geo)),
+    pkg("foundations-science", "Planets, matter and living things", "science", F(science), ["foundations-maths"], science_laws, release="1.1.2"),
+    pkg("foundations-geography", "Continents, oceans, countries and capitals", "geography", F(geo), release="1.1.1"),
     pkg("foundations-computing", "Hardware, software, data and units", "computing", F(computing), ["foundations-maths"]),
     pkg("foundations-common-sense", "Everyday knowledge", "common-sense", F(common), release="1.1.1"),
     pkg("foundations-english", "English sentences with their meanings", "english", [], release="1.0.1", language=english),

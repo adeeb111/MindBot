@@ -32,11 +32,11 @@
   {
    "file": "foundations-geography.json",
    "id": "foundations-geography",
-   "release": "1.1.0",
+   "release": "1.1.1",
    "licence": "CC0-1.0",
-   "facts": 454,
+   "facts": 478,
    "lessons": 0,
-   "digest": "d0f64859f621405d32f3967c9bd78c430ed9ec4c86599cdc732ee79a393b5c29"
+   "digest": "187edf7375d2e4d2e4d1a38586d1acff26675d61fe8e58426fd6430398162b98"
   },
   {
    "file": "foundations-logic.json",
@@ -50,20 +50,20 @@
   {
    "file": "foundations-maths.json",
    "id": "foundations-maths",
-   "release": "1.1.1",
+   "release": "1.1.2",
    "licence": "CC0-1.0",
-   "facts": 393,
+   "facts": 416,
    "lessons": 0,
-   "digest": "405a41c4b34fddb2e60853ec2fce33ca67ced248b2962eaabed6e70feb9f7c8d"
+   "digest": "cc1b289b4ea09849e7c3d5c8a58f90e732313c21a550e3716c01f6846f8c7408"
   },
   {
    "file": "foundations-science.json",
    "id": "foundations-science",
-   "release": "1.1.1",
+   "release": "1.1.2",
    "licence": "CC0-1.0",
-   "facts": 450,
+   "facts": 478,
    "lessons": 0,
-   "digest": "e0d6e0d9d5e54498612c7cee59cfea2a1780156a3430a34162dd84a9a0a96084"
+   "digest": "c064e5949cac0d72c8ac12891bfa796bad3c3048394f88bec669c9425a9e300e"
   },
   {
    "file": "foundations-time.json",
