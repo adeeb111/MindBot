@@ -79,7 +79,18 @@ export function inferMeaning(question:Statement, records:readonly Record[], fact
       if (!witness) continue;
       witnesses.push(witness);
     }
-    return {kind:"candidate" as const,witnesses};
+    /* Exceptions ("unless"): a law is blocked when an exception holds; exceptions that are neither known true nor
+       known false are returned as assumptions, so the candidate says what it rests on. */
+    const assumed: Proposition[] = [];
+    let blocked = false;
+    for (const exception of body.kind === "conditional" ? body.unless ?? [] : []) {
+      const bound = isFrame(exception) ? ground(exception) : null;
+      if (!bound) { blocked = true; break; }
+      if (confirmed(bound)) { blocked = true; break; }
+      if (!negatives.has(meaningKey(bound))) assumed.push(bound);
+    }
+    if (blocked) continue;
+    return {kind:"candidate" as const,witnesses,...(assumed.length ? {assumed} : {})};
   }
   return null;
 }

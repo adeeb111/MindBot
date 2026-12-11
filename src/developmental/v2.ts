@@ -1,4 +1,5 @@
 import { inferMeaning } from "./meaning-inference.ts";
+import { assess as assessEvidence, type AssessOptions } from "./truth.ts";
 import { realizeMeaning } from "./realization.ts";
 import { Growth, type Act } from "./growth.ts";
 import { assessCalibration } from "./calibration.ts";
@@ -11,7 +12,7 @@ import { Cortex, type CurriculumItem, type CurriculumRecord } from "./cortex.ts"
 // Experimental V2 vertical slice. No production entrypoint or external I/O.
 import { fields, identifier as token, list, validateMeaning, type Meaning, validateAtom as atom, type Atom } from "./mir.ts";
 import { taxonomyProof, verifyTaxonomyProof, type TaxonomyProof } from "./taxonomy.ts";
-import { assessCompetence, atomOf, closeLanguageBook, consolidate, emptyLanguageState, forgetLanguageSource, interpretAll, languageBudget as defaultLanguageBudget, mergeLanguageBudget, modelOf,
+import { assessCompetence, atomOf, closeLanguageBook, consolidate, emptyLanguageState, forgetLanguageSource, hashString, interpretAll, languageBudget as defaultLanguageBudget, mergeLanguageBudget, modelOf,
  validateLanguageState, validMeaning, validObservation, type LangMeaning, type LanguageBudget, type LanguageObservation, type LanguageState } from "./language.ts";
 export type { Atom } from "./mir.ts";
 export type Rule={premise:Atom;conclusion:Atom;when?:{slot:number;equals:string}};
@@ -30,7 +31,7 @@ type Preference = {scope: string; name: string; value: string};
 type ArchivedRevision = { clauses?: ClauseRecord[]; revision: SourceRevision; facts: Fact[]; meanings: SemanticRecord[] };
 type ClauseRecord = EvidenceRef & { clause: Clause };
 type StudyGap = { question: Atom; count: number };
-export type Snapshot={studyGaps?:StudyGap[];clauses?:ClauseRecord[];archive?:ArchivedRevision[];preferences?:Preference[];curriculum?:CurriculumRecord[];meanings?:SemanticRecord[];reviews?:Review[];version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>;language?:LanguageState};
+export type Snapshot={forgotten?:string[];studyGaps?:StudyGap[];clauses?:ClauseRecord[];archive?:ArchivedRevision[];preferences?:Preference[];curriculum?:CurriculumRecord[];meanings?:SemanticRecord[];reviews?:Review[];version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>;language?:LanguageState};
 const revisionKey=(r:Pick<SourceRevision,"source"|"revision">)=>JSON.stringify([r.source,r.revision]);
 const evidenceKey=(r:EvidenceRef)=>JSON.stringify([r.source,r.revision,r.id]);
 function validRevision(r:unknown):r is SourceRevision{
@@ -147,6 +148,7 @@ export class MindBotV2 {
     names.add(id);
    }
   }
+  if (s.forgotten !== undefined && (!list(s.forgotten, 4096) || !s.forgotten.every(token) || new Set(s.forgotten).size !== s.forgotten.length)) throw Error("Invalid forgotten sources");
   if (s.curriculum !== undefined) new Cortex().restore(s.curriculum);
   s.facts.forEach(fact);s.lessons.forEach(lesson);
   if (s.reviews !== undefined) {
@@ -233,6 +235,7 @@ export class MindBotV2 {
  private async change(fn:(s:Snapshot)=>void){if(this.busy)throw Error("Busy");this.busy=true;try{const next=copy(this.state);fn(next);this.validate(next);await this.store.save(copy(next));this.state=next;}finally{this.busy=false;}}
  async study(facts:Fact[]){if(!list(facts,512))throw Error("Study budget");facts.forEach(fact);await this.change(s=>{
   if(facts.some(f=>s.revisions?.some(r=>r.source===f.source)))throw Error("Use revision replacement for managed sources");
+  if(s.forgotten){const again=new Set(facts.map(f=>f.source));s.forgotten=s.forgotten.filter(x=>!again.has(x));if(!s.forgotten.length)delete s.forgotten;}
   s.facts.push(...copy(facts));
  });}
  private removeSource(s:Snapshot,source:string){
@@ -256,6 +259,8 @@ export class MindBotV2 {
    if(revisionKey(f)!==revisionKey(revision))throw Error("Evidence outside source revision");
   }
   await this.change(s=>{
+   /* Studying a forgotten source again on purpose lifts its tombstone. */
+   if(s.forgotten){s.forgotten=s.forgotten.filter(x=>x!==revision.source);if(!s.forgotten.length)delete s.forgotten;}
    const history=s.revisions??=[];
    if(history.some(r=>revisionKey(r)===revisionKey(revision)))throw Error("Source revision already used");
    const oldFacts = s.facts.filter(f => f.source === revision.source);
@@ -311,6 +316,15 @@ export class MindBotV2 {
  async forget(source:string){
   if(!token(source))throw Error("Invalid source");
   await this.change(s=>{
+   this.purge(s,source);
+   /* A tombstone, so a backup or import made before the forget cannot bring the source back silently. */
+   const gone=(s.forgotten??=[]).filter(x=>x!==source);
+   gone.push(source);
+   s.forgotten=gone.slice(-4096);
+  });
+ }
+ private purge(s:Snapshot,source:string){
+  {
    this.removeSource(s,source);
    if (s.archive) s.archive = s.archive.filter(entry => entry.revision.source !== source);
    if (s.curriculum) {
@@ -323,7 +337,65 @@ export class MindBotV2 {
     }
     s.curriculum = s.curriculum.filter(entry => !removed.has(entry.item.id));
    }
+  }
+ }
+ /** A copy of everything learned, with a checksum, for backup or moving to another device. */
+ exportMemory(){
+  const snapshot=copy(this.state);
+  return {format:"mindbot-memory" as const,version:1 as const,checksum:hashString(JSON.stringify(snapshot)),snapshot};
+ }
+ /** Restore a backup made by exportMemory. It replaces what is in memory. Sources forgotten here, or in the backup,
+  *  stay forgotten: their facts, meanings and language evidence are dropped from what is restored. */
+ async importMemory(bundle:{format:string;version:number;checksum:string;snapshot:Snapshot}){
+  if(!bundle||bundle.format!=="mindbot-memory"||bundle.version!==1||typeof bundle.checksum!=="string")throw Error("Not a MindBot memory backup");
+  if(hashString(JSON.stringify(bundle.snapshot))!==bundle.checksum)throw Error("Memory backup is damaged");
+  const incoming=copy(bundle.snapshot);
+  this.validate(incoming);
+  const tombstones=[...new Set([...(this.state.forgotten??[]),...(incoming.forgotten??[])])].slice(-4096);
+  const dropped:string[]=[];
+  await this.change(s=>{
+   for(const k of Object.keys(s) as (keyof Snapshot)[])delete s[k];
+   Object.assign(s,incoming);
+   for(const source of tombstones){
+    const present=s.facts.some(f=>f.source===source)||(s.meanings??[]).some(m=>m.source===source)||
+     (s.language?.observations??[]).some(o=>o.ref.source===source);
+    if(present){this.purge(s,source);dropped.push(source);}
+   }
+   if(tombstones.length)s.forgotten=tombstones;
   });
+  this.gaps.clear();
+  return {dropped};
+ }
+ /** Bounded forgetting: when there are more facts than maxFacts, forget whole sources, oldest first, never one in
+  *  keep. Forgetting whole sources keeps every dependent conclusion consistent. Returns the sources forgotten. */
+ async retain(policy:{maxFacts:number;keep?:readonly string[]}){
+  if(!Number.isSafeInteger(policy?.maxFacts)||policy.maxFacts<0)throw Error("Invalid retention policy");
+  const keep=new Set(policy.keep??[]);
+  const order:string[]=[];
+  for(const r of this.state.revisions??[])if(!order.includes(r.source))order.push(r.source);
+  for(const f of this.state.facts)if(!order.includes(f.source))order.push(f.source);
+  const count=new Map<string,number>();
+  for(const f of this.state.facts)count.set(f.source,(count.get(f.source)??0)+1);
+  let total=this.state.facts.length;
+  const victims:string[]=[];
+  for(const source of order){
+   if(total<=policy.maxFacts)break;
+   if(keep.has(source)||!count.get(source))continue;
+   victims.push(source);
+   total-=count.get(source)!;
+  }
+  for(const source of victims)await this.forget(source);
+  return victims;
+ }
+ /** How strongly the reported evidence supports an atom, with independent origins counted once and old evidence
+  *  counting less; abstains (uncertain) when the evidence does not settle it. */
+ assess(a:Atom,options:AssessOptions={}){
+  atom(a);
+  const k=key(a);
+  return assessEvidence(this.state.facts.filter(f=>key(f.atom)===k).map(f=>({id:f.id,source:f.source,negative:f.negative,
+   ...(f.provenance?{origin:f.provenance.origin,observedAt:f.provenance.observedAt,
+    ...(f.provenance.authority?{authority:f.provenance.authority}:{}),
+    ...(f.provenance.extractionConfidence!==undefined?{confidence:f.provenance.extractionConfidence}:{})}:{})})),options);
  }
  async practice(l:Lesson,dependencies:EvidenceRef[]=[]){
   lesson(l);
@@ -817,6 +889,14 @@ export class MindBotV2 {
    if(managed.has(d.source)&&managed.get(d.source)!==d.revision)continue;
    s.facts.push({id:d.fact,source:d.source,revision:d.revision,atom:copy(d.atom),negative:d.negative});
   }
+ }
+ /** What language sources said was true in the past or will be true in the future. These are kept with their tense
+  *  and never answer a question about now (query); this is where a question about then is answered. */
+ queryHistory(a:Atom){
+  atom(a);
+  const k=key(a);
+  return (this.state.language?.derivations??[]).filter(d=>d.tense&&d.modality==="asserted"&&d.fact&&key(d.atom)===k)
+   .map(d=>({tense:d.tense!,negative:d.negative,source:d.source,revision:d.revision,id:d.fact!}));
  }
  private language(s:Snapshot){return s.language??=emptyLanguageState();}
  async learnLanguage(observations:LanguageObservation[]){

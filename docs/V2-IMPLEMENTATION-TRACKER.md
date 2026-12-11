@@ -179,10 +179,10 @@ Checked against the source on main after 1.1.0. Each closed finding has a test i
 | --- | --- | --- |
 | MB-R31 Correction on failed extraction | Closed, was already safe | A correction with unreadable text replies "could not extract" and the lesson's facts stay. Test added. |
 | MB-R32 Legacy semantic import loses provenance | Fixed | `exportSource` now keeps the claim's source span; meaning records accept an optional `span`; evidence from `inspectMeaning` returns it. Reported legacy claims have no parents (the legacy store forbids it) and no confidence field, so the span was the only part lost. Legacy time stays an unresolved label, which is honest: the legacy store keeps time as free text. |
-| MB-R33 Meaning verification coupled to generation | Open | `realize` and `phraseQuestion` check a sentence by reading it back with the same learned model that wrote it. That proves the model agrees with itself, not that the sentence means what was intended. Needs a second, independent reader. |
-| MB-R34 Examiner execution identity and custody | Open | Examination records are signed (`examiner-record.ts`), but the examiner runs in the same process and repo as the learner. Needs a separate process with its own key and a sealed set kept outside the repo (Phase 9). |
+| MB-R33 Meaning verification coupled to generation | Fixed (d5a3d53) | `realize` now checks every sentence with `MeaningChecker` (`meaning-check.ts`), which is built from the raw evidence, not from the generator's model. With a grammar pack it reads the sentence with `readClause`; without one it uses marker words and word-to-concept links found by cross-situational elimination. A sentence that fails returns `failed-check`. `tests/meaning-check.test.ts`. |
+| MB-R34 Examiner execution identity and custody | Fixed in code (8b842e4) | `scripts/examiner.ts` refuses to run when the corpus or key is inside the code tree or the key file is readable by others (`custodyProblems`). Running the examiner under a separate account or machine, and keeping the sealed set there, is the operator's job and can't be shown from this repo. |
 | MB-R35 Full regression suite deferred | Closed | `npm ci` and the real suite: 241 passed, 2 skipped. Typecheck, comment check and site build pass. |
-| MB-R36 Cooperative resource limits | Open | Budgets and abort signals stop waiting, and the OCR path now refuses new work while a stopped call is still running (R39). A call that ignores its signal still uses CPU until it ends. Real enforcement needs worker isolation (a worker thread or child process that can be killed). |
+| MB-R36 Cooperative resource limits | Fixed (6afe2d8) | `runIsolated` (`isolated.ts`) runs work in a worker thread with a memory cap and kills it on timeout or abort; `NodeRuntime.ingestIsolated` runs a host extractor that way. `tests/isolated.test.ts` shows a killed worker stops using CPU. Code that runs on the main thread is still cooperative. |
 | MB-R37 Tense lost in language facts | Fixed | Derivations keep `tense`. Past and future statements stay as readings and never become current facts. |
 | MB-R38 Mixed PDF pages skip OCR | Fixed | A page with a good text layer and picture regions (2% of the page or more) keeps the text layer and adds OCR text found inside the pictures. |
 | MB-R39 OCR keeps working after timeout | Fixed for the pipeline | A stopped call that has not finished marks OCR busy; new pages report "ocr-busy" until it finishes. The Tesseract adapter checks the signal before it starts. Stopping the work itself is MB-R36. |
@@ -198,15 +198,15 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 
 | # | Workstream | Status | Priority |
 | --- | --- | --- | --- |
-| 1 | Genesis: innate reasoning (abduction, analogy, counterfactuals, time, space, units, probability, part-whole, causation vs correlation) | Partial | P0 |
-| 2 | MIR: universal meaning (nested propositions, tense, events, quantifiers, beliefs, multi-entity relations, independent validation) | Partial | P0 |
+| 1 | Genesis: innate reasoning (abduction, analogy, counterfactuals, time, space, units, probability, part-whole, causation vs correlation) | Done in code, Phase 1 (`reasoning.ts`, `genesis.ts` v2 units) | P0 |
+| 2 | MIR: universal meaning (nested propositions, tense, events, quantifiers, beliefs, multi-entity relations, independent validation) | Done in code, Phase 1 (attitudes, exceptions, time on statements) | P0 |
 | 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial | P1 |
 | 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial | P1 |
 | 5 | Perception (PDFBrick OCR in place, tables, headings, spreadsheets, slides, HTML/JSON/CSV, code, logs, large documents) | Partial | P1 |
 | 6 | Scholar: learning from ordinary paragraphs across documents | Partial | P1 |
 | 7 | Cognitive Compiler: learning reasoning rules, exceptions, multi-step patterns, as declarative data only | Partial | P0 |
-| 8 | Cognitive memory: working, semantic, episodic, procedural, social, metacognitive, linguistic, with forgetting and backup | Partial | P0 |
-| 9 | Truth maintenance: source independence, freshness, calibration, circularity, abstention | Partial | P0 |
+| 8 | Cognitive memory: working, semantic, episodic, procedural, social, metacognitive, linguistic, with forgetting and backup | Partial: Phase 1 added checksummed export/import, forget tombstones, retention by size | P0 |
+| 9 | Truth maintenance: source independence, freshness, calibration, circularity, abstention | Done in code, Phase 1 (`truth.ts`, `isCircular`) | P0 |
 | 10 | Academy: curricula, practice, spaced review, retention, levels L1 to L7 per domain | Partial | P1 |
 | 11 | Cortex: study queue, priorities, CPU/RAM/disk/battery budgets, resume after restart | Partial | P1 |
 | 12 | Sleep and consolidation: episodic to semantic, rehearsal, checkpoints, measured benefit | Partial | P1 |
