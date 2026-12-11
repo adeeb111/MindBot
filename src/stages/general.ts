@@ -25,6 +25,21 @@ export const stage: Stage = {
     if (!hit) return null;
     src.why?.push(`Nothing in your files or what you said answers this; answered from MindBot's built-in knowledge (${hit.package.title}).`);
     if (src.whole !== false) { if (hit.asked) sess.set(ASKED, JSON.stringify(hit.asked)); else try { session.removeItem(ASKED); } catch { /* not kept */ } }
-    return { kind: 'answer', text: hit.text, cites: [pack(hit.package.title, hit.package.id)], from: 'files', fixed: [], state: 'verified', checks: [{ label: 'From MindBot\'s built-in knowledge', ok: true }] } as Reply;
+    let reply = hit.text;
+    /* "where is Japan?": one sentence from two facts of the same package, built from their meanings by the grammar
+       engine ("Japan is in Asia, and its capital is Tokyo."), each fact still from the package named below */
+    if (hit.asked?.rel === 'located-in' && hit.asked.find === 1 && !hit.negative) {
+      const [x, y] = hit.atom.args;
+      const cap = await G.askGeneral(`what is the capital of ${x.replace(/-/g, ' ')}`);
+      if (cap && !cap.negative && cap.package.id === hit.package.id && cap.atom.relation === 'capital-of' && cap.atom.args[1] === x) {
+        const { ENGLISH, joinClauses } = await import('../developmental/grammar.ts');
+        const nm = (id: string) => ({ word: G.shown(id, true), kind: 'name' as const, number: 'sg' as const });
+        const base = { polarity: 'positive', modality: 'asserted', act: 'state', tense: 'present' } as const;
+        const said = joinClauses(ENGLISH, { ...base, predicate: { lemma: '', kind: 'place' }, args: { subject: nm(x), location: nm(y) } },
+          { ...base, predicate: { lemma: G.shown(cap.atom.args[0], true), kind: 'adjective' }, args: { subject: nm(x) } }, { conj: 'and', comma: true, subject: 'its capital' });
+        if (said) reply = `${said} From MindBot's built-in knowledge: ${hit.package.title}.`;
+      }
+    }
+    return { kind: 'answer', text: reply, cites: [pack(hit.package.title, hit.package.id)], from: 'files', fixed: [], state: 'verified', checks: [{ label: 'From MindBot\'s built-in knowledge', ok: true }] } as Reply;
   },
 };

@@ -6,6 +6,8 @@
                                                            │            documents say (cited; disagreements shown)
                                                            ├─ procedures the steps of one of the app's procedures,
                                                            │            planned to its goal (told, never run)
+                                                           ├─ language  a question in one of the nine grammar packs,
+                                                           │            read, answered below, said back in it
                                                            ├─ general   what MindBot knows from its education packages
                                                            └─ reason    worked out with general rules from that and
                                                                         what you said
@@ -24,6 +26,7 @@ export interface Stage { id: string; answer(turn: Turn): Promise<Reply | null> }
 const STAGES: [string, () => Promise<{ stage: Stage }>][] = [
   ['scholar', () => import('./stages/scholar.ts')],
   ['procedures', () => import('./stages/procedures.ts')],
+  ['language', () => import('./stages/language.ts')],
   ['general', () => import('./stages/general.ts')],
   ['reason', () => import('./stages/reason.ts')],
 ];

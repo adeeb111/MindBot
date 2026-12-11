@@ -107,6 +107,9 @@ export const BENGALI: Pack2 = Object.freeze(nfc({
       past: forms("ছিলাম", "ছিলে", "ছিল"), future: forms("হব", "হবে", "হবে")
     }
   },
+  /* a place is denied with নেই: ফ্রান্স এশিয়ায় নেই */
+  place: { forms: { present: "", "present.neg": "নেই" } },
+  genitive: { case: "gen", before: true },
   modals: { possible: { verb: "পার", follows: "infinitive", place: "after" } },
   negation: { word: "না", place: "after-verb" },
   question: { strategy: "particle", particle: "কি", place: "after-subject", mark: "?" },

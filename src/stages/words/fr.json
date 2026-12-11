@@ -1,0 +1,90 @@
+{
+"names": {
+"france": "France",
+"spain": "Espagne",
+"germany": "Allemagne",
+"italy": "Italie",
+"japan": "Japon",
+"china": "Chine",
+"india": "Inde",
+"canada": "Canada",
+"brazil": "Brésil",
+"egypt": "Égypte",
+"mexico": "Mexique",
+"bangladesh": "Bangladesh",
+"pakistan": "Pakistan",
+"portugal": "Portugal",
+"united-kingdom": "Royaume-Uni",
+"united-states": "États-Unis",
+"paris": "Paris",
+"madrid": "Madrid",
+"berlin": "Berlin",
+"rome": "Rome",
+"tokyo": "Tokyo",
+"beijing": "Pékin",
+"new-delhi": "New Delhi",
+"ottawa": "Ottawa",
+"brasilia": "Brasilia",
+"cairo": "Le Caire",
+"mexico-city": "Mexico",
+"dhaka": "Dacca",
+"islamabad": "Islamabad",
+"lisbon": "Lisbonne",
+"london": "Londres",
+"washington-dc": "Washington",
+"europe": "Europe",
+"asia": "Asie",
+"africa": "Afrique",
+"north-america": "Amérique du Nord",
+"south-america": "Amérique du Sud",
+"oceania": "Océanie"
+},
+"kinds": {
+"country": [
+"pays",
+"m"
+],
+"city": [
+"ville",
+"f"
+],
+"continent": [
+"continent",
+"m"
+],
+"capital": [
+"capitale",
+"f"
+]
+},
+"ask": {
+"where": [
+"où",
+"ou"
+],
+"what": [
+"quelle",
+"quel",
+"qu'est-ce",
+"quoi"
+],
+"capital": [
+"capitale"
+],
+"in": [
+"en",
+"dans"
+],
+"is": [
+"est",
+"est-ce"
+]
+},
+"yes": "Oui",
+"no": "Non",
+"source": "Source",
+"inEnglish": "Je ne sais pas encore dire tous ces mots en français ; en anglais :",
+"cannot": "Je ne comprends pas encore cette question en français.",
+"and": "et",
+"but": "mais"
+}

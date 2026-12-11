@@ -116,6 +116,7 @@ export const URDU: Pack2 = Object.freeze(nfc({
       future: futureOf("ہوں", "ہو", "ہو", "ہوں")
     }
   },
+  genitive: { post: { m: "کا", f: "کی", pl: "کے" }, case: "obl", before: true },
   modals: { possible: { verb: "سکنا", follows: "stem", place: "after" } },
   negation: { word: "نہیں", place: "before-verb" },
   question: { strategy: "particle", particle: "کیا", place: "start", mark: "؟" },

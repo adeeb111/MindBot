@@ -148,6 +148,9 @@ export const FRENCH: Pack2 = Object.freeze({
   verbs: { present, past, future, infinitive: { other: [{ when: "(er|ir|re)$", add: "" }] } },
   irregular: IRREGULAR,
   copula: { lemma: "être", forms: { present: p4("suis", "es", "est", "sont"), past: p4("étais", "étais", "était", "étaient"), future: futureStem("ser") } },
+  /* a country or a continent is "en": la France est en Europe */
+  place: { role: { prep: "en" } },
+  genitive: { prep: "de" },
   modals: { possible: { verb: "pouvoir", follows: "infinitive", place: "before" } },
   negation: { word: "ne", place: "around", after: "pas", wrapFirst: true },
   question: { strategy: "intonation", mark: "?" },

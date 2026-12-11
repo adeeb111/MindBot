@@ -221,6 +221,7 @@ export const RUSSIAN: Pack2 = Object.freeze({
     forms: { present: "", past: pst("был", "была", "было", "были"), future: p4("буду", "будешь", "будет", "будут") },
     marked: { adjective: "ains", noun: "ins" }
   },
+  genitive: { case: "gen" },
   modals: { possible: { verb: "мочь", follows: "infinitive", place: "before" }, future: { verb: "быть", follows: "infinitive", place: "before" } },
   negation: { word: "не", place: "before-finite" },
   question: { strategy: "intonation", mark: "?" },

@@ -116,6 +116,9 @@ export const PORTUGUESE: Pack2 = Object.freeze({
   verbs: { present, past, future, infinitive: { other: [{ when: "([aei]r|ôr)$", add: "" }] } },
   irregular: IRREGULAR,
   copula: { lemma: "ser", forms: { present: p3("sou", "é", "são"), past: p3("era", "era", "eram"), future: p3("serei", "será", "serão") } },
+  /* a place or a state takes estar, not ser */
+  place: { lemma: "estar", forms: { present: p3("estou", "está", "estão"), past: p3("estava", "estava", "estavam"), future: p3("estarei", "estará", "estarão") } },
+  genitive: { prep: "de" },
   modals: { possible: { verb: "poder", follows: "infinitive", place: "before" } },
   negation: { word: "não", place: "before-finite" },
   question: { strategy: "intonation", mark: "?" },

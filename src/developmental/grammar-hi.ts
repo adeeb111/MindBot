@@ -95,6 +95,8 @@ export const HINDI: Pack2 = Object.freeze({
       future: futureOf("हूँ", "हो", "हो")
     }
   },
+  /* the owner comes first, with का, की or के by the gender and number of what is owned: फ़्रांस की राजधानी */
+  genitive: { post: { m: "का", f: "की", pl: "के" }, case: "obl", before: true },
   modals: { possible: { verb: "सकना", follows: "stem", place: "after" } },
   negation: { word: "नहीं", place: "before-verb" },
   question: { strategy: "particle", particle: "क्या", place: "start", mark: "?" },
