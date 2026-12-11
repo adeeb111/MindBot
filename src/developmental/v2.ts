@@ -1,14 +1,22 @@
+import { induceClause, type ClauseExample, deriveClause, validateClause, type Clause } from "./clauses.ts";
+import { Cortex, type CurriculumItem, type CurriculumRecord } from "./cortex.ts";
 // Experimental V2 vertical slice. No production entrypoint or external I/O.
-import { fields, identifier as token, list, validateAtom as atom, type Atom } from "./mir.ts";
+import { fields, identifier as token, list, validateMeaning, type Meaning, validateAtom as atom, type Atom } from "./mir.ts";
 import { taxonomyProof, verifyTaxonomyProof, type TaxonomyProof } from "./taxonomy.ts";
 export type { Atom } from "./mir.ts";
 export type Rule={premise:Atom;conclusion:Atom;when?:{slot:number;equals:string}};
 export type Lesson={id:string;positive:boolean;before:Atom;after:Atom};
-export type Fact={id:string;source:string;revision:string;atom:Atom;negative:boolean;span?:string};
+export type Provenance = { origin: string; observedAt: number; extraction: "manual" | "adapter"; scope: string };
+export type Fact={provenance?:Provenance;id:string;source:string;revision:string;atom:Atom;negative:boolean;span?:string};
 export type SourceRevision={source:string;revision:string;digest:string};
 export type EvidenceRef={source:string;revision:string;id:string};
 export type CandidateProof={premise:Atom;conclusion:Atom;rule:Rule;evidence:EvidenceRef};
-export type Snapshot={version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>};
+type Review = { lessonId: string; attempts: number; streak: number; due: number };
+type SemanticRecord = EvidenceRef & { meaning: Meaning };
+type Preference = {scope: string; name: string; value: string};
+type ArchivedRevision = { revision: SourceRevision; facts: Fact[]; meanings: SemanticRecord[] };
+type ClauseRecord = EvidenceRef & { clause: Clause };
+export type Snapshot={clauses?:ClauseRecord[];archive?:ArchivedRevision[];preferences?:Preference[];curriculum?:CurriculumRecord[];meanings?:SemanticRecord[];reviews?:Review[];version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>};
 const revisionKey=(r:Pick<SourceRevision,"source"|"revision">)=>JSON.stringify([r.source,r.revision]);
 const evidenceKey=(r:EvidenceRef)=>JSON.stringify([r.source,r.revision,r.id]);
 function validRevision(r:unknown):r is SourceRevision{
@@ -23,6 +31,13 @@ const key=(a:Atom)=>JSON.stringify([a.relation,a.args]);
 function fact(f:Fact){
  if(!f)throw Error("Invalid fact");
  const keys=["id","source","revision","atom","negative"];
+ if (Object.hasOwn(f, "provenance")) {
+  const record = f.provenance;
+  if (!record || !fields(record, "origin", "observedAt", "extraction", "scope") ||
+      !token(record.origin) || !token(record.scope) || !Number.isSafeInteger(record.observedAt) ||
+      record.observedAt < 0 || !["manual", "adapter"].includes(record.extraction)) throw Error("Invalid fact provenance");
+  keys.push("provenance");
+ }
  if(Object.hasOwn(f,"span")){
   if(!token(f.span))throw Error("Invalid source span");
   keys.push("span");
@@ -103,10 +118,69 @@ export class MindBotV2 {
  async open(){if(this.busy)throw Error("Busy");this.busy=true;try{const s=await this.store.load();if(s)this.validate(s);this.state=s?copy(s):{version:1,facts:[],lessons:[]};this.gaps.clear();}finally{this.busy=false;}}
  private validate(s:Snapshot){
   if(!s||s.version!==1||!list(s.facts,8192)||!list(s.lessons,512))throw Error("Snapshot bounds");
+  if (s.preferences !== undefined) {
+   const names = new Set<string>();
+   if (!list(s.preferences, 128)) throw Error("Preference budget");
+   for (const entry of s.preferences) {
+    if (!fields(entry, "scope", "name", "value") || ![entry.scope, entry.name, entry.value].every(token)) throw Error("Invalid preference");
+    const id = JSON.stringify([entry.scope, entry.name]);
+    if (names.has(id)) throw Error("Duplicate preference");
+    names.add(id);
+   }
+  }
+  if (s.curriculum !== undefined) new Cortex().restore(s.curriculum);
   s.facts.forEach(fact);s.lessons.forEach(lesson);
+  if (s.reviews !== undefined) {
+   const ids = new Set(s.lessons.map(item => item.id));
+   if (!list(s.reviews, 512) || !s.reviews.every(review =>
+    fields(review, "lessonId", "attempts", "streak", "due") && ids.delete(review.lessonId) &&
+    [review.attempts, review.streak, review.due].every(n => Number.isSafeInteger(n) && n >= 0) &&
+    review.attempts > 0 && review.streak <= review.attempts)) throw Error("Invalid practice history");
+  }
   const revisions=s.revisions??[];
   if(!list(revisions,8192)||!revisions.every(validRevision)||
      new Set(revisions.map(revisionKey)).size!==revisions.length)throw Error("Invalid revision history");
+  if (s.clauses !== undefined) {
+   if (!list(s.clauses, 128)) throw Error("Clause budget");
+   const refs = new Set(s.facts.map(evidenceKey)), unique = new Set<string>();
+   for (const row of s.clauses) {
+    if (!fields(row, "id", "revision", "source", "clause") || !refs.has(evidenceKey(row)) ||
+        unique.has(evidenceKey(row))) throw Error("Invalid clause evidence");
+    validateClause(row.clause);
+    unique.add(evidenceKey(row));
+   }
+  }
+  if (s.archive !== undefined) {
+   if (!list(s.archive, 128)) throw Error("Revision archive budget");
+   const known = new Map(revisions.map(r => [revisionKey(r), r.digest]));
+   const unique = new Set<string>();
+   for (const entry of s.archive) {
+    if (!fields(entry, "revision", "facts", "meanings") || !validRevision(entry.revision) ||
+        !list(entry.facts, 512) || !list(entry.meanings, 512)) throw Error("Invalid archived revision");
+    const ref = revisionKey(entry.revision);
+    if (known.get(ref) !== entry.revision.digest || unique.has(ref)) throw Error("Invalid archived identity");
+    unique.add(ref);
+    for (const f of entry.facts) {
+     fact(f);
+     if (revisionKey(f) !== ref) throw Error("Invalid archived fact");
+    }
+    for (const m of entry.meanings) {
+     if (!fields(m, "id", "source", "revision", "meaning") || !token(m.id) || revisionKey(m) !== ref ||
+         !validateMeaning(m.meaning)) throw Error("Invalid archived meaning");
+    }
+   }
+  }
+  if (s.meanings !== undefined) {
+   const known = new Set(revisions.map(revisionKey));
+   const ids = new Set<string>();
+   if (!list(s.meanings, 8192)) throw Error("Semantic memory budget");
+   for (const record of s.meanings) {
+    if (!fields(record, "id", "source", "revision", "meaning") || !token(record.id) ||
+        !token(record.source) || !token(record.revision) || !known.has(revisionKey(record)) ||
+        !validateMeaning(record.meaning) || ids.has(evidenceKey(record))) throw Error("Invalid semantic record");
+    ids.add(evidenceKey(record));
+   }
+  }
   if(s.dependencies!==undefined){
    if(!s.dependencies||!fields(s.dependencies,...Object.keys(s.dependencies)))throw Error("Invalid dependency index");
    const refs=new Set(s.facts.map(evidenceKey)),lessons=new Set(s.lessons.map(l=>l.id));
@@ -124,13 +198,17 @@ export class MindBotV2 {
  });}
  private removeSource(s:Snapshot,source:string){
   s.facts=s.facts.filter(f=>f.source!==source);
+  if (s.clauses) s.clauses = s.clauses.filter(record => record.source !== source);
+  if (s.meanings) s.meanings = s.meanings.filter(record => record.source !== source);
   if(!s.dependencies)return;
   const removed=new Set(Object.entries(s.dependencies).filter(([,refs])=>refs.some(r=>r.source===source)).map(([id])=>id));
   s.lessons=s.lessons.filter(l=>!removed.has(l.id));
+  if (s.reviews) s.reviews = s.reviews.filter(review => !removed.has(review.lessonId));
   for(const id of removed)delete s.dependencies[id];
  }
- async replaceSource(revision:SourceRevision,facts:Fact[]){
+ async replaceSource(revision:SourceRevision,facts:Fact[], meanings: SemanticRecord[] = [], curriculumItem?: string){
   if(!validRevision(revision)||!list(facts,512))throw Error("Invalid source revision");
+  if (!list(meanings, 512) || !meanings.every(record => record && revisionKey(record) === revisionKey(revision))) throw Error("Invalid source meanings");
   for(const f of facts){
    fact(f);
    if(revisionKey(f)!==revisionKey(revision))throw Error("Evidence outside source revision");
@@ -138,21 +216,62 @@ export class MindBotV2 {
   await this.change(s=>{
    const history=s.revisions??=[];
    if(history.some(r=>revisionKey(r)===revisionKey(revision)))throw Error("Source revision already used");
+   const oldFacts = s.facts.filter(f => f.source === revision.source);
+   const oldMeanings = (s.meanings ?? []).filter(m => m.source === revision.source);
+   const witness = oldFacts[0] ?? oldMeanings[0];
+   const previous = witness && history.find(r => revisionKey(r) === revisionKey(witness));
+   if (previous) {
+    const archive = s.archive ??= [];
+    archive.push({ revision: previous, facts: oldFacts, meanings: oldMeanings });
+    if (archive.length > 128) archive.shift();
+   }
    this.removeSource(s,revision.source);
+   if (curriculumItem !== undefined) {
+    const queue = s.curriculum ?? [];
+    const item = queue.find(entry => entry.item.id === curriculumItem);
+    if (!item || curriculumItem !== revision.source || item.studied || item.attempts >= 3 ||
+        !item.item.prerequisites.every(id => queue.some(entry => entry.item.id === id && entry.studied))) {
+     throw Error("Curriculum item unavailable");
+    }
+    item.attempts++;
+    item.studied = facts.length + meanings.length > 0;
+   }
    history.push(copy(revision));
+   if (meanings.length) (s.meanings ??= []).push(...copy(meanings));
    s.facts.push(...copy(facts));
   });
  }
+ async restoreRevision(source: string, archived: string, newRevision: string) {
+  if (![source, archived, newRevision].every(token)) throw Error("Invalid revision identity");
+  const entry = this.state.archive?.find(a => a.revision.source === source && a.revision.revision === archived);
+  if (!entry) throw Error("Archived revision unavailable");
+  await this.replaceSource({ ...entry.revision, revision: newRevision },
+   entry.facts.map(f => ({ ...f, revision: newRevision })),
+   entry.meanings.map(record => ({ ...record, revision: newRevision })));
+ }
  async clear(){
   await this.change(s=>{
-   s.facts=[];s.lessons=[];delete s.dependencies;delete s.revisions;
+   s.facts=[];s.lessons=[];delete s.dependencies;delete s.revisions;delete s.reviews;delete s.meanings;delete s.curriculum;delete s.preferences;delete s.archive;delete s.clauses;
   });
   this.gaps.clear();
   this.setMentor();
  }
  async forget(source:string){
   if(!token(source))throw Error("Invalid source");
-  await this.change(s=>this.removeSource(s,source));
+  await this.change(s=>{
+   this.removeSource(s,source);
+   if (s.archive) s.archive = s.archive.filter(entry => entry.revision.source !== source);
+   if (s.curriculum) {
+    const removed = new Set([source]);
+    for (let size = -1; size !== removed.size;) {
+     size = removed.size;
+     for (const entry of s.curriculum) {
+      if (entry.item.prerequisites.some(id => removed.has(id))) removed.add(entry.item.id);
+     }
+    }
+    s.curriculum = s.curriculum.filter(entry => !removed.has(entry.item.id));
+   }
+  });
  }
  async practice(l:Lesson,dependencies:EvidenceRef[]=[]){
   lesson(l);
@@ -162,11 +281,109 @@ export class MindBotV2 {
    if(dependencies.length)s.dependencies={...s.dependencies,[l.id]:copy(dependencies)};
   });
  }
+ preference(scope: string, name: string) {
+  if (!token(scope) || !token(name)) throw Error("Invalid preference identity");
+  return this.state.preferences?.find(entry => entry.scope === scope && entry.name === name)?.value;
+ }
+ async setPreference(scope: string, name: string, value: string | null) {
+  if (!token(scope) || !token(name) || (value !== null && !token(value))) throw Error("Invalid preference");
+  await this.change(state => {
+   const entries = (state.preferences ?? []).filter(entry => entry.scope !== scope || entry.name !== name);
+   if (value !== null) entries.push({ scope, name, value });
+   state.preferences = entries;
+  });
+ }
+ async enqueueStudy(item: CurriculumItem) {
+  await this.change(state => {
+   const queue = new Cortex();
+   queue.restore(state.curriculum ?? []);
+   queue.enqueue(item);
+   state.curriculum = queue.snapshot();
+  });
+ }
+ nextStudy(topic: string | null, maxBytes: number) {
+  const queue = new Cortex();
+  queue.restore(this.state.curriculum ?? []);
+  return queue.next(topic, maxBytes);
+ }
+ nextExercise(now = Date.now()) {
+  if (!Number.isSafeInteger(now) || now < 0) throw Error("Invalid review time");
+  const history = new Map(this.state.reviews?.map(review => [review.lessonId, review]));
+  const due = this.state.lessons.filter(item => (history.get(item.id)?.due ?? 0) <= now);
+  due.sort((a, b) => (history.get(a.id)?.due ?? 0) - (history.get(b.id)?.due ?? 0) || a.id.localeCompare(b.id));
+  const item = due[0];
+  return item ? copy({ lessonId: item.id, premise: item.before, proposed: item.after }) : null;
+ }
+ async gradeExercise(lessonId: string, accepts: boolean) {
+  if (!token(lessonId) || typeof accepts !== "boolean") throw Error("Invalid exercise response");
+  let correct = false;
+  await this.change(state => {
+   const item = state.lessons.find(example => example.id === lessonId);
+   if (!item) throw Error("Exercise withdrawn");
+   const reviews = state.reviews ??= [];
+   const previous = reviews.find(review => review.lessonId === lessonId);
+   const now = Date.now();
+   if (previous && previous.due > now) throw Error("Exercise is not due");
+   correct = accepts === item.positive;
+   const streak = correct ? (previous?.streak ?? 0) + 1 : 0;
+   const delay = correct ? 86400000 * 2 ** Math.min(streak - 1, 6) : 60000;
+   const updated = { lessonId, streak, attempts: (previous?.attempts ?? 0) + 1, due: now + delay };
+   if (previous) Object.assign(previous, updated);
+   else reviews.push(updated);
+  });
+  return { correct };
+ }
  candidates(){return this.compiler.propose(this.state.lessons);}
  private report(a:Atom){
   atom(a);const matches=this.state.facts.filter(f=>key(f.atom)===key(a)),p=matches.some(f=>!f.negative),n=matches.some(f=>f.negative);
   const state=p&&n?"conflicting":p?"positive-support":n?"negative-support":"unknown";
   return {state,proof:matches.map(f=>f.id),evidence:matches.map(({id,source,revision,negative,span})=>({id,source,revision,negative,...(span===undefined?{}:{span})}))};
+ }
+ resolveConstruction(text: string, scope: string): Atom | undefined {
+  if (typeof text !== "string" || text.length > 256 || !token(scope)) return undefined;
+  const words = text.trim().toLowerCase().replace(/\?$/, "").split(/\s+/);
+  if (words.length > 32) return undefined;
+  let answer: Atom | undefined;
+  const blocked = new Set(this.state.facts.filter(f => f.negative && f.atom.relation === "question-construction" &&
+   f.provenance?.scope === scope).map(f => key(f.atom)));
+  for (const fact of this.state.facts) {
+   if (fact.negative || fact.atom.relation !== "question-construction" ||
+       fact.provenance?.scope !== scope || fact.atom.args.length !== 2 || blocked.has(key(fact.atom))) continue;
+   const [template, relation] = fact.atom.args;
+   const pattern = template.trim().toLowerCase().split(/\s+/);
+   if (pattern.length !== words.length || !pattern.includes("{first}") || pattern.length < 2) continue;
+   const args: string[] = [];
+   let matches = true;
+   for (let i = 0; i < pattern.length; i++) {
+    const slot = pattern[i] === "{first}" ? 0 : pattern[i] === "{second}" ? 1 : -1;
+    if (slot < 0) { if (pattern[i] !== words[i]) matches = false; }
+    else if (!/^[a-z][a-z0-9:-]{0,79}$/.test(words[i]) || (args[slot] && args[slot] !== words[i])) matches = false;
+    else args[slot] = words[i];
+   }
+   if (!matches) continue;
+   const parsed = { relation, args };
+   if (answer && key(answer) !== key(parsed)) return undefined;
+   answer = parsed;
+  }
+  return answer;
+ }
+ readMeanings(source: string) {
+  if (!token(source)) throw Error("Invalid source");
+  return copy((this.state.meanings ?? []).filter(record => record.source === source));
+ }
+ inspectOrigins(a: Atom, scope?: string) {
+  atom(a);
+  if (scope !== undefined && !token(scope)) throw Error("Invalid evidence scope");
+  const origins = new Map<string, { origin: string; positive: EvidenceRef[]; negative: EvidenceRef[] }>();
+  for (const fact of this.state.facts) {
+   if (key(fact.atom) !== key(a) || (scope !== undefined && fact.provenance?.scope !== scope)) continue;
+   const origin = fact.provenance?.origin ?? fact.source;
+   const group = origins.get(origin) ?? { origin, positive: [], negative: [] };
+   const refs = fact.negative ? group.negative : group.positive;
+   refs.push({ id: fact.id, source: fact.source, revision: fact.revision });
+   origins.set(origin, group);
+  }
+  return [...origins.values()];
  }
  explainTaxonomy(a:Atom){return taxonomyProof(a,this.state.facts);}
  verifyTaxonomy(proof:TaxonomyProof){return verifyTaxonomyProof(proof,this.state.facts);}
@@ -198,6 +415,103 @@ export class MindBotV2 {
     [{premise:copy(premise),conclusion,rule,evidence:{id,source,revision}}];
   });
  }
+ async learnClause(evidence: EvidenceRef, examples: ClauseExample[]) {
+  const candidate = induceClause(examples);
+  if (candidate) await this.teachClause(evidence, candidate);
+  return candidate;
+ }
+ async teachClause(evidence: EvidenceRef, clause: Clause) {
+  if (!validRef(evidence)) throw Error("Invalid clause reference");
+  validateClause(clause);
+  await this.change(state => {
+   const fact = state.facts.find(f => evidenceKey(f) === evidenceKey(evidence));
+   if (!fact || fact.negative || this.report(fact.atom).state !== "positive-support") throw Error("Unsupported clause source");
+   (state.clauses ??= []).push({ ...copy(evidence), clause: copy(clause) });
+  });
+ }
+ explainClause(goal: Atom, reference: EvidenceRef) {
+  atom(goal);
+  if (!validRef(reference)) throw Error("Invalid clause reference");
+  const row = this.state.clauses?.find(item => evidenceKey(item) === evidenceKey(reference));
+  const fact = this.state.facts.find(item => evidenceKey(item) === evidenceKey(reference));
+  if (!row || !fact || this.report(fact.atom).state !== "positive-support") return null;
+  const witnesses = deriveClause(row.clause, goal, this.state.facts);
+  return witnesses ? { conclusion: copy(goal), rule: copy(reference), witnesses } : null;
+ }
+ explainTransfer(start: Atom, goal: Atom) {
+  atom(start);
+  atom(goal);
+  const report = this.report(start);
+  if (report.state !== "positive-support" || key(start) === key(goal)) return null;
+  const rules = this.candidates();
+  const visited = new Set([key(start)]);
+  const queue: { current: Atom; steps: Rule[] }[] = [{ current: start, steps: [] }];
+  const contradicted = new Set(this.state.facts.filter(f => f.negative).map(f => key(f.atom)));
+  let budget = 4096;
+  for (const node of queue) {
+   if (node.steps.length >= 8) continue;
+   for (const rule of rules) {
+    if (--budget < 0) return null;
+    const next = this.compiler.apply(rule, node.current);
+    if (!next) continue;
+    const identity = key(next);
+    if (visited.has(identity) || contradicted.has(identity)) continue;
+    visited.add(identity);
+    const steps = [...node.steps, rule];
+    if (identity === key(goal)) {
+     const { id, revision, source } = report.evidence[0];
+     return copy({ premise: start, conclusion: goal, evidence: { id, revision, source }, steps });
+    }
+    queue.push({ current: next, steps });
+   }
+  }
+  return null;
+ }
+ planProcedure(goals: Atom[], available: Atom[]) {
+  if (!list(goals, 8) || !goals.length || !list(available, 16) || !available.length) throw Error("Invalid planning budget");
+  goals.forEach(atom);
+  available.forEach(atom);
+  const steps = [];
+  for (const goal of goals) {
+   const direct = this.report(goal);
+   if (direct.state === "positive-support") {
+    steps.push({ goal: copy(goal), evidence: direct.evidence, transfer: null });
+    continue;
+   }
+   if (direct.state !== "unknown") return null;
+   let shortest: ReturnType<MindBotV2["explainTransfer"]> = null;
+   for (const premise of available) {
+    const proof = this.explainTransfer(premise, goal);
+    if (proof && (!shortest || proof.steps.length < shortest.steps.length)) shortest = proof;
+   }
+   if (!shortest) return null;
+   steps.push({ goal: copy(goal), evidence: [], transfer: shortest });
+  }
+  return steps;
+ }
+ verifyTransfer(proof: { premise: Atom; conclusion: Atom; evidence: EvidenceRef; steps: Rule[] }) {
+  try {
+   if (!fields(proof, "premise", "conclusion", "evidence", "steps") || !list(proof.steps, 8) ||
+       !proof.steps.length || !this.verifyReport(proof.premise, proof.evidence, false) ||
+       this.report(proof.premise).state !== "positive-support") return false;
+   atom(proof.conclusion);
+   const rules = this.candidates();
+   const seen = new Set([key(proof.premise)]);
+   let current = proof.premise;
+   for (const step of proof.steps) {
+    if (!rules.some(rule => key(rule.premise) === key(step.premise) &&
+        key(rule.conclusion) === key(step.conclusion) && rule.when?.slot === step.when?.slot &&
+        rule.when?.equals === step.when?.equals)) return false;
+    const next = this.compiler.apply(step, current);
+    if (!next || seen.has(key(next))) return false;
+    const report = this.report(next);
+    if (report.state === "conflicting" || report.state === "negative-support") return false;
+    seen.add(key(next));
+    current = next;
+   }
+   return key(current) === key(proof.conclusion);
+  } catch { return false; }
+ }
  verifyCandidate(proof:CandidateProof):boolean{
   try{
    if(!fields(proof,"premise","conclusion","rule","evidence"))return false;
@@ -219,6 +533,27 @@ export class MindBotV2 {
   this.epoch++;
   this.teaching?.abort();
   this.mentor=provider;
+ }
+ selectMentor(options: {
+  providerId: string; location: "local" | "remote"; localOnly: boolean;
+  relations: string[]; maxRequests: number; maxCost: number; costPerRequest: number;
+ }, provider: (input: Atom, signal: AbortSignal) => Promise<Lesson[]>) {
+  if (!options || !token(options.providerId) || !["local", "remote"].includes(options.location) ||
+      typeof options.localOnly !== "boolean" || (options.localOnly && options.location !== "local") ||
+      !list(options.relations, 64) || !options.relations.length || !options.relations.every(token) ||
+      ![options.maxRequests, options.maxCost, options.costPerRequest].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      typeof provider !== "function") throw Error("Invalid Mentor policy");
+  const allowed = new Set(options.relations);
+  const { maxRequests, maxCost, costPerRequest, providerId } = options;
+  let calls = 0, cost = 0;
+  this.setMentor((input, signal) => {
+   if (!allowed.has(input.relation)) throw Error("Outside Mentor data scope");
+   if (calls >= maxRequests || costPerRequest > maxCost - cost) throw Error("Mentor budget exhausted");
+   calls++;
+   cost += costPerRequest;
+   return provider(input, signal);
+  });
+  return () => ({ providerId, calls, reservedCost: cost });
  }
  async requestLesson(a:Atom,timeoutMs=5000){
   atom(a);

@@ -56,6 +56,21 @@ export function createMindBot(o: {
         if (original) return original;
         throw error;
       }
+      if (explicit) {
+        const request = text.slice('/study '.length).trim();
+        const setting = /^remember my ([a-z][a-z -]{0,39}) is (.{1,128})$/i.exec(request);
+        const recall = /^what is my ([a-z][a-z -]{0,39})\?$/i.exec(request);
+        const remove = /^forget my ([a-z][a-z -]{0,39})$/i.exec(request);
+        const name = (setting ?? recall ?? remove)?.[1].trim().toLowerCase();
+        if (name) {
+          dialogue.reset();
+          const scope = research.curriculum;
+          if (setting || remove) await research.engine.setPreference(scope, name, setting ? setting[2] : null);
+          const value = research.engine.preference(scope, name);
+          return { kind: 'say', text: remove ? 'I forgot your ' + name + ' preference.' :
+            value ? 'Your ' + name + ' is ' + value + '.' : 'I have no saved preference for ' + name + '.' };
+        }
+      }
       const reply = dialogue.answer(explicit ? text.slice('/study '.length) : text);
       if (!reply) return original ?? { kind: 'none', text: 'Ask “Is X a member of Y?” or follow up with “What about Z?”' };
       return {

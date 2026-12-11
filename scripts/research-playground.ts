@@ -1,3 +1,4 @@
+import type { CurriculumItem } from "../src/developmental/cortex.ts";
 import { createInterface } from "node:readline";
 import { stdin, stdout } from "node:process";
 import { Genesis, type Atom, type Lesson, type EvidenceRef, type CandidateProof } from "../src/developmental/v2.ts";
@@ -22,23 +23,60 @@ async function execute(line: string): Promise<unknown> {
     case "help":
       return [
         "genesis",
+        "spatial JSON with left and right positions",
+        "learn-clause JSON with evidence and labelled examples",
+        "ask-clause JSON with goal and rule evidence",
+        "review",
+        'enqueue {"id":"primer","topics":["taxonomy"],"prerequisites":[],"expectedBytes":4096}',
+        "next-study",
+        "meanings JSON source ID",
+        'grade {"lessonId":"example","accepts":true}',
         'study-book {"source":"book","revision":"1","curriculum":"demo","text":"nirel is a member of vela."}',
         'study {"source":"book","revision":"1","text":"submitted material","claims":[{"id":"1","atom":{"relation":"owns","args":["a","tool"]},"negative":false}]}',
         'practice {"lesson":{"id":"example","positive":true,"before":{"relation":"owns","args":["a","tool"]},"after":{"relation":"has","args":["a"]}},"dependencies":[]}',
         'ask {"relation":"owns","args":["a","tool"]}',
         'explain {"relation":"owns","args":["a","tool"]}',
         "verify JSON candidate proof",
+        "transfer JSON with premise and conclusion atoms",
+        "plan JSON with goals and available atoms",
+        "verify-transfer JSON transfer proof",
         "inspect",
         "restart",
+        "restore JSON with source, archived and newRevision",
         "forget JSON source ID",
         "quit"
       ];
+    case "enqueue":
+      await engine.enqueueStudy(payload<CurriculumItem>(text));
+      return { queued: true };
+    case "next-study":
+      return engine.nextStudy(text || null, 65536);
+    case "meanings":
+      return engine.readMeanings(payload<string>(text));
+    case "learn-clause": {
+      const input = payload<{ evidence: EvidenceRef; examples: Parameters<typeof engine.learnClause>[1] }>(text);
+      return engine.learnClause(input.evidence, input.examples);
+    }
+    case "ask-clause": {
+      const input = payload<{ goal: Atom; rule: EvidenceRef }>(text);
+      return engine.explainClause(input.goal, input.rule);
+    }
+    case "review":
+      return engine.nextExercise();
+    case "grade": {
+      const answer = payload<{ lessonId: string; accepts: boolean }>(text);
+      return engine.gradeExercise(answer.lessonId, answer.accepts);
+    }
+    case "spatial": {
+      const points = payload<{ left: Parameters<typeof Genesis.spatialRelation>[0]; right: Parameters<typeof Genesis.spatialRelation>[1] }>(text);
+      return Genesis.spatialRelation(points.left, points.right);
+    }
     case "genesis":
       return { version: Genesis.version, primitives: Genesis.primitives };
     case "study": {
-      const { source, revision, text: material, claims } =
-        payload<{ source: string; revision: string; text: string; claims: Extraction[] }>(text);
-      return { reported: await runtime.ingest({ source, revision, text: material }, () => claims) };
+      const { claims, ...document } =
+        payload<Document & { claims: Extraction[] }>(text);
+      return { reported: await runtime.ingest(document, () => claims) };
     }
     case "study-book": {
       const { curriculum, ...document } = payload<Document & { curriculum: string }>(text);
@@ -53,10 +91,25 @@ async function execute(line: string): Promise<unknown> {
       return engine.query(payload<Atom>(text));
     case "explain":
       return engine.explainCandidates(payload<Atom>(text));
+    case "plan": {
+      const { goals, available } = payload<{ goals: Atom[]; available: Atom[] }>(text);
+      return engine.planProcedure(goals, available);
+    }
+    case "transfer": {
+      const { premise, conclusion } = payload<{ premise: Atom; conclusion: Atom }>(text);
+      return engine.explainTransfer(premise, conclusion);
+    }
+    case "verify-transfer":
+      return { valid: engine.verifyTransfer(payload<Parameters<typeof engine.verifyTransfer>[0]>(text)) };
     case "verify":
       return { valid: engine.verifyCandidate(payload<CandidateProof>(text)) };
     case "inspect":
       return { memory: engine.exportSnapshot(), candidates: engine.candidates(), nextGap: engine.nextGap() };
+    case "restore": {
+      const {source, archived, newRevision} = payload<{source: string; archived: string; newRevision: string}>(text);
+      await engine.restoreRevision(source, archived, newRevision);
+      return { revision: newRevision };
+    }
     case "restart":
       await engine.open();
       return { reopened: true };

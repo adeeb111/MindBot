@@ -36,7 +36,9 @@ export function taxonomyProof(question: Atom, facts: readonly Fact[]): TaxonomyP
       if (--budget < 0) return undefined;
       if (negative.has(key(fact.atom))) continue;
       const target = fact.atom.args[1];
+      if (negative.has(key({ relation: question.relation, args: [subject, target] }))) continue;
       const steps = [...current.steps, { id: fact.id, source: fact.source, revision: fact.revision }];
+      if (target === subject) continue;
       if (target === goal) return { conclusion: structuredClone(question), steps };
       const next = JSON.stringify(["subclass", target]);
       if (seen.has(next)) continue;
@@ -49,12 +51,26 @@ export function taxonomyProof(question: Atom, facts: readonly Fact[]): TaxonomyP
 
 export function verifyTaxonomyProof(proof: TaxonomyProof, facts: readonly Fact[]): boolean {
   try {
-    const current = taxonomyProof(proof.conclusion, facts);
-    if (!current || !Array.isArray(proof.steps) || current.steps.length !== proof.steps.length) return false;
-    return current.steps.every((step, index) => {
-      const submitted = proof.steps[index];
-      return submitted && step.id === submitted.id && step.source === submitted.source && step.revision === submitted.revision;
-    });
+    const { conclusion, steps } = proof;
+    validateAtom(conclusion);
+    if (!["member", "subclass"].includes(conclusion.relation) || conclusion.args.length !== 2 ||
+        !Array.isArray(steps) || steps.length < 1 || steps.length > 16) return false;
+    const [subject, goal] = conclusion.args;
+    const negatives = new Set(facts.filter(f => f.negative).map(f => key(f.atom)));
+    const indexed = new Map(facts.map(f => [JSON.stringify([f.source, f.revision, f.id]), f]));
+    let current = subject;
+    let relation = conclusion.relation;
+    const visited = new Set([subject]);
+    for (const ref of steps) {
+      const fact = indexed.get(JSON.stringify([ref.source, ref.revision, ref.id]));
+      if (!fact || fact.negative || fact.atom.relation !== relation || fact.atom.args.length !== 2 ||
+          fact.atom.args[0] !== current || negatives.has(key(fact.atom))) return false;
+      current = fact.atom.args[1];
+      if (visited.has(current) || negatives.has(key({ relation: conclusion.relation, args: [subject, current] }))) return false;
+      visited.add(current);
+      relation = "subclass";
+    }
+    return current === goal;
   } catch {
     return false;
   }

@@ -26,7 +26,8 @@ export class Genesis {
     "explicit negative evidence",
     "equality and bounded single-premise substitution",
     "dimensional unit conversion and addition",
-    "ordered time intervals"
+    "ordered time intervals",
+    "Euclidean distance and axis ordering in a shared spatial frame"
   ]);
 
   static convert(quantity: Quantity, target: Unit): Quantity {
@@ -42,6 +43,25 @@ export class Genesis {
     if (!left) throw new Error("Missing quantity");
     const adjusted = this.convert(right, left.unit);
     return { value: checkedValue(checkedValue(left.value) + adjusted.value), unit: left.unit };
+  }
+
+  static spatialRelation(
+    left: { frame: string; coordinates: Quantity[] },
+    right: { frame: string; coordinates: Quantity[] }
+  ) {
+    if (!left || !right || typeof left.frame !== "string" || !left.frame.length ||
+        left.frame.length > 128 || left.frame !== right.frame ||
+        !Array.isArray(left.coordinates) || !Array.isArray(right.coordinates) ||
+        left.coordinates.length < 1 || left.coordinates.length > 3 ||
+        left.coordinates.length !== right.coordinates.length) throw Error("Invalid spatial frame");
+    const offsets: number[] = [];
+    for (let axis = 0; axis < left.coordinates.length; axis++) {
+      offsets.push(checkedValue(this.convert(right.coordinates[axis], "m").value -
+        this.convert(left.coordinates[axis], "m").value));
+    }
+    return { frame: left.frame, axisOrder: offsets.map(Math.sign), distance: {
+      value: checkedValue(Math.hypot(...offsets)), unit: "m" as const
+    } };
   }
 
   static temporalOrder(left: { start: number; end: number }, right: { start: number; end: number }) {

@@ -1,9 +1,9 @@
 import { extractTaxonomy } from "./pipeline.ts";
-import { identifier } from "./mir.ts";
+import { identifier, type Meaning } from "./mir.ts";
 import type { Fact, MindBotV2 } from "./v2.ts";
 
-export type Document = { source: string; revision: string; text: string };
-export type Extraction = Pick<Fact, "id" | "atom" | "negative" | "span">;
+export type Document = { curriculumItem?: string; origin?: string; scope?: string; source: string; revision: string; text: string };
+export type Extraction = Pick<Fact, "id" | "atom" | "negative" | "span"> | { id: string; meaning: Meaning };
 type Digest = (text: string) => string | Promise<string>;
 
 function checkDocument(document: Document) {
@@ -22,12 +22,25 @@ export async function studyDocument(
 ) {
   checkDocument(document);
   const { source, revision, text } = document;
+  const origin = document.origin ?? source;
+  const scope = document.scope ?? source;
+  if (!identifier(origin) || !identifier(scope)) throw Error("Invalid source provenance");
+  const observedAt = Date.now();
   const claims = await extract(text);
   if (!Array.isArray(claims) || claims.length > 512) throw new Error("Extraction budget");
   const digest = await hash(text);
-  await engine.replaceSource({ source, revision, digest }, claims.map(({ id, atom, negative, span }) => ({
-    id, atom, negative, source, revision, ...(span === undefined ? {} : { span })
-  })));
+  const facts: Fact[] = [];
+  const meanings: { id: string; source: string; revision: string; meaning: Meaning }[] = [];
+  for (const claim of claims) {
+    if ("meaning" in claim) {
+      meanings.push({ id: claim.id, source, revision, meaning: claim.meaning });
+    } else {
+      const { id, atom, negative, span } = claim;
+      facts.push({ id, atom, negative, source, revision, provenance: { origin, scope, observedAt, extraction: "adapter" },
+        ...(span === undefined ? {} : { span }) });
+    }
+  }
+  await engine.replaceSource({ source, revision, digest }, facts, meanings, document.curriculumItem);
   return claims.length;
 }
 
