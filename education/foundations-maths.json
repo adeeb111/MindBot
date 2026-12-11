@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-maths",
- "release": "1.1.1",
+ "release": "1.1.2",
  "title": "Numbers, shapes and measures",
  "domain": "maths",
  "licence": "CC0-1.0",
@@ -4052,6 +4052,236 @@
      "negative",
      "negative",
      "positive"
+    ]
+   }
+  },
+  {
+   "id": "squared-16-256",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "16",
+     "256"
+    ]
+   }
+  },
+  {
+   "id": "squared-17-289",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "17",
+     "289"
+    ]
+   }
+  },
+  {
+   "id": "squared-18-324",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "18",
+     "324"
+    ]
+   }
+  },
+  {
+   "id": "squared-19-361",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "19",
+     "361"
+    ]
+   }
+  },
+  {
+   "id": "squared-20-400",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "20",
+     "400"
+    ]
+   }
+  },
+  {
+   "id": "square-root-169-13",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "169",
+     "13"
+    ]
+   }
+  },
+  {
+   "id": "square-root-196-14",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "196",
+     "14"
+    ]
+   }
+  },
+  {
+   "id": "square-root-225-15",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "225",
+     "15"
+    ]
+   }
+  },
+  {
+   "id": "square-root-256-16",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "256",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "square-root-289-17",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "289",
+     "17"
+    ]
+   }
+  },
+  {
+   "id": "square-root-324-18",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "324",
+     "18"
+    ]
+   }
+  },
+  {
+   "id": "square-root-361-19",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "361",
+     "19"
+    ]
+   }
+  },
+  {
+   "id": "square-root-400-20",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "400",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "cubed-11-1331",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "11",
+     "1331"
+    ]
+   }
+  },
+  {
+   "id": "cubed-12-1728",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "12",
+     "1728"
+    ]
+   }
+  },
+  {
+   "id": "factorial-0-1",
+   "atom": {
+    "relation": "factorial",
+    "args": [
+     "0",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "factorial-1-1",
+   "atom": {
+    "relation": "factorial",
+    "args": [
+     "1",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "factorial-2-2",
+   "atom": {
+    "relation": "factorial",
+    "args": [
+     "2",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "factorial-3-6",
+   "atom": {
+    "relation": "factorial",
+    "args": [
+     "3",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "factorial-4-24",
+   "atom": {
+    "relation": "factorial",
+    "args": [
+     "4",
+     "24"
+    ]
+   }
+  },
+  {
+   "id": "factorial-5-120",
+   "atom": {
+    "relation": "factorial",
+    "args": [
+     "5",
+     "120"
+    ]
+   }
+  },
+  {
+   "id": "factorial-6-720",
+   "atom": {
+    "relation": "factorial",
+    "args": [
+     "6",
+     "720"
+    ]
+   }
+  },
+  {
+   "id": "member-496-perfect-number",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "496",
+     "perfect-number"
     ]
    }
   }

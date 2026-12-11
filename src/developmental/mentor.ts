@@ -73,3 +73,38 @@ export class MentorDesk {
     return verdicts;
   }
 }
+
+/* ------------------------------------------------------------------------------------------------ local teachers */
+
+/** Relations with one answer for a given first argument (capital-of is keyed by its country, the second). */
+const ONE_ANSWER = new Set(["chemical-symbol", "atomic-number", "days-in-month", "month-number", "iso-weekday-number",
+  "orbit-order-from-sun", "squared", "cubed", "sides", "moon-count", "capital-of"]);
+const keyed = (a: Atom) => a.relation === "capital-of" ? a.args[1] : a.args[0];
+type Row = { atom: Atom; negative?: boolean };
+
+/** What a set of package facts says about a claim: the same fact, the same fact denied, another answer to a
+ *  one-answer relation, or nothing. */
+export function factsSay(facts: readonly Row[], claim: Claim): "agree" | "deny" | "unknown" {
+  const same = (a: Atom) => a.relation === claim.atom.relation && a.args.length === claim.atom.args.length && a.args.every((x, i) => x === claim.atom.args[i]);
+  for (const f of facts) if (same(f.atom)) return !!f.negative === claim.negative ? "agree" : "deny";
+  if (!claim.negative && ONE_ANSWER.has(claim.atom.relation) && facts.some(f => !f.negative && f.atom.relation === claim.atom.relation &&
+      f.atom.args.length === claim.atom.args.length && keyed(f.atom) === keyed(claim.atom))) return "deny";
+  return "unknown";
+}
+
+/** A local teacher made of education package facts (the chunks the curriculum has studied). It answers with the
+ *  package's own fact when it has one, its denial when it denies it, and nothing when it does not know: it never
+ *  guesses. Free and on this device. */
+export function educationTeacher(facts: () => Promise<readonly Row[]>): Teacher {
+  return {
+    id: "education", location: "local", costPerQuestion: 0,
+    ask: async question => {
+      const rows = await facts();
+      const asked = { atom: question, negative: false };
+      const say = factsSay(rows, asked);
+      if (say === "agree") return [asked];
+      if (say === "deny") return [{ atom: question, negative: true }];
+      return [];
+    },
+  };
+}

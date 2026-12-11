@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-geography",
- "release": "1.1.0",
+ "release": "1.1.1",
  "title": "Continents, oceans, countries and capitals",
  "domain": "geography",
  "licence": "CC0-1.0",
@@ -4538,6 +4538,246 @@
     "relation": "usually-at-top-of-map",
     "args": [
      "north"
+    ]
+   }
+  },
+  {
+   "id": "member-afghanistan-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "afghanistan",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kabul-afghanistan",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kabul",
+     "afghanistan"
+    ]
+   }
+  },
+  {
+   "id": "located-in-afghanistan-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "afghanistan",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-malaysia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "malaysia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kuala-lumpur-malaysia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kuala-lumpur",
+     "malaysia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-malaysia-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "malaysia",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-syria-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "syria",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-damascus-syria",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "damascus",
+     "syria"
+    ]
+   }
+  },
+  {
+   "id": "located-in-syria-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "syria",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-belarus-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "belarus",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-minsk-belarus",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "minsk",
+     "belarus"
+    ]
+   }
+  },
+  {
+   "id": "located-in-belarus-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "belarus",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-moldova-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "moldova",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-chisinau-moldova",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "chisinau",
+     "moldova"
+    ]
+   }
+  },
+  {
+   "id": "located-in-moldova-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "moldova",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-north-macedonia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "north-macedonia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-skopje-north-macedonia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "skopje",
+     "north-macedonia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-north-macedonia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "north-macedonia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-libya-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "libya",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-tripoli-libya",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "tripoli",
+     "libya"
+    ]
+   }
+  },
+  {
+   "id": "located-in-libya-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "libya",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-belize-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "belize",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-belmopan-belize",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "belmopan",
+     "belize"
+    ]
+   }
+  },
+  {
+   "id": "located-in-belize-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "belize",
+     "north-america"
     ]
    }
   }

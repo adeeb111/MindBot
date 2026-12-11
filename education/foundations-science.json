@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-science",
- "release": "1.1.1",
+ "release": "1.1.2",
  "title": "Planets, matter and living things",
  "domain": "science",
  "licence": "CC0-1.0",
@@ -4507,6 +4507,286 @@
     "relation": "atomic-number-counts",
     "args": [
      "protons"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-lithium-Li",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "lithium",
+     "Li"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-lithium-3",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "lithium",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-beryllium-Be",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "beryllium",
+     "Be"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-beryllium-4",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "beryllium",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-boron-B",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "boron",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-boron-5",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "boron",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-fluorine-F",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "fluorine",
+     "F"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-fluorine-9",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "fluorine",
+     "9"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-titanium-Ti",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "titanium",
+     "Ti"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-titanium-22",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "titanium",
+     "22"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-chromium-Cr",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "chromium",
+     "Cr"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-chromium-24",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "chromium",
+     "24"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-manganese-Mn",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "manganese",
+     "Mn"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-manganese-25",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "manganese",
+     "25"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-cobalt-Co",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "cobalt",
+     "Co"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-cobalt-27",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "cobalt",
+     "27"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-nickel-Ni",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "nickel",
+     "Ni"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-nickel-28",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "nickel",
+     "28"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-zinc-Zn",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "zinc",
+     "Zn"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-zinc-30",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "zinc",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-tin-Sn",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "tin",
+     "Sn"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-tin-50",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "tin",
+     "50"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-iodine-I",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "iodine",
+     "I"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-iodine-53",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "iodine",
+     "53"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-platinum-Pt",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "platinum",
+     "Pt"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-platinum-78",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "platinum",
+     "78"
+    ]
+   }
+  },
+  {
+   "id": "chemical-symbol-uranium-U",
+   "atom": {
+    "relation": "chemical-symbol",
+    "args": [
+     "uranium",
+     "U"
+    ]
+   }
+  },
+  {
+   "id": "atomic-number-uranium-92",
+   "atom": {
+    "relation": "atomic-number",
+    "args": [
+     "uranium",
+     "92"
     ]
    }
   }
