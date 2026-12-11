@@ -6,7 +6,7 @@ type Source={id:string;revision:string;lines:string[];cursor:number;claims:Claim
 const term=(s:string)=>s.trim().toLowerCase().replace(/\s+/g," ");
 const name=/^[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*){0,5}$/i;
 const safe=(s:string)=>name.test(s)&&!/\b(not|never|no|may|might|could|would|should|must|can|if|unless|except|and|or|but|some|all|every|only|formerly|usually|possibly|is|are|was|were|has|have|had|uses|used|that|which|to|from|with|without|in|on|by|for)\b/i.test(s);
-function extract(line:string,evidence:Evidence):Claim|undefined{
+export function extractStudyClaim(line:string,evidence:Evidence):Claim|undefined{
  const t=line.trim();
  if(t.length>180)return;
  const m=/^([A-Za-z][A-Za-z0-9 -]*?) (is a|is an|uses|means) ([A-Za-z][A-Za-z0-9 -]*)\.$/.exec(t);
@@ -35,7 +35,7 @@ export class Scholar{
   let n=0;
   for(const s of this.sources.values()){
    while(s.cursor<s.lines.length&&n<limit){
-    const c=extract(s.lines[s.cursor],{id:s.id,revision:s.revision,line:s.cursor+1});
+    const c=extractStudyClaim(s.lines[s.cursor],{id:s.id,revision:s.revision,line:s.cursor+1});
     if(c&&s.claims.length<256)s.claims.push(c);
     s.cursor++;n++;
    }

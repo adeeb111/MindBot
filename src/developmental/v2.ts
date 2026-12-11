@@ -1,3 +1,6 @@
+import { learnProcedure } from "./procedure.ts";
+import { factMeaning, meaningKey } from "./evidence.ts";
+import { learnConstructions, renderQuestion } from "./constructions.ts";
 import { induceClause, type ClauseExample, deriveClause, validateClause, type Clause } from "./clauses.ts";
 import { Cortex, type CurriculumItem, type CurriculumRecord } from "./cortex.ts";
 // Experimental V2 vertical slice. No production entrypoint or external I/O.
@@ -16,7 +19,8 @@ type SemanticRecord = EvidenceRef & { meaning: Meaning };
 type Preference = {scope: string; name: string; value: string};
 type ArchivedRevision = { revision: SourceRevision; facts: Fact[]; meanings: SemanticRecord[] };
 type ClauseRecord = EvidenceRef & { clause: Clause };
-export type Snapshot={clauses?:ClauseRecord[];archive?:ArchivedRevision[];preferences?:Preference[];curriculum?:CurriculumRecord[];meanings?:SemanticRecord[];reviews?:Review[];version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>};
+type StudyGap = { question: Atom; count: number };
+export type Snapshot={studyGaps?:StudyGap[];clauses?:ClauseRecord[];archive?:ArchivedRevision[];preferences?:Preference[];curriculum?:CurriculumRecord[];meanings?:SemanticRecord[];reviews?:Review[];version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>};
 const revisionKey=(r:Pick<SourceRevision,"source"|"revision">)=>JSON.stringify([r.source,r.revision]);
 const evidenceKey=(r:EvidenceRef)=>JSON.stringify([r.source,r.revision,r.id]);
 function validRevision(r:unknown):r is SourceRevision{
@@ -140,6 +144,17 @@ export class MindBotV2 {
   const revisions=s.revisions??[];
   if(!list(revisions,8192)||!revisions.every(validRevision)||
      new Set(revisions.map(revisionKey)).size!==revisions.length)throw Error("Invalid revision history");
+  if (s.studyGaps !== undefined) {
+   if (!list(s.studyGaps, 256)) throw Error("Study gap budget");
+   const known = new Set<string>();
+   for (const gap of s.studyGaps) {
+    if (!fields(gap, "question", "count") || !Number.isInteger(gap.count) || gap.count < 1 || gap.count > 1000) throw Error("Invalid study gap");
+    atom(gap.question);
+    const id = key(gap.question);
+    if (known.has(id)) throw Error("Duplicate study gap");
+    known.add(id);
+   }
+  }
   if (s.clauses !== undefined) {
    if (!list(s.clauses, 128)) throw Error("Clause budget");
    const refs = new Set(s.facts.map(evidenceKey)), unique = new Set<string>();
@@ -251,7 +266,7 @@ export class MindBotV2 {
  }
  async clear(){
   await this.change(s=>{
-   s.facts=[];s.lessons=[];delete s.dependencies;delete s.revisions;delete s.reviews;delete s.meanings;delete s.curriculum;delete s.preferences;delete s.archive;delete s.clauses;
+   s.facts=[];s.lessons=[];delete s.dependencies;delete s.revisions;delete s.reviews;delete s.meanings;delete s.curriculum;delete s.preferences;delete s.archive;delete s.clauses;delete s.studyGaps;
   });
   this.gaps.clear();
   this.setMentor();
@@ -346,10 +361,11 @@ export class MindBotV2 {
   let answer: Atom | undefined;
   const blocked = new Set(this.state.facts.filter(f => f.negative && f.atom.relation === "question-construction" &&
    f.provenance?.scope === scope).map(f => key(f.atom)));
-  for (const fact of this.state.facts) {
-   if (fact.negative || fact.atom.relation !== "question-construction" ||
-       fact.provenance?.scope !== scope || fact.atom.args.length !== 2 || blocked.has(key(fact.atom))) continue;
-   const [template, relation] = fact.atom.args;
+  const patterns = this.state.facts.filter(f => !f.negative && f.atom.relation === "question-construction" &&
+   f.provenance?.scope === scope && f.atom.args.length === 2).map(f => f.atom.args);
+  for (const rule of learnConstructions(this.state.facts, scope)) patterns.push([rule.template, rule.relation]);
+  for (const [template, relation] of patterns) {
+   if (blocked.has(key({ relation: "question-construction", args: [template,relation] }))) continue;
    const pattern = template.trim().toLowerCase().split(/\s+/);
    if (pattern.length !== words.length || !pattern.includes("{first}") || pattern.length < 2) continue;
    const args: string[] = [];
@@ -366,6 +382,35 @@ export class MindBotV2 {
    answer = parsed;
   }
   return answer;
+ }
+ phraseQuestion(meaning: Atom, scope: string) {
+  atom(meaning);
+  if (!token(scope)) throw Error("Invalid language scope");
+  for (const rule of learnConstructions(this.state.facts, scope)) {
+   if (rule.relation !== meaning.relation) continue;
+   const text = renderQuestion(rule.template, meaning);
+   const roundTrip = this.resolveConstruction(text, scope);
+   if (roundTrip && key(roundTrip) === key(meaning)) return { text, evidence: rule.evidence };
+  }
+  return null;
+ }
+ inspectMeaning(question: Meaning) {
+  if (!validateMeaning(question) || question.proposition.kind !== "statement") throw Error("Expected scoped statement");
+  const statement = question.proposition;
+  const target = meaningKey(statement.content);
+  const support: EvidenceRef[] = [], opposition: EvidenceRef[] = [];
+  const consider = (ref: EvidenceRef, meaning: Meaning) => {
+   const p = meaning.proposition;
+   if (p.kind !== "statement" || p.scope !== statement.scope || p.modality !== statement.modality ||
+       meaningKey(p.content) !== target) return;
+   (p.polarity === statement.polarity ? support : opposition).push({ id: ref.id, source: ref.source, revision: ref.revision });
+  };
+  for (const row of this.state.meanings ?? []) consider(row, row.meaning);
+  if (statement.modality === "reported" && statement.content.kind === "relation") {
+   for (const f of this.state.facts) if (f.atom.relation === statement.content.name) consider(f,factMeaning(f));
+  }
+  return { state: support.length ? opposition.length ? "conflicting" : "positive-support" :
+    opposition.length ? "negative-support" : "unknown", support, opposition };
  }
  readMeanings(source: string) {
   if (!token(source)) throw Error("Invalid source");
@@ -429,13 +474,62 @@ export class MindBotV2 {
    (state.clauses ??= []).push({ ...copy(evidence), clause: copy(clause) });
   });
  }
- explainClause(goal: Atom, reference: EvidenceRef) {
+ describeConcept(category: string, scope: string) {
+  if (!token(category) || !token(scope)) throw Error("Invalid concept identity");
+  const members = new Map<string, Set<boolean>>();
+  const traits = new Map<string, Map<string, { positive: EvidenceRef[]; negative: EvidenceRef[] }>>();
+  for (const fact of this.state.facts) {
+   const [entity, value] = fact.atom.args;
+   if (fact.provenance?.scope !== scope || fact.atom.args.length !== 2) continue;
+   if (fact.atom.relation === "member" && value === category) {
+    const signs = members.get(entity) ?? new Set<boolean>();
+    signs.add(!fact.negative);
+    members.set(entity, signs);
+   }
+   if (fact.atom.relation !== "property") continue;
+   const entities = traits.get(value) ?? new Map<string, {positive:EvidenceRef[];negative:EvidenceRef[]}>();
+   const record = entities.get(entity) ?? { positive: [], negative: [] };
+   (fact.negative ? record.negative : record.positive).push({ source: fact.source, revision: fact.revision, id: fact.id });
+   entities.set(entity, record);
+   traits.set(value, entities);
+  }
+  const positive = [...members].filter(([,signs]) => signs.size === 1 && signs.has(true)).map(([id]) => id);
+  const negative = [...members].filter(([,signs]) => signs.size === 1 && signs.has(false)).map(([id]) => id);
+  if (positive.length < 2 || !negative.length) return [];
+  const candidates = [];
+  for (const [property, entities] of traits) {
+   const witnesses: EvidenceRef[] = [];
+   let inside = 0, outside = 0, contradicted = false;
+   for (const [entity, trait] of entities) {
+    const member = members.get(entity);
+    if (member?.size !== 1) continue;
+    const expected = member.has(true);
+    if ((expected ? trait.negative : trait.positive).length) { contradicted = true; break; }
+    witnesses.push(...(expected ? trait.positive : trait.negative));
+    if (expected) inside++; else outside++;
+   }
+   if (!contradicted && inside >= 2 && outside > 0) candidates.push({
+    property, inside, outside, unknown: positive.length + negative.length - inside - outside, witnesses
+   });
+  }
+  return candidates.sort((a,b) => a.unknown - b.unknown || a.property.localeCompare(b.property));
+ }
+ clauseArtifact(reference: EvidenceRef) {
+  if (!validRef(reference)) throw Error("Invalid clause reference");
+  const row = this.state.clauses?.find(item => evidenceKey(item) === evidenceKey(reference));
+  const fact = this.state.facts.find(item => evidenceKey(item) === evidenceKey(reference));
+  if (!row || !fact?.provenance || fact.negative) return null;
+  return copy({ version: 1, domain: fact.provenance.scope, reference, clause: row.clause, sourceAtom: fact.atom });
+ }
+ explainClause(goal: Atom, reference: EvidenceRef, domain?: string) {
   atom(goal);
   if (!validRef(reference)) throw Error("Invalid clause reference");
   const row = this.state.clauses?.find(item => evidenceKey(item) === evidenceKey(reference));
   const fact = this.state.facts.find(item => evidenceKey(item) === evidenceKey(reference));
   if (!row || !fact || this.report(fact.atom).state !== "positive-support") return null;
-  const witnesses = deriveClause(row.clause, goal, this.state.facts);
+  if (domain !== undefined && fact.provenance?.scope !== domain) return null;
+  const facts = domain === undefined ? this.state.facts : this.state.facts.filter(item => item.provenance?.scope === domain);
+  const witnesses = deriveClause(row.clause, goal, facts);
   return witnesses ? { conclusion: copy(goal), rule: copy(reference), witnesses } : null;
  }
  explainTransfer(start: Atom, goal: Atom) {
@@ -466,6 +560,9 @@ export class MindBotV2 {
    }
   }
   return null;
+ }
+ composeProcedure(scope: string, initial: Atom[], goal: Atom) {
+  return learnProcedure(this.state.facts, scope, initial, goal);
  }
  planProcedure(goals: Atom[], available: Atom[]) {
   if (!list(goals, 8) || !goals.length || !list(available, 16) || !available.length) throw Error("Invalid planning budget");
@@ -527,7 +624,31 @@ export class MindBotV2 {
   }catch{return false;}
  }
  exportSnapshot():Snapshot{return copy(this.state);}
- nextGap(){return [...this.gaps.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]??null;}
+ private rankedGaps(pending: ReadonlyMap<string, number>) {
+  const counts = new Map((this.state.studyGaps ?? []).map(gap => [key(gap.question), gap.count]));
+  for (const [id, count] of pending) counts.set(id, Math.min(1000, (counts.get(id) ?? 0) + count));
+  const answered = new Set(this.state.facts.map(fact => key(fact.atom)));
+  return [...counts].filter(([id]) => !answered.has(id)).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,256);
+ }
+ nextGap(){return this.rankedGaps(this.gaps)[0]?.[0] ?? null;}
+ async consolidate() {
+  const pending = new Map(this.gaps);
+  const ranked = this.rankedGaps(pending);
+  const gaps = ranked.map(([id,count]) => {
+   const [relation,args] = JSON.parse(id) as [string,string[]];
+   return { question: { relation,args }, count };
+  });
+  if (pending.size || JSON.stringify(gaps) !== JSON.stringify(this.state.studyGaps ?? [])) {
+   await this.change(s => { s.studyGaps = gaps; });
+   for (const [id,count] of pending) {
+    const remainder = (this.gaps.get(id) ?? 0) - count;
+    if (remainder > 0) this.gaps.set(id,remainder);
+    else this.gaps.delete(id);
+   }
+  }
+  return copy(gaps);
+ }
+
  setMentor(provider?: (a:Atom,signal:AbortSignal)=>Promise<Lesson[]>){
   if(provider!==undefined&&typeof provider!=="function")throw Error("Invalid teacher");
   this.epoch++;

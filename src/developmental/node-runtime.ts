@@ -1,3 +1,4 @@
+import { openQualification, type ReleasePolicy } from "./qualification.ts";
 import { Cortex } from "./cortex.ts";
 import { createHash } from "node:crypto";
 import { MindBotV2 } from "./v2.ts";
@@ -7,6 +8,7 @@ import { SQLiteStore } from "./sqlite-store.ts";
 export type { Document, Extraction } from "./study.ts";
 
 export type RuntimeOptions = {
+  releases?: ReleasePolicy;
   database: string;
   namespace: string;
 };
@@ -25,6 +27,8 @@ export async function openResearchRuntime(options: RuntimeOptions) {
   const namespace = options.namespace;
   const runtime = {
     engine,
+    dependents: (source: string, revision: string, evidence: string) => store.dependents(source, revision, evidence),
+    qualifiedQuery: options.releases ? openQualification(engine, namespace, options.releases) : undefined,
     cortex: new Cortex(),
     ingest: (document: Document, extract: (text: string) => readonly Extraction[]) =>
       studyDocument(engine, document, digest, extract),
@@ -84,7 +88,11 @@ export async function openResearchRuntime(options: RuntimeOptions) {
             return { conflicts: [...conflicts.values()], gap: engine.nextGap(),
               repeatedFailures: snapshot.curriculum?.filter(record => record.attempts >= 3 && !record.studied).map(record => record.item.id) ?? [] };
           }
-          case "sleep": return { review: engine.nextExercise(), nextStudy: engine.nextStudy(options.topic, options.maxBytes) };
+          case "sleep": {
+            const gaps = await engine.consolidate();
+            const topic = options.topic ?? gaps[0]?.question.relation ?? null;
+            return { gaps, review: engine.nextExercise(), nextStudy: engine.nextStudy(topic, options.maxBytes) };
+          }
           case "examine": return { candidates: engine.candidates(), namespace };
           default: throw Error("Unknown cognitive mode");
         }

@@ -24,6 +24,19 @@ export class ResearchDialogue {
   answer(text: string) {
     if (text.length > 200) return undefined;
     const normalized = text.trim().toLowerCase();
+    const property = /^(does) ([a-z][a-z0-9 -]{0,79}?) (use|mean) ([a-z][a-z0-9 -]{0,79})\?$/.exec(normalized);
+    if (property) {
+      this.reset();
+      const [, ,subject,verb,object] = property;
+      const report = this.engine.query({relation: verb === "use" ? "uses" : "defined-as",
+        args: [this.curriculum + ":individual:" + subject, this.curriculum + ":term:" + object]});
+      const wording = subject + (verb === "use" ? " uses " : " means ") + object;
+      const text = report.state === "positive-support" ? "The sources report that " + wording + "." :
+        report.state === "negative-support" ? "The sources explicitly reject the claim that " + wording + "." :
+        report.state === "conflicting" ? "The sources disagree about whether " + wording + "." :
+        "I have no report about whether " + wording + ".";
+      return { text, evidence: report.evidence };
+    }
     const question = explicit.exec(normalized);
     const follow = followUp.exec(normalized);
     if (!question && !follow) {

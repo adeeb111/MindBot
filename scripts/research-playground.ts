@@ -1,3 +1,4 @@
+import type { Meaning } from "../src/developmental/mir.ts";
 import type { CurriculumItem } from "../src/developmental/cortex.ts";
 import { createInterface } from "node:readline";
 import { stdin, stdout } from "node:process";
@@ -24,12 +25,17 @@ async function execute(line: string): Promise<unknown> {
       return [
         "genesis",
         "spatial JSON with left and right positions",
+        "phrase JSON with atom and scope",
+        "concept JSON with category and scope",
+        "consolidate",
+        "artifact JSON rule evidence",
         "learn-clause JSON with evidence and labelled examples",
         "ask-clause JSON with goal and rule evidence",
         "review",
         'enqueue {"id":"primer","topics":["taxonomy"],"prerequisites":[],"expectedBytes":4096}',
         "next-study",
         "meanings JSON source ID",
+        "meaning-query JSON scoped MIR statement",
         'grade {"lessonId":"example","accepts":true}',
         'study-book {"source":"book","revision":"1","curriculum":"demo","text":"nirel is a member of vela."}',
         'study {"source":"book","revision":"1","text":"submitted material","claims":[{"id":"1","atom":{"relation":"owns","args":["a","tool"]},"negative":false}]}',
@@ -38,6 +44,7 @@ async function execute(line: string): Promise<unknown> {
         'explain {"relation":"owns","args":["a","tool"]}',
         "verify JSON candidate proof",
         "transfer JSON with premise and conclusion atoms",
+        "procedure JSON with scope, initial atoms and goal",
         "plan JSON with goals and available atoms",
         "verify-transfer JSON transfer proof",
         "inspect",
@@ -51,8 +58,22 @@ async function execute(line: string): Promise<unknown> {
       return { queued: true };
     case "next-study":
       return engine.nextStudy(text || null, 65536);
+    case "meaning-query":
+      return engine.inspectMeaning(payload<Meaning>(text));
     case "meanings":
       return engine.readMeanings(payload<string>(text));
+    case "consolidate":
+      return engine.consolidate();
+    case "artifact":
+      return engine.clauseArtifact(payload<EvidenceRef>(text));
+    case "phrase": {
+      const {atom,scope} = payload<{atom: Atom; scope: string}>(text);
+      return engine.phraseQuestion(atom, scope);
+    }
+    case "concept": {
+      const { category, scope } = payload<{category: string; scope: string}>(text);
+      return engine.describeConcept(category, scope);
+    }
     case "learn-clause": {
       const input = payload<{ evidence: EvidenceRef; examples: Parameters<typeof engine.learnClause>[1] }>(text);
       return engine.learnClause(input.evidence, input.examples);
@@ -91,6 +112,10 @@ async function execute(line: string): Promise<unknown> {
       return engine.query(payload<Atom>(text));
     case "explain":
       return engine.explainCandidates(payload<Atom>(text));
+    case "procedure": {
+      const {scope, initial, goal} = payload<{scope: string; initial: Atom[]; goal: Atom}>(text);
+      return engine.composeProcedure(scope, initial, goal);
+    }
     case "plan": {
       const { goals, available } = payload<{ goals: Atom[]; available: Atom[] }>(text);
       return engine.planProcedure(goals, available);

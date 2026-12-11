@@ -1,3 +1,4 @@
+import { extractStudyClaim } from "./scholar.ts";
 import { extractTaxonomy } from "./pipeline.ts";
 import { identifier, type Meaning } from "./mir.ts";
 import type { Fact, MindBotV2 } from "./v2.ts";
@@ -49,10 +50,10 @@ export async function studyTaxonomy(engine: MindBotV2, document: Document, curri
     throw new Error("Invalid controlled curriculum identity");
   }
   let unresolved = 0;
-  const reported = await studyDocument(engine, document, hash, async text => {
+  const reported = await studyDocument(engine, { ...document, scope: document.scope ?? curriculum }, hash, async text => {
     const extraction = extractTaxonomy({ id: document.source, revision: document.revision, text });
     unresolved = extraction.unresolved;
-    return Promise.all(extraction.edges.map(async edge => ({
+    const taxonomy: Pick<Fact, "id" | "atom" | "negative" | "span">[] = await Promise.all(extraction.edges.map(async edge => ({
       id: await hash(edge.id),
       span: "Line " + edge.source.span,
       atom: {
@@ -64,6 +65,24 @@ export async function studyTaxonomy(engine: MindBotV2, document: Document, curri
       },
       negative: edge.negative
     })));
+    const consumed = new Set(extraction.edges.map(edge => Number(edge.source.span)));
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      if (consumed.has(i + 1)) continue;
+      const claim = extractStudyClaim(lines[i], { id: document.source, revision: document.revision, line: i + 1 });
+      if (!claim) continue;
+      const relation = claim.relation === "is-a" ? "member" : claim.relation;
+      taxonomy.push({
+        id: await hash(JSON.stringify([document.source, document.revision, i])),
+        span: "Line " + (i + 1), negative: false,
+        atom: { relation, args: [
+          curriculum + ":individual:" + claim.subject,
+          curriculum + (relation === "member" ? ":class:" : ":term:") + claim.object
+        ] }
+      });
+      unresolved--;
+    }
+    return taxonomy;
   });
   return { reported, unresolved };
 }
