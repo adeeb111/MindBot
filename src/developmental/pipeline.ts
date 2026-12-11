@@ -10,9 +10,9 @@ export function extractTaxonomy(book:Book,learning=true){
   const lines=book.text.split(/\r?\n/);if(lines.length>512)throw new Error("Line budget");
   const edges:Edge[]=[];
   if(learning)for(let i=0;i<lines.length;i++){
-   const m=/^([a-z0-9 -]+) is (not )?(a subclass of|a member of) ([a-z0-9 -]+)\.$/.exec(lines[i].trim().toLowerCase());
+   const m=/^([a-z0-9 -]+) is (not )?(a subclass of|a subtype of|a member of|an instance of) ([a-z0-9 -]+)\.$/.exec(lines[i].trim().toLowerCase());
    if(!m||!valid(m[1])||!valid(m[4]))continue;
-   edges.push({id:JSON.stringify([book.id,book.revision,i]),subject:m[1],object:m[4],predicate:m[3]==="a subclass of"?"subclass":"member",negative:!!m[2],source:{id:book.id,revision:book.revision,span:String(i+1)}});
+   edges.push({id:JSON.stringify([book.id,book.revision,i]),subject:m[1],object:m[4],predicate:(m[3]==="a subclass of"||m[3]==="a subtype of")?"subclass":"member",negative:!!m[2],source:{id:book.id,revision:book.revision,span:String(i+1)}});
   }
  return {edges,unresolved:lines.length-edges.length};
 }
@@ -39,6 +39,7 @@ export class StudyPipeline{
   }
   this.memory=memory;this.books=next;
  }
+ exportSource(id:string,revision:string){return this.memory.exportSource(id,revision);}
  forget(id:string){const next=new Map(this.books);if(!next.delete(id))return false;this.replace(next);return true;}
  answer(q:Question){
   if(!q||Object.keys(q).length!==3||typeof q.subject!=="string"||typeof q.object!=="string"||!valid(q.subject)||!valid(q.object)||!["member","subclass"].includes(q.predicate))return {state:"unknown" as const,proof:[] as string[]};

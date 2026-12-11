@@ -1,4 +1,4 @@
-import { identifier, list } from "./mir.ts";
+import { fields, identifier, list } from "./mir.ts";
 
 export type CurriculumItem = {
   id: string;
@@ -6,6 +6,8 @@ export type CurriculumItem = {
   prerequisites: string[];
   expectedBytes: number;
 };
+
+export type CurriculumRecord = { item: CurriculumItem; attempts: number; studied: boolean };
 
 type Result = { reported: number; unresolved: number };
 
@@ -15,6 +17,31 @@ export class Cortex {
   private readonly studied = new Set<string>();
   private readonly attempts = new Map<string, number>();
   private busy = false;
+
+  restore(records: CurriculumRecord[]): void {
+    if (this.busy || !list(records, 128)) throw new Error("Invalid curriculum snapshot");
+    const next = new Cortex();
+    for (const record of records) {
+      if (!fields(record, "item", "attempts", "studied") || !Number.isSafeInteger(record.attempts) ||
+          record.attempts < 0 || record.attempts > 3 || typeof record.studied !== "boolean" ||
+          (record.studied && !record.attempts)) throw new Error("Invalid curriculum progress");
+      next.enqueue(record.item);
+      next.attempts.set(record.item.id, record.attempts);
+      if (record.studied) next.studied.add(record.item.id);
+    }
+    this.queue.clear();
+    this.studied.clear();
+    this.attempts.clear();
+    for (const [id, item] of next.queue) this.queue.set(id, item);
+    for (const id of next.studied) this.studied.add(id);
+    for (const [id, count] of next.attempts) this.attempts.set(id, count);
+  }
+
+  snapshot(): CurriculumRecord[] {
+    return [...this.queue.values()].map(item => ({
+      item: structuredClone(item), attempts: this.attempts.get(item.id) ?? 0, studied: this.studied.has(item.id)
+    }));
+  }
 
   enqueue(item: CurriculumItem): void {
     if (!item || !identifier(item.id) || !list(item.topics, 16) || !item.topics.every(identifier) ||

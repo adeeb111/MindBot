@@ -3,13 +3,14 @@ export type Example = { text: string; relation: string; subject: string; object:
 export type Meaning = { relation: string; subject: string; object: string };
 type Part = string | { slot: "subject" | "object" };
 type Pattern = { relation: string; parts: Part[]; examples: Set<string> };
-const tokens = (s: string) => s.trim().toLowerCase().match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? [];
+const tokens = (s: string) => s.trim().toLowerCase().match(/[\p{L}\p{N}\p{M}]+(?:['’-][\p{L}\p{N}\p{M}]+)*/gu) ?? [];
 const valid = (s: string) => s.length > 0 && s.length <= 256;
 export class DevelopmentalLab {
   private patterns = new Map<string, Pattern>();
   private blocked = new Set<string>();
   private observations: Example[] = [];
-  constructor(private readonly enabled = true) {}
+  private readonly enabled: boolean;
+  constructor(enabled = true) { this.enabled = enabled; }
   observe(e: Example): boolean {
     if (!this.enabled || this.observations.length >= 1000 || ![e.text,e.relation,e.subject,e.object].every(valid)) return false;
     const words = tokens(e.text), a = tokens(e.subject), b = tokens(e.object);

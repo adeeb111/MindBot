@@ -1,6 +1,6 @@
 {
   "name": "mindbot",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "description": "An engine that talks like a person, with no language model and no GPU.",
   "license": "MIT",
   "type": "module",

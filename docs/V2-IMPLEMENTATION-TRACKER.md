@@ -1,6 +1,24 @@
 # MindBot V2 implementation tracker
 
-Base commit `a6361dc07ffa534d9e60a888709e1e49b48291d0` on `origin/main`. The implementation lives on the local `codex/mindbot-v2` branch. The existing product entry point remains separate.
+Version 1.1.0 lives on `main`. It combines Codex's `codex/developmental-runtime` work with the language, perception and chat work from `claude/v2-perception-language`. See "MindBot 1.1 on main" at the end for the current state and Adeeb's priority list. Earlier phase reports below describe historical snapshots. The real vitest suite and independent qualification are still outstanding.
+
+## Use the integrated runtime
+
+In the browser chat, enter `/study help` for the teaching commands. In the Node playground, enter `chat` followed by the same command or question. Each named lesson has a revision. Corrections replace its active observations, and forgetting removes derived practice records as well.
+
+```text
+/study teach Field guide | Ada is a member of vela. Ada has the property striped. Bo is a member of vela. Bo has the property striped. Cy is not a member of vela. Cy lacks the property striped. Dee has the property striped.
+/study Is Dee a member of vela?
+/study correct Field guide | Dee is not a member of vela.
+/study Is Dee a member of vela?
+/study forget lesson Field guide
+```
+
+The reader also accepts controlled curriculum laws with explicit exceptions, trainer-labelled practice transitions, demonstration sequences, and paired question forms. Conditional and universally quantified MIR statements can yield candidate conclusions with supporting evidence in the same scope. Cross-domain rule transfer requires an explicit one-to-one predicate mapping and expected artifact digest. Imported rules enter the candidate store. Curriculum sessions enforce document, input-byte, elapsed-time, process CPU and heap budgets cooperatively. The host supplies the authorized materials.
+
+The offline examination tools now include a read-only frozen learner, an operator-side manifest freezer, and a scorer that requires an independent runner's signature binding the submission to the challenge, frozen implementation and artifact. The freeze manifest includes the evaluator dependency digests. The grader key, runner key and founder release are externally controlled. No signed results have been generated for this implementation.
+
+Manual development checks covered a new entity, reopening SQLite, a source revision and deletion, abstention on an unknown exception, a grounded learned paraphrase and transfer of a demonstrated procedure to a fourth entity. The supported constructions are bounded. These checks leave open-ended acquisition, broader compositional generalization, and independent evaluation unestablished.
 
 ## Run the research runtime
 
@@ -72,3 +90,83 @@ Still open under the original mandate: unify legacy engines on semantic memory, 
 The hosted chat now opens the default browser research instance and uses V2 for recognized plain-English questions when V1 has no answer. Study a source in the playground's default `research` instance, return to MindBot Chat and ask its membership question directly. The main chat refreshes V2 storage before use so source revisions and forgetting take effect across tabs. Named playground instances remain isolated. V1's normal answer and action paths retain priority. Plain-English V2 routing is currently limited to controlled taxonomy questions and follow-ups.
 
 The public site now has one MindBot chat. Its existing Files picker supplies the authorized source text for both the V1 reader and V2's bounded taxonomy ingestion. The former playground URL redirects to chat. The playground source and terminal research tools remain available for developer testing.
+
+## Implementation continuation from f6f65c6
+
+The Node and browser runtime share revision-bound MIR records, source-origin grouping, an archive of up to 128 displaced revisions, explicit rollback into a new revision, curriculum records, scoped preferences, and spaced practice history. Forgetting a source purges its archived facts and meanings. The Node host can supply authorized documents to studyNext. The queue and extracted claims advance in one store transaction. tick performs a cooperative turn with elapsed-time, heap and CPU admission checks. Its sleep mode selects work. It does not perform autonomous consolidation.
+
+The compiler can induce multi-premise clauses from aligned labelled examples with up to eight shared variables. Negative examples reject overgeneralizations. The bounded join interpreter requires explicit negative evidence for exceptions. Clause proofs identify the stored rule and source revisions. Multi-step transfer and goal planning use the single-premise compiler. The two compilation paths still need a common qualification and activation contract. The review scheduler grades previously labelled exercises and retains per-lesson progress.
+
+The SDK supports scoped question templates supplied by an extraction adapter, subclass questions and preference editing through explicit study chat commands. For example, use "/study remember my language is English" followed by "/study what is my language?". Provider selection supports relation allowlists, cancellation, call ceilings and cost reservations supplied by the host. The compatibility teacher callback remains available to trusted embedding code.
+
+An independent operator can run scripts/examiner.ts with a frozen manifest, sealed exact-answer corpus, submission, private key and destination report. The scorer checks the corpus and evaluator digests, grades the submitted answers and signs aggregate results. The operator must establish the implementation and artifact identity, protect the execution accounts and bind the submission to the frozen learner. Independent exam content and activation approval are outstanding.
+
+Next implementation work includes unifying the legacy semantic stores, persisting evidence indexes, broader acquisition of concepts and procedures, language realization and meaning validation, persistent autonomous consolidation, provider and host policy enforcement, and qualification-driven capability activation. Continue auditing MR-01 through MB-R30. The full suite and qualification experiments were deferred by request.
+
+## Runtime integration on codex/developmental-runtime
+
+SQLite schema version 2 builds a reverse dependency index from existing snapshots and maintains it in the transaction that writes the snapshot. The Node runtime exposes dependents(source, revision, evidence). Sleep mode consolidates outstanding unanswered questions, drops answered items and uses the highest-ranked remaining gap when selecting study material.
+
+The shared runtime can query scoped MIR statements and ordinary atom evidence through inspectMeaning, respecting modality, polarity and named roles. Controlled Scholar definitions and uses-relations enter managed durable memory from the ordinary document ingestion path. The chat can query them. Concept descriptions compare explicitly labelled members and nonmembers. The language compiler aligns grounded question-example facts and can render a question if it parses back into its input atom. The procedure compiler combines supported demonstrated-transition examples into bounded offline candidate plans with source references.
+
+Node hosts may supply pinned independent examiner and founder public keys, implementation and evaluator digests, and a protected current-release registry. qualifiedQuery checks both signatures, the artifact, instance and domain on each request, and rechecks the proof against current scoped evidence. Removing a release from the host registry withdraws authorization. No release or examination result has been issued.
+
+The research console accepts concept, meaning-query, procedure, phrase, artifact and consolidate. Development coverage remains partial. Specifically, the procedure vocabulary currently uses unary state transitions. Learned language handles one or two arguments in repeated multiword question forms. Legacy stores are only partly migrated, role-preserving realization still needs an independent meaning verifier, and separate exam authorship, release custody and sealed qualification are external work.
+
+The Node SDK also exposes connectTeacher for explicitly selected JSON teacher endpoints and connectLocalResources for a host-provided MCP resource transport. Teacher origins, relation scope, cost and request counts must be authorized. The resource adapter permits listed text resources and returns extracted material to the normal revision-managed study path. Argument matching in learned language supports bounded multiword phrases and abstains on multiple distinct parses. The offline founder command scripts/approve-release.ts verifies a signed pass report, requested artifact, instance and domain before issuing a release file. The protected operator controls its distribution and withdrawal.
+
+Scope-specific identity resolution groups explicit same-entity links, returns ambiguous labels and exposes contradicting identity evidence. Corrections and removal of source facts change subsequent lookups. Source records may include an authority identifier and extraction confidence. assessSource evaluates those estimates against supplied labelled cases with coverage, Brier score and reliability bins. The engine can reconstruct Growth language and dialogue experience from current scoped evidence. The Node scheduler forwards cancellation to the document loader, checks permission to commit after extraction and records failed study attempts. These integrations retain bounded vocabularies and depend on host-provided labels, policies and materials.
+
+Validation on this branch includes TypeScript compilation, a static site build, the repository comment check and opening the Node playground against SQLite. Full regression testing and independent qualification remain deferred. The next outstanding engineering items include migration of the remaining legacy semantic callers, semantic-role validation for generation, and generalization and review across more complex curricula.
+
+The Node SDK can import a reported revision from legacy SemanticMemory into managed MIR evidence. Transfer, tool-use and causal statements have a constrained English realization with a separate grammar check for scope, polarity, modality, semantic roles, quantities and units. Unsupported meanings return structured evidence without a generated sentence. The learner remains experimental. Complex open-ended acquisition, migration of every historical caller, and independent qualification are incomplete.
+
+## MindBot 1.1 on main
+
+`main` now holds Codex's six unmerged commits from `codex/developmental-runtime` plus the work from `claude/v2-perception-language`. `research/developmental-learning` was already merged through PR 1. The package version is 1.1.0. No tag or release was made.
+
+### Added in this round
+
+- **Language learning** (`src/developmental/language.ts`, `script.ts`). Learns word meanings, word order and function words from example sentences in any script. Segments spaced and unspaced scripts. Keeps closed-book conclusions after a source is closed and drops them when a word they rest on is forgotten. Memory is validated on open, so a tampered snapshot is rejected.
+- **English grammar pack** (`grammar.ts`). Data, not code: verb forms, plurals, articles and agreement, so learned words form sentences. Only English ships. Other languages are learned from examples; packs for the top 10 languages are not written yet.
+- **Language Academy** (`academy.ts`). Sleep review consolidates and demotes learned items within a time budget and can be stopped. An optional Mentor can answer gaps; it is off by default and weighted below the user's own text.
+- **Perception SDK** (`src/sdk/perception.ts`, `tesseract-ocr.ts`). OCR and document reading sit outside the core as a host adapter. Page, pixel, pass and time budgets are hard limits. A slow OCR language list returns empty after 2 s instead of hanging. PDFBrick ships 21 OCR languages, not the 37 the spec assumed.
+- **Chat page**. Short bubbles, Seen under the newest message only, typing dots, jump to latest, the last 2000 messages kept and paged, thumbs up or down that change which reply styles are used. File reads share one 4 s limit and the reply says when files were skipped.
+- **Tests and checks**. `tests/language-v2.test.ts` (9), `tests/v2-combined.test.ts` (4, covering Codex's `/study` lessons and preferences together with language memory, reopen, forgetting and tampering), and `scripts/language-verification.ts`.
+- **Logo options**. Three mind logos in `site/logo-options/` for Adeeb to pick from. `site/logo.svg` is unchanged until he picks.
+
+### Fixed in review
+
+Two review passes found 16 problems, all fixed. Highlights: forgetting a source left closed-book facts behind; a stale language model cache; sleep took 2.5 s (now under 20 ms); one rebuild took 6.3 s for 1500 long sentences (now 1.4 s); a word cache could grow by about 700 MB (now capped); OCR line grouping was quadratic; a plural subject got a singular noun; the chat showed a stale chip after reload, thanked twice for one dislike and could wait 8 s on hung files (now 4 s with a plain message).
+
+Codex's schema 2 triggers failed on any memory body that was not valid JSON, which broke the crash-recovery test. Schema 3 skips such bodies in the dependency view. A schema 2 database upgrades on open and keeps its dependency index.
+
+### Check of the combined result
+
+Run with Node 22 and a small vitest stand-in, because `npm ci` was not run (it installs the listed packages and needs Adeeb's yes). The real vitest suite has not run on 1.1.
+
+| Check | Old main (f6f65c6) | 1.1 |
+| --- | ---: | ---: |
+| Tests passing | 171/173 | 184/186 |
+| TypeScript errors in src, site, scripts (missing packages aside) | not run | 0 |
+| Research experiment (closed book, restart, contradict, forget) | not run | 3, 3, 2, 0 for both learners; 0 for the three baselines |
+| Language verification answers | not run | all correct, 0 wrong |
+
+The same two tests fail on both: one needs the `pdf-lib` package and one uses a matcher the stand-in lacks. Two test files cannot load without packages on either. Timings were taken on a 4-core Xeon, not a 4 GB dual-core machine. The verification data is synthetic.
+
+### Adeeb's remaining priorities
+
+| # | Priority | Status |
+| --- | --- | --- |
+| 1 | Complete V2 architecture | Partly. Core, education, SDK and app layers are separated and merged. Legacy semantic stores are only partly migrated. |
+| 2 | Foundational English education and linguistic resources | Partly. English grammar pack and examples-based learning work. No large lexicon ships; NextKB was checked (CC BY 4.0, needs attribution) and is too big for a 4 GB machine. |
+| 3 | Multilingual learning mechanisms | Partly. Any script can be learned from examples and aligned translations. No grammar packs beyond English. |
+| 4 | PDFBrick OCR and document extraction | Partly. The SDK adapter and budgets are done. It has not been run inside PDFBrick. |
+| 5 | Portable education packages | Started. Grammar packs are validated data. No pack format for sharing learned memory yet. |
+| 6 | Stabilize the shared SDK | Partly. Perception and research APIs are in place. No versioned API contract yet. |
+| 7 | Independent learning and generalization experiments | Partly. The research experiment and language verification pass. Data is synthetic and the examiner is not independent yet. |
+| 8 | Regression, security and performance testing | Partly. Stand-in suite, typecheck, two reviews and timings done. Real vitest suite, browser run and low-end hardware run are still needed. |
+
+### Next
+
+Run `npm ci` and `npm test` with Adeeb's yes, then the site build in a real browser. Pick a logo. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
