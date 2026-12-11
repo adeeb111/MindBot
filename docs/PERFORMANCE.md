@@ -168,6 +168,65 @@ What would gain most from native code later (from the measurements above):
 4. **Word tables and general knowledge** (`plain.ts`, `general.ts`): already compact; a native perfect hash over a
    memory-mapped file would bring them near zero.
 
+## Study in a worker
+
+Study passes (`bot.study()`: curriculum slices, sleep consolidation, rule work, the mentor desk) now run in a Node
+worker thread made for the pass and terminated after it (`src/worker.ts`). Every read and write of what MindBot
+keeps still goes to the app's store on the main thread, one small synchronous message each (a MessageChannel the
+worker waits on with `Atomics.wait`); the worker asks the main thread whether it is still idle, so a turn that
+arrives makes the pass step back as before. The reports come back as one small message. The reports are the same as
+in-thread (`tests/memory-worker.test.ts` compares them).
+
+It is on by default (`createMindBot({ isolate })`; `false` keeps study in the app's thread; `{ limits }` sets the
+worker's Node `ResourceLimits`, default a 2 MB young generation). It is used only where it can be: Node 22.3 or later
+(`process.getBuiltinModule`), MindBot built to JavaScript (Node cannot load `src/*.ts` itself), no research engine
+and no host teachers (objects with functions cannot cross threads). The browser and desktop builds keep in-thread
+study for now: both bundle everything into one `app.js`, and a Web Worker needs its own file in the build. Index
+passes (`bot.index()`) stay in-thread: their job reads files through the app's own functions.
+
+Measured by `tests/memory-worker.test.ts` (medians of three plain-Node processes, `RssAnon` over Node alone, 11
+December 2026):
+
+| Mode | Before (in-thread) | After (worker) |
+| --- | --- | --- |
+| Dormant, before any use | 3.6 MB | 3.6 MB (unchanged) |
+| Learning (`study({ slices: 4 })`), highest | 43.9 MB | 40 to 53 MB (a second isolate loads the study code again) |
+| Learning, after the pass | 23.8 MB (heap 5.6; today 24.7, heap 9.6) | 14.3 MB (heap 5.1, the same as before any use) |
+| Deep study (`slices: 16, deep: true`), highest | 77.7 MB | 77 to 94 MB |
+| Deep study, after the pass | 24.4 MB (heap 6.0; today 31.7, heap 10.2) | 19.5 MB (heap 5.2) |
+| Time, learning / deep pass | 295 / 1727 ms | 420 / 2001 ms |
+
+What terminating the worker gives back, and what it does not:
+
+- **The heap comes back entirely.** After a pass the main heap is where it was before any use (5.1 MB against 4.8).
+  In-thread, the code and data of the study modules stay (about 5 MB more heap).
+- **Private memory comes back only partly, and varies from run to run (10 to 28 MB after).** The worker's V8 heap
+  pages are unmapped with it, but memory it took through `malloc` (the parser's and compilers' zones, which also run
+  on Node's shared background threads) lands in glibc arenas that outlive the thread. glibc keeps freed arena memory
+  for reuse unless the top of the arena is free; JavaScript cannot call `malloc_trim` or `mallopt`. A 2 MB young
+  generation (`resourceLimits`) lowers the pass's highest memory by about a tenth and what stays a little; it makes
+  the pass somewhat slower (about 15 percent in deep study). `MALLOC_ARENA_MAX=1` (set by the app at start, never by MindBot) did not help.
+- **The cost:** about 0.1 s more for a learning pass and 0.3 s for deep study (a new isolate, and the study code
+  loaded again: a sixth to a third more time), and a higher peak during the pass. Both are within the learning budgets, and study runs only when the app is idle.
+- **Deterministic return needs a child process.** A process that exits gives back everything. It would need the
+  store reads to be asynchronous or copied ahead (a child process cannot wait on shared memory), which is the next
+  step.
+
+An answer worker (the heavy stages in a worker terminated after the quiet spell) was considered and not adopted:
+a turn calls the app's own functions many times (documents, file readers, host tools), each of which would be a
+round trip, the first turn after the quiet spell would pay the worker start and the chat modules again (about
+200 ms), and terminating it would give back only part of its private memory, as above.
+
+### What stays after a conversation (heap snapshot, dormant after a quiet spell)
+
+About 7 MB of heap over a fresh Node: 5.8 MB is code (bytecode, scope infos, feedback, 0.55 MB of line-end tables V8
+builds for stack traces), 2.8 MB is strings, mostly the source text of the loaded chunks (largest: the word list
+0.28 MB, the grammar engine 0.24 MB, the hidden pages 0.19 MB, the slim index 0.08 MB). The data tables are already
+packed strings. A minified bundle saves about 0.4 MB of heap and RSS here (fewer lines, so smaller line-end tables
+and source); the site and desktop builds are minified already. More forced collections do not flush the bytecode.
+This is the code an ES module system keeps once imported, and the next step is a lazier split of the chat modules,
+not more data packing.
+
 ## What this does and doesn't show
 
 - It imitates a small laptop by limiting cores and memory. It is not a run on a real 4 GB dual-core machine, which is

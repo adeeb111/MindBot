@@ -85,6 +85,11 @@ export function createMindBot(o: {
    *  sqliteStorage(path) from src/node.ts keeps it in a SQLite file in a directory the app chose, so long-term memory
    *  is read a page at a time instead of held in RAM. */
   store?: KeptStore;
+  /** Study passes (study()) run in a Node worker thread made for the pass and terminated after it, so the memory a
+   *  pass used is given back to the system (worker.ts). On unless false; used only where it can be (Node, MindBot
+   *  built to JavaScript, no research engine and no host teachers), otherwise study runs in the app's thread.
+   *  `limits`: the worker's resource limits (Node's ResourceLimits), e.g. { maxOldGenerationSizeMb: 96 }. */
+  isolate?: boolean | { limits?: { maxOldGenerationSizeMb?: number; maxYoungGenerationSizeMb?: number; codeRangeSizeMb?: number; stackSizeMb?: number } };
 } = {}): MindBot {
   if (o.idleMs !== undefined) setQuiet(o.idleMs);
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
@@ -127,6 +132,24 @@ export function createMindBot(o: {
       const deep = so?.deep === true;
       let end: (() => void) | undefined;
       const slices = Math.max(1, Math.min(deep ? 32 : 8, Math.floor(so?.slices ?? 1)));
+      /* in a worker made for the pass, where one can be (worker.ts); if it cannot run, in this thread below */
+      const W = o.isolate !== false && !research && !o.mentor?.teachers?.length ? await import('./worker.ts').catch(() => null) : null;
+      const entry = W?.workerEntry() ?? null;
+      if (W && entry) {
+        const decision = so?.sample ? mayStudy(so.sample) : { ok: true as const };
+        if (!decision.ok) return [{ ran: false, reviewed: 0, waited: 'resources:' + decision.reason }];
+        if (!idle()) return [{ ran: false, reviewed: 0, waited: 'busy' }];
+        /* a small young generation: fewer pages grown in the worker during the pass (the pass's highest memory falls by
+           about a tenth; it runs somewhat slower) */
+        const limits = (typeof o.isolate === 'object' ? o.isolate.limits : undefined) ?? { maxYoungGenerationSizeMb: 2 };
+        const reports = await onLine(async () => {
+          if (!idle()) return [{ ran: false, reviewed: 0, waited: 'busy' }] as SliceReport[];
+          end ??= beginLearning(deep, turns, hostBusy()) ?? undefined;
+          return await W.studyInWorker({ entry, limits, idle, store: () => o.store ?? (globalThis as { localStorage: Storage }).localStorage,
+            job: { space, slices, deep, now: so?.now, allowRemote: o.mentor?.allowRemote === true, agreement: o.mentor?.agreement } }).catch(() => null);
+        });
+        if (reports) { end?.(); return reports; }
+      }
       for (let i = 0; i < slices; i++) {
         const decision = so?.sample ? mayStudy(so.sample) : { ok: true as const };
         if (!decision.ok) { out.push({ ran: false, reviewed: 0, waited: 'resources:' + decision.reason }); break; }
