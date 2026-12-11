@@ -14,7 +14,7 @@ import { compose } from './compose';
 import { factsFor } from './store';
 import { path, reach, type Truth } from './rules';
 import { deduce, type Rule as GenericRule, type Proof } from './developmental/reasoning';
-import { slug, phrase, type Background } from './general';
+import { slug, phrase, kind, type Background } from './general';
 import type { Atom } from './developmental/mir';
 
 const NAME = '\\p{Lu}[\\p{L}\'-]*';
@@ -154,6 +154,52 @@ const GENERIC: GenericRule[] = [
   { id: 'from-where', if: [v('comes-from', '?p', '?x'), v('located-in', '?x', '?y')], then: v('comes-from', '?p', '?y') },
 ];
 const FOLLOWS = new Set(GENERIC.flatMap(r => r.if.map(a => a.relation)));
+/** Each general rule in words, as an answer shows it. */
+const RULE_TEXT: Record<string, string> = {
+  'capital-is-in': 'a capital is in its country', 'in-is-in': 'what is in a place is in every place that place is in',
+  'part-of-part': 'a part of a part is a part of the whole', 'member-of-kind': 'a member of a kind is a member of every kind that kind belongs to',
+  'kind-of-kind': 'a kind of a kind is a kind of the larger kind', 'lives-in-where': 'living in a place is living in every place it is in',
+  'from-where': 'coming from a place is coming from every place it is in',
+};
+
+/** A rule the Cognitive Compiler found in the packages and verified (compiler.ts verifyRules, src/verified-rules.json):
+ *  the clause over $0..$7, and how it held up. */
+export interface CompiledRule {
+  rule: { premises: Atom[]; conclusion: Atom; exceptions: Atom[] };
+  support: number; counter: number;
+  heldOut: { right: number; wrong: number; precision: number | null };
+  generalization: { right: number; wrong: number; precision: number | null };
+  used?: boolean;
+}
+const toVar = (a: Atom): Atom => ({ relation: a.relation, args: a.args.map(x => (x.startsWith('$') ? `?${x.slice(1)}` : x)) });
+/** The same premises and conclusion, whatever the variables are called. */
+const shapeOf = (prem: Atom[], concl: Atom) => {
+  const names = new Map<string, string>();
+  const norm = (a: Atom) => `${a.relation}(${a.args.map(x => (/^[?$]/.test(x) ? (names.get(x) ?? names.set(x, `v${names.size}`).get(x)!) : x)).join(',')})`;
+  return [...prem.map(norm), '->', norm(concl)].join(' ');
+};
+const HAND = new Set(GENERIC.map(r => shapeOf(r.if, r.then)));
+/** A compiled rule in words: "if a is part of b, and b is part of c, then a is part of c". */
+export function ruleText(r: { premises: Atom[]; conclusion: Atom }): string {
+  const letter = (x: string) => (/^[?$]\d$/.test(x) ? 'abcdefgh'[Number(x.slice(1))] : x);
+  const say = (a: Atom) => phrase({ relation: a.relation, args: a.args.map(letter) }, false, false, Object.fromEntries(a.args.filter(x => /^[?$]\d$/.test(x)).map(x => [letter(x), letter(x)])));
+  return `if ${r.premises.map(say).join(', and ')}, then ${say(r.conclusion)}`;
+}
+/** Only rules that are used (they held out and generalized), that the hand rules don't already give, as rules for
+ *  deduce, with their words. */
+export function usable(rules: readonly CompiledRule[]): { rule: GenericRule; text: string }[] {
+  const out: { rule: GenericRule; text: string }[] = [];
+  for (const [i, c] of rules.entries()) {
+    if (!c.used || HAND.has(shapeOf(c.rule.premises, c.rule.conclusion))) continue;
+    const pct = (p: number | null) => (p === null ? '' : ` (${Math.round(p * 100)}%)`);
+    out.push({
+      rule: { id: `compiled-${i}`, if: c.rule.premises.map(toVar), then: toVar(c.rule.conclusion), unless: c.rule.exceptions.map(toVar) },
+      text: `${ruleText(c.rule)}: a rule found in MindBot's built-in knowledge, with ${c.support} supporting cases, confirmed on ${c.heldOut.right} held-out facts${pct(c.heldOut.precision)} and ${c.generalization.right} in other subjects${pct(c.generalization.precision)}`,
+    });
+  }
+  return out;
+}
+const RULES_USED = (p: Proof, into: Set<string>): Set<string> => { if (p.rule) into.add(p.rule); for (const q of p.from) RULES_USED(q, into); return into; };
 /** At most this many facts go into one proof search, found by following links out from what was asked about. */
 const REACH = { facts: 240, depth: 8 };
 
@@ -196,8 +242,9 @@ export const genericAsks = (text: string) => { try { return goalOf(text) !== nul
  *  (general.ts background). Only a conclusion that takes at least one rule is given: a fact said or known as it is
  *  is answered elsewhere. Null when the facts don't prove it (never a "no" from silence). Bounded: the facts are only
  *  those reached from what was asked about, and the proof search has its own step budget. */
-export function reasonGeneric(text: string, known: Background = []): { text: string; using: Item[]; truth: Truth; sources?: string[] } | null {
+export function reasonGeneric(text: string, known: Background = [], compiled: readonly { rule: GenericRule; text: string }[] = []): { text: string; using: Item[]; truth: Truth; sources?: string[]; rules?: string[] } | null {
   try {
+    const follows = compiled.length ? new Set([...FOLLOWS, ...compiled.flatMap(c => c.rule.if.map(a => a.relation))]) : FOLLOWS;
     const goal = goalOf(text);
     if (!goal) return null;
     const said = saidAtoms();
@@ -207,7 +254,7 @@ export function reasonGeneric(text: string, known: Background = []): { text: str
     const put = (atom: Atom, from: string, cap: boolean) => { const l = by.get(atom.args[0]); if (l) l.push({ atom, from, cap }); else by.set(atom.args[0], [{ atom, from, cap }]); };
     const names: Record<string, string> = {};
     for (const s of said) { put(s.atom, '', true); Object.assign(names, s.shown); }
-    for (const k of known) if (FOLLOWS.has(k.atom.relation) || k.negative) put(k.negative ? v(`not-${k.atom.relation}`, ...k.atom.args) : k.atom, k.from, k.cap);
+    for (const k of known) if (follows.has(k.atom.relation) || k.negative) put(k.negative ? v(`not-${k.atom.relation}`, ...k.atom.args) : k.atom, k.from, k.cap);
     /* only what is linked to the thing asked about */
     const start = goal.goals[0].args[0], chosen: { atom: Atom; from: string; cap: boolean }[] = [];
     let frontier = [start];
@@ -223,7 +270,7 @@ export function reasonGeneric(text: string, known: Background = []): { text: str
       frontier = next;
     }
     if (!chosen.length) return null;
-    const { proofs } = deduce(chosen.map(c => c.atom), GENERIC);
+    const { proofs } = deduce(chosen.map(c => c.atom), compiled.length ? [...GENERIC, ...compiled.map(c => c.rule)] : GENERIC);
     const proof = goal.goals.map(g => proofs.get(pkey(g))).find(p => p && !p.given);
     if (!proof) return null;
     const steps = leaves(proof);
@@ -242,7 +289,83 @@ export function reasonGeneric(text: string, known: Background = []): { text: str
     const froms = [...new Set(steps.map(a => whence(a)?.from ?? ''))];
     const credit = froms.includes('') && froms.length > 1 ? `what you told me and MindBot's built-in knowledge: ${froms.filter(Boolean).join(', ')}` : froms.includes('') ? 'what you told me' : `MindBot's built-in knowledge: ${froms.join(', ')}`;
     const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-    return { text: `Yes. ${cap(head)}: ${steps.map(say).join(', and ')}. Worked out from ${credit}.`, using: [], truth: 'inferred', sources: froms.filter(Boolean) };
+    const words = new Map([...Object.entries(RULE_TEXT), ...compiled.map(c => [c.rule.id, c.text] as [string, string])]);
+    const rules = [...RULES_USED(proof, new Set())].map(id => words.get(id) ?? id);
+    return { text: `Yes. ${cap(head)}: ${steps.map(say).join(', and ')}. Worked out from ${credit}.`, using: [], truth: 'inferred', sources: froms.filter(Boolean), rules };
+  } catch { return null; }
+}
+
+/* "Is every X a Y?": one member of X that is known not to be a Y settles it, so the answer is a counterexample:
+     "is every odd number prime?"   No: 9 is an odd number, but 9 is not a prime number.
+   A member counts as not a Y when a package says so, or when it belongs to a kind that shares no members with Y (the
+   disjoint kinds verify-rules.ts lists, such as even and odd). With no counterexample, "yes" needs a proof that every
+   X is a Y (the subclass facts and rules); otherwise null: what isn't known isn't answered. */
+export function counterOf(text: string, known: Background, disjoint: readonly (readonly [string, string])[] = []): { text: string; using: Item[]; truth: Truth; sources: string[]; rules: string[] } | null {
+  try {
+    const q = text.trim().replace(/[’`]/g, '\'').replace(/[?!.]+\s*$/, '');
+    if (q.length > 200) return null;
+    const m = /^(?:is|are)\s+(?:every|each|all(?:\s+the)?)\s+(.+)$/iu.exec(q) ?? /^is\s+there\s+(?:a|an|any)\s+(.+?)\s+that\s+is\s+not\s+(.+)$/iu.exec(q);
+    if (!m) return null;
+    const members = new Map<string, { c: string; from: string; cap: boolean }[]>(), subs = new Map<string, string[]>();
+    const denied = new Map<string, { from: string; cap: boolean }>(), classes = new Set<string>();
+    for (const k of known) {
+      const [a, b] = k.atom.args;
+      if (k.atom.relation === 'member') {
+        classes.add(b);
+        if (k.negative) denied.set(`${a}\u0000${b}`, k);
+        else (members.get(b) ?? members.set(b, []).get(b)!).push({ c: a, from: k.from, cap: k.cap });
+      } else if (k.atom.relation === 'subclass' && !k.negative) { classes.add(a); classes.add(b); (subs.get(b) ?? subs.set(b, []).get(b)!).push(a); }
+    }
+    /* "odd numbers" is the class odd, "birds" is bird */
+    const cls = (w: string) => {
+      const b = slug(w), forms = [b, b.replace(/ies$/, 'y'), b.replace(/s$/, ''), b.replace(/-numbers?$/, ''), b.replace(/es$/, '')];
+      return forms.find(f => classes.has(f));
+    };
+    /* "every odd number prime": try each place the words split into the two kinds */
+    let X: string | undefined, Y: string | undefined;
+    const drop = (w: string) => w.replace(/^(?:(?:a|an)\s+)?(?:kind\s+of\s+|type\s+of\s+)?/i, '');
+    if (m[2] !== undefined) { X = cls(m[1]); Y = cls(drop(m[2])); }
+    else {
+      const words = m[1].split(/\s+/).slice(0, 12);
+      for (let i = 1; i < words.length && !(X && Y); i++) { const x = cls(words.slice(0, i).join(' ')), y = cls(drop(words.slice(i).join(' '))); if (x && y) { X = x; Y = y; } }
+    }
+    if (!X || !Y || X === Y) return null;
+    /* the kinds each thing belongs to, up the subclass links */
+    const up = new Map<string, string[]>();
+    for (const [b, as] of subs) for (const a of as) (up.get(a) ?? up.set(a, []).get(a)!).push(b);
+    const kindsOf = new Map<string, Set<string>>();
+    for (const [c, ms] of members) for (const x of ms) (kindsOf.get(x.c) ?? kindsOf.set(x.c, new Set()).get(x.c)!).add(c);
+    const above = (c: string) => { const out = new Set<string>(), todo = [c]; while (todo.length && out.size < 64) { const k = todo.pop()!; if (out.has(k)) continue; out.add(k); todo.push(...(up.get(k) ?? [])); } return out; };
+    const apart = new Map<string, Set<string>>();
+    for (const [a, b] of disjoint) { (apart.get(a) ?? apart.set(a, new Set()).get(a)!).add(b); (apart.get(b) ?? apart.set(b, new Set()).get(b)!).add(a); }
+    /* the members of X, and of every kind of X */
+    const inside: { c: string; via: string; from: string; cap: boolean }[] = [];
+    const todo = [X], seen = new Set<string>();
+    while (todo.length && seen.size < 64) { const k = todo.shift()!; if (seen.has(k)) continue; seen.add(k); for (const x of members.get(k) ?? []) inside.push({ ...x, via: k }); todo.push(...(subs.get(k) ?? [])); }
+    const bare = (c: string) => kind(c).replace(/^an?\s+/, ''), thing = (id: string) => (/^\p{N}/u.test(id) ? id : kind(id));
+    const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    const exists = m[2] !== undefined, head = exists ? 'Yes' : 'No';
+    const notEvery = exists ? `So not every ${bare(X)} is ${kind(Y)}.` : `One counterexample is enough: not every ${bare(X)} is ${kind(Y)}.`;
+    const law = `one ${bare(X)} that is not ${kind(Y)} shows that not every ${bare(X)} is ${kind(Y)}`;
+    for (const z of inside.slice(0, 2000)) {
+      const no = denied.get(`${z.c}\u0000${Y}`);
+      if (no) {
+        return { text: `${head}. ${cap(thing(z.c))} is ${kind(z.via)}, but ${/^\p{N}/u.test(z.c) ? z.c : 'it'} is not ${kind(Y)}. ${notEvery}`, using: [], truth: 'inferred', sources: [...new Set([z.from, no.from])], rules: [law] };
+      }
+      for (const k of [...(kindsOf.get(z.c) ?? [])].flatMap(c => [...above(c)])) {
+        if (!apart.get(k)?.has(Y)) continue;
+        const kf = members.get(k)?.find(x => x.c === z.c) ?? z;
+        return { text: `${head}. ${cap(thing(z.c))} is ${kind(z.via)}, but ${/^\p{N}/u.test(z.c) ? z.c : 'it'} is also ${kind(k)}, and nothing is both ${kind(k)} and ${kind(Y)}. ${notEvery}`, using: [], truth: 'inferred', sources: [...new Set([z.from, kf.from])], rules: [law, `${kind(k)} and ${kind(Y)} share no members`] };
+      }
+    }
+    /* no counterexample: yes only with a proof that every X is a Y ("is there an X that is not a Y?" is not settled) */
+    if (!exists && above(X).has(Y)) {
+      const r = reasonGeneric(`is ${X} a kind of ${Y}`, known.filter(k => k.atom.relation === 'subclass'));
+      if (r) return { text: r.text, using: [], truth: 'inferred', sources: r.sources ?? [], rules: r.rules ?? [] };
+      const f = known.find(k => k.atom.relation === 'subclass' && !k.negative && k.atom.args[0] === X && k.atom.args[1] === Y);
+      if (f) return { text: `Yes. ${cap(phrase(f.atom))}.`, using: [], truth: 'said', sources: [f.from], rules: [] };
+    }
+    return null;
   } catch { return null; }
 }
 
