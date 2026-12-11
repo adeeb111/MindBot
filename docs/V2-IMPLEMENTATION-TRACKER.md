@@ -143,16 +143,16 @@ Codex's schema 2 triggers failed on any memory body that was not valid JSON, whi
 
 ### Check of the combined result
 
-Run with Node 22 and a small vitest stand-in, because `npm ci` was not run (it installs the listed packages and needs Adeeb's yes). The real vitest suite has not run on 1.1.
+After `npm ci` (with Adeeb's yes), the real checks on 1.1 all pass: `npm run typecheck`, `npm test` (232 passed, 2 skipped, 41 files), `npm run build:site` and `npm run check:comments`.
 
-| Check | Old main (f6f65c6) | 1.1 |
-| --- | ---: | ---: |
-| Tests passing | 171/173 | 184/186 |
-| TypeScript errors in src, site, scripts (missing packages aside) | not run | 0 |
-| Research experiment (closed book, restart, contradict, forget) | not run | 3, 3, 2, 0 for both learners; 0 for the three baselines |
-| Language verification answers | not run | all correct, 0 wrong |
+| Check | 1.1 |
+| --- | ---: |
+| Tests | 232 passed, 2 skipped |
+| Research experiment (closed book, restart, contradict, forget) | 3, 3, 2, 0 for both learners; 0 for the three baselines |
+| Language verification answers | all correct, 0 wrong |
+| Ask Academy open and sealed sets | 180/200 and 106/200, same as before 1.1 |
 
-The same two tests fail on both: one needs the `pdf-lib` package and one uses a matcher the stand-in lacks. Two test files cannot load without packages on either. Timings were taken on a 4-core Xeon, not a 4 GB dual-core machine. The verification data is synthetic.
+The Ask Academy scores 0/20 on its safety group (requests like combining files and adding a watermark) on both old main and 1.1. That needs PDFBrick's file tools, as the handover notes. Timings were taken on a 4-core Xeon, not a 4 GB dual-core machine. The language verification data is synthetic. The chat page has not been opened in a real browser.
 
 ### Adeeb's remaining priorities
 
@@ -165,8 +165,8 @@ The same two tests fail on both: one needs the `pdf-lib` package and one uses a 
 | 5 | Portable education packages | Started. Grammar packs are validated data. No pack format for sharing learned memory yet. |
 | 6 | Stabilize the shared SDK | Partly. Perception and research APIs are in place. No versioned API contract yet. |
 | 7 | Independent learning and generalization experiments | Partly. The research experiment and language verification pass. Data is synthetic and the examiner is not independent yet. |
-| 8 | Regression, security and performance testing | Partly. Stand-in suite, typecheck, two reviews and timings done. Real vitest suite, browser run and low-end hardware run are still needed. |
+| 8 | Regression, security and performance testing | Partly. Real test suite, typecheck, site build, two reviews and timings done. Browser run and low-end hardware run are still needed. |
 
 ### Next
 
-Run `npm ci` and `npm test` with Adeeb's yes, then the site build in a real browser. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
+Open the site build in a real browser. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
