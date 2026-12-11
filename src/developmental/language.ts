@@ -8,6 +8,7 @@
 import { identifier, list } from "./mir.ts";
 import { detectScripts, foldKey, tokenize, type Script, type Token } from "./script.ts";
 import { generate, lemmatize, PACKS, readClause, type Clause, type GrammarPack, type NounPhrase } from "./grammar.ts";
+import { MeaningChecker } from "./meaning-check.ts";
 
 export type Op = "not" | "possible" | "ask";
 export const OPS: readonly Op[] = ["not", "possible", "ask"];
@@ -207,11 +208,14 @@ export class LanguageModel {
   readonly derivedLabels: number;
 
   private readonly budget: LanguageBudget;
+  private readonly evidence: { observations: LanguageObservation[]; consolidated: Consolidated[] };
+  private checker?: MeaningChecker;
 
   constructor(state: LanguageState, options: { exclude?: ReadonlySet<string>; consolidated?: boolean; budget?: LanguageBudget } = {}) {
     this.budget = options.budget ?? budget;
     const observations = state.observations.filter(o => !options.exclude?.has(o.id));
     const useConsolidated = options.consolidated !== false;
+    this.evidence = { observations, consolidated: useConsolidated ? state.consolidated : [] };
     // Language identities, scripts and spacing come from every text whose language is labelled.
     const texts: { lang: string; text: string; ref: LangRef }[] = [];
     for (const o of observations) {
@@ -919,6 +923,16 @@ export class LanguageModel {
    *  Word order and markers come from constructions seen with the same markers when there is one; otherwise the
    *  learned marker phrase is placed where it was seen. Word forms follow what each slot took in such sentences. */
   realize(meaning: LangMeaning, lang: string): RealizeResult {
+    const said = this.compose(meaning, lang);
+    if (said.state !== "realized") return said;
+    /* The read-back above uses this model, so it only shows the model agrees with itself. The sentence is used only
+       when an independent check from raw evidence and the grammar pack also finds the intended meaning (MB-R33). */
+    this.checker ??= new MeaningChecker(this.evidence.observations, this.evidence.consolidated);
+    const check = this.checker.check(lang, said.text, meaning);
+    return check.ok ? said : { state: "failed-check", problems: check.problems };
+  }
+
+  private compose(meaning: LangMeaning, lang: string): RealizeResult {
     if (!validMeaning(meaning)) return { state: "invalid" };
     if (PACKS[lang]) {
       const said = this.packRealize(meaning, lang, PACKS[lang]);
@@ -1001,7 +1015,8 @@ export type ParseResult =
 type TokenView = { text: string; script: Script; lang?: string; via?: string };
 export type RealizeResult =
   | { state: "realized"; text: string; construction: string; seenWithTheseMarkers: boolean }
-  | { state: "invalid" | "no-construction" | "failed-check" }
+  | { state: "invalid" | "no-construction" }
+  | { state: "failed-check"; problems?: string[] }
   | { state: "missing-words"; concepts: string[] }
   | { state: "no-operator"; op: Op };
 
