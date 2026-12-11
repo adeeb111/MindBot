@@ -23,7 +23,7 @@ export class SemanticMemory{
  }
  exportSource(source: string, revision: string) {
   if (!field(source) || !field(revision)) throw Error("Invalid semantic source");
-  const records: {id: string; meaning: Meaning}[] = [];
+  const records: {id: string; meaning: Meaning; span: string}[] = [];
   for (const claim of this.claims.values()) {
    if (claim.source.id !== source || claim.source.revision !== revision || claim.state !== "reported") continue;
    const m = claim.meaning;
@@ -37,7 +37,7 @@ export class SemanticMemory{
    const meaning: Meaning = {version:1,proposition:{kind:"statement",polarity:m.polarity,
     modality:m.modality === "asserted" ? "reported" : m.modality,scope:m.scope,
     content:{kind:"relation",name:m.predicate,roles}}};
-   records.push({id:claim.id,meaning});
+   records.push({id:claim.id,meaning,span:claim.source.span});
   }
   return records;
  }

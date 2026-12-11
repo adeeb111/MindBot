@@ -40,6 +40,8 @@ export function tesseractAdapter(options: {
       const stop = () => { void worker.terminate(); };
       signal.addEventListener("abort", stop, { once: true });
       try {
+        /* A stop that came while the worker was starting would never fire again, so check it here. */
+        signal.throwIfAborted();
         const canvas = await image.render(scale, signal);
         signal.throwIfAborted();
         const { data } = await worker.recognize(canvas, {}, { blocks: true });

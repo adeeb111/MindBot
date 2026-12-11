@@ -51,6 +51,8 @@ export type Derivation = {
   source: string; revision: string; fact?: string;
   atom: { relation: string; args: string[] }; negative: boolean; modality: "asserted" | "possible";
   lexemes: string[]; construction: string;
+  /** Kept when the sentence was not in the present tense. Only present-tense statements become current facts. */
+  tense?: "past" | "future";
 };
 export type LanguageState = {
   version: 1; clock: number;
@@ -68,12 +70,15 @@ export const LIMITS = Object.freeze({
 export type LanguageBudget = { modelItems: number; emIterations: number };
 export const LANGUAGE_BUDGET_DEFAULTS: LanguageBudget = Object.freeze({ modelItems: 1500, emIterations: 8 });
 let budget: LanguageBudget = LANGUAGE_BUDGET_DEFAULTS;
-export function configureLanguage(next: Partial<LanguageBudget>) {
-  const merged = { ...budget, ...next };
+/** Merge and check a budget. Instances keep their own (MindBotV2.configureLanguage); this does not change any. */
+export function mergeLanguageBudget(base: LanguageBudget, next: Partial<LanguageBudget>): LanguageBudget {
+  const merged = { modelItems: next.modelItems ?? base.modelItems, emIterations: next.emIterations ?? base.emIterations };
   if (!Number.isSafeInteger(merged.modelItems) || merged.modelItems < 50 || merged.modelItems > LIMITS.observations ||
       !Number.isSafeInteger(merged.emIterations) || merged.emIterations < 1 || merged.emIterations > 30) throw new Error("Invalid language budget");
-  budget = Object.freeze(merged);
+  return Object.freeze(merged);
 }
+/** The process default, used by instances that set no budget of their own. */
+export function configureLanguage(next: Partial<LanguageBudget>) { budget = mergeLanguageBudget(budget, next); }
 export const languageBudget = () => budget;
 
 export const emptyLanguageState = (): LanguageState =>
@@ -154,7 +159,8 @@ export function validateLanguageState(s: unknown): asserts s is LanguageState {
         typeof g.met === "boolean" && typeof g.value === "number" && Number.isFinite(g.value) && count(g.n)))) bad("curricula");
   if (!list(st.practice, LIMITS.practice) || !st.practice.every(p => own(p, ["lang", "item", "ok", "tick"], ["source"]) && langCode(p.lang) &&
       text(p.item, 256) && typeof p.ok === "boolean" && Number.isSafeInteger(p.tick))) bad("practice");
-  if (!list(st.derivations, LIMITS.derivations) || !st.derivations.every(d => own(d, ["source", "revision", "atom", "negative", "modality", "lexemes", "construction"], ["fact"]) &&
+  if (!list(st.derivations, LIMITS.derivations) || !st.derivations.every(d => own(d, ["source", "revision", "atom", "negative", "modality", "lexemes", "construction"], ["fact", "tense"]) &&
+      (d.tense === undefined || d.tense === "past" || d.tense === "future") &&
       identifier(d.source) && identifier(d.revision) && (d.fact === undefined || identifier(d.fact)) &&
       own(d.atom, ["relation", "args"]) && concept(d.atom.relation) && list(d.atom.args, 4) && d.atom.args.length > 0 &&
       d.atom.args.every(concept) && typeof d.negative === "boolean" && (d.modality === "asserted" || d.modality === "possible") &&
@@ -200,7 +206,10 @@ export class LanguageModel {
   readonly items: Item[] = [];
   readonly derivedLabels: number;
 
-  constructor(state: LanguageState, options: { exclude?: ReadonlySet<string>; consolidated?: boolean } = {}) {
+  private readonly budget: LanguageBudget;
+
+  constructor(state: LanguageState, options: { exclude?: ReadonlySet<string>; consolidated?: boolean; budget?: LanguageBudget } = {}) {
+    this.budget = options.budget ?? budget;
     const observations = state.observations.filter(o => !options.exclude?.has(o.id));
     const useConsolidated = options.consolidated !== false;
     // Language identities, scripts and spacing come from every text whose language is labelled.
@@ -224,7 +233,7 @@ export class LanguageModel {
     const perLang = new Map<string, number>();
     for (const item of [...labelled].reverse()) {
       const n = perLang.get(item.lang) ?? 0;
-      if (n >= budget.modelItems) continue;
+      if (n >= this.budget.modelItems) continue;
       perLang.set(item.lang, n + 1);
       this.items.push(item);
     }
@@ -240,7 +249,7 @@ export class LanguageModel {
          not grow every rebuild. */
       for (const o of [...aligned].reverse()) {
         const n = perLang.get(o.lang) ?? 0;
-        if (n >= budget.modelItems) continue;
+        if (n >= this.budget.modelItems) continue;
         const read = this.parse(o.pair.text, { lang: o.pair.lang, record: false });
         if (read.state !== "parsed" || read.lang !== o.pair.lang) continue;
         this.items.push({ lang: o.lang, keys: keysOf(o.text!), meaning: read.meaning, weight: 0.5, ref: o.ref, derived: true, id: o.id });
@@ -332,7 +341,7 @@ export class LanguageModel {
       }
     }
     for (const row of t.values()) { const z = [...row.values()].reduce((a, b) => a + b, 0) || 1; for (const [c, v] of row) row.set(c, v / z); }
-    for (let iteration = 0; iteration < budget.emIterations && this.items.length; iteration++) {
+    for (let iteration = 0; iteration < this.budget.emIterations && this.items.length; iteration++) {
       const counts = new Map<string, Map<string, number>>();
       for (const { item, words, concepts } of prepared) {
         const rows = words.map(w => t.get(w));
@@ -1048,16 +1057,16 @@ export function graphemes(value: string): string[] {
   return graphemeSegmenter ? [...graphemeSegmenter.segment(value)].map(s => s.segment) : [...value];
 }
 
-type Cached = { model: LanguageModel; observations: unknown[]; observed: number; consolidated: unknown[]; kept: number };
+type Cached = { model: LanguageModel; budget: LanguageBudget; observations: unknown[]; observed: number; consolidated: unknown[]; kept: number };
 const cache = new WeakMap<LanguageState, Cached>();
 /** The model for a state. The model reads only the observations and consolidated lists, and every change either
  *  replaces a list or adds to it, so a cached model is reused only while both lists are the same and as long. */
-export function modelOf(state: LanguageState): LanguageModel {
+export function modelOf(state: LanguageState, use: LanguageBudget = budget): LanguageModel {
   const hit = cache.get(state);
-  if (hit && hit.observations === state.observations && hit.observed === state.observations.length &&
+  if (hit && hit.budget === use && hit.observations === state.observations && hit.observed === state.observations.length &&
       hit.consolidated === state.consolidated && hit.kept === state.consolidated.length) return hit.model;
-  const model = new LanguageModel(state);
-  cache.set(state, { model, observations: state.observations, observed: state.observations.length, consolidated: state.consolidated, kept: state.consolidated.length });
+  const model = new LanguageModel(state, { budget: use });
+  cache.set(state, { model, budget: use, observations: state.observations, observed: state.observations.length, consolidated: state.consolidated, kept: state.consolidated.length });
   return model;
 }
 
@@ -1133,8 +1142,8 @@ export type Competence = {
 
 /** Measured by four-fold cross-validation over labelled utterances, rebuilding the model without each fold.
  *  Consolidated knowledge is left out so nothing from the held-out fold leaks in. */
-export function assessCompetence(state: LanguageState, lang: string, ocrModels: string[] = [], options: { folds?: number; maxItems?: number } = {}): Competence {
-  const full = modelOf(state);
+export function assessCompetence(state: LanguageState, lang: string, ocrModels: string[] = [], options: { folds?: number; maxItems?: number; budget?: LanguageBudget } = {}): Competence {
+  const full = modelOf(state, options.budget);
   const folds = options.folds ?? 4;
   const labelled = state.observations.filter(o => o.kind === "utterance" && o.lang === lang && o.text && o.meaning).slice(0, options.maxItems ?? 400) as Extract<LanguageObservation, { kind: "utterance" }>[];
   const others = state.observations.filter(o => o.kind === "utterance" && o.lang && o.lang !== lang && o.text && o.meaning) as Extract<LanguageObservation, { kind: "utterance" }>[];
@@ -1144,7 +1153,7 @@ export function assessCompetence(state: LanguageState, lang: string, ocrModels: 
   const same = (a: LangMeaning, b: LangMeaning) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
   for (let f = 0; f < folds && labelled.length >= folds; f++) {
     const held = labelled.filter(h => parseInt(hashString(h.id).slice(0, 6), 16) % folds === f);
-    const model = new LanguageModel(state, { exclude: new Set(held.map(h => h.id)), consolidated: false });
+    const model = new LanguageModel(state, { exclude: new Set(held.map(h => h.id)), consolidated: false, budget: options.budget });
     for (const h of held) {
       const read = model.parse(h.text!, { record: false });
       comprehension.n++;
@@ -1214,8 +1223,8 @@ export function atomOf(meaning: LangMeaning): { relation: string; args: string[]
 /** Re-read every unlabelled utterance with the current model. Statements that parse become derivations; what does
  *  not parse becomes a learning gap (unknown word, unknown language, unknown construction, ambiguity). Derivations of
  *  sources whose raw text was closed are kept while the words they were read with are still known. */
-export function interpretAll(s: LanguageState) {
-  const model = modelOf(s);
+export function interpretAll(s: LanguageState, use: LanguageBudget = budget) {
+  const model = modelOf(s, use);
   const live = new Set(s.observations.filter(o => o.kind === "utterance" && !o.meaning && o.text).map(o => o.ref.source + "\u0001" + o.ref.revision));
   /* A closed-book derivation stays only while every word sense it was read with is still known, so forgetting the
      source that taught a word also removes facts that were read with that word. */
@@ -1237,7 +1246,8 @@ export function interpretAll(s: LanguageState) {
       const atom = atomOf(read.meaning);
       if (atom && read.meaning.act === "state" && derived.length + kept.length < LIMITS.derivations) {
         derived.push({ source: o.ref.source, revision: o.ref.revision, fact: "lang-" + hashString(o.id + "\u0001" + o.ref.span), atom,
-          negative: read.meaning.polarity === "negative", modality: read.meaning.modality, lexemes: read.lexemes.slice(0, 16), construction: read.construction.slice(0, 512) });
+          negative: read.meaning.polarity === "negative", modality: read.meaning.modality, lexemes: read.lexemes.slice(0, 16), construction: read.construction.slice(0, 512),
+          ...(read.meaning.tense ? { tense: read.meaning.tense } : {}) });
       }
       continue;
     }

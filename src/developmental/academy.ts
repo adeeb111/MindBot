@@ -97,7 +97,7 @@ export class LanguageAcademy {
    *  that fails goes back to the first review box. */
   async practise(lang: string): Promise<{ tried: number; ok: number; failures: string[] }> {
     const state = this.mind.languageSnapshot();
-    const model = modelOf(state);
+    const model = modelOf(state, this.mind.languageBudget());
     const labelled = state.observations.filter(o => o.kind === "utterance" && o.lang === lang && o.meaning)
       .map(o => (o as { meaning: LangMeaning }).meaning);
     const seed = parseInt(hashString(String(state.clock)).slice(0, 8), 16);

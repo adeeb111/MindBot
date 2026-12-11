@@ -28,6 +28,9 @@ export type PageInput = {
   /** The text layer the host extracted (PDF text, DOCX runs). Optional boxes are in page units. */
   textLayer?: { text: string; lines?: { text: string; box: Box }[] };
   image?: OcrImage;
+  /** Where the page has pictures, in page units. A page with a good text layer is still read by OCR inside these,
+   *  so text in a picture (a scanned stamp, a chart label) is not lost. */
+  images?: Box[];
 };
 export type SourceKind = "pdf" | "image" | "screenshot" | "mixed" | "document" | "conversation" | "record" | "app-data";
 export type SourceInput = {
@@ -52,7 +55,7 @@ export type IngestResult = {
   units: Unit[];
   /** Next page to read; undefined when the source is finished. Pass it back to continue. */
   cursor?: number;
-  skipped: { page: number; reason: "budget" | "no-image" | "no-ocr" | "aborted" | "deadline" | "empty" }[];
+  skipped: { page: number; reason: "budget" | "no-image" | "no-ocr" | "aborted" | "deadline" | "empty" | "ocr-busy" | "images-budget" }[];
   usage: { pages: number; pixels: number; ms: number; ocrPasses: number };
 };
 
@@ -76,6 +79,9 @@ export function reliableTextLayer(text: string | undefined): boolean {
 }
 
 export class Perception {
+  private stuck?: Promise<void>;
+  /** True while an OCR adapter that ignored a stop is still working. */
+  get ocrBusy() { return this.stuck !== undefined; }
   private readonly product: string;
   private readonly localOnly: boolean;
   private readonly ocr?: OcrAdapter;
@@ -128,7 +134,19 @@ export class Perception {
       out.usage.pages++;
       const layer = page.textLayer?.text;
       if (reliableTextLayer(layer) || (layer && !page.image)) {
-        this.pushText(out, input, page, "text-layer", "host-text-layer");
+        const lines = this.pushText(out, input, page, "text-layer", "host-text-layer");
+        const regions = pictureRegions(page);
+        if (!regions.length || !page.image || !this.ocr) continue;
+        /* Mixed page: the text layer is kept, and OCR reads only what lies inside the pictures. */
+        const scale = Math.min(300 / 72, Math.sqrt(12e6 / Math.max(1, page.width * page.height)));
+        const pixels = page.width * page.height * scale * scale;
+        if (out.usage.pixels + pixels > budget.maxPixels) { out.skipped.push({ page: page.page, reason: "images-budget" }); continue; }
+        const result = await this.recognisePage(input, page, scale, 1, budget, started, lines);
+        out.usage.pixels += pixels * result.passes;
+        out.usage.ocrPasses += result.passes;
+        if (result.busy) { out.skipped.push({ page: page.page, reason: "ocr-busy" }); continue; }
+        if (result.aborted) { out.skipped.push({ page: page.page, reason: "aborted" }); out.cursor = page.page + 1; break; }
+        out.units.push(...result.units.filter(u => u.box && regions.some(r => inside(u.box!, r))));
         continue;
       }
       if (!page.image) { out.skipped.push({ page: page.page, reason: layer ? "no-image" : "empty" }); continue; }
@@ -140,6 +158,7 @@ export class Perception {
       const result = await this.recognisePage(input, page, scale, passes, budget, started);
       out.usage.pixels += pixels * result.passes;
       out.usage.ocrPasses += result.passes;
+      if (result.busy) { out.skipped.push({ page: page.page, reason: "ocr-busy" }); if (layer) this.pushText(out, input, page, "text-layer", "host-text-layer"); continue; }
       if (result.aborted) { out.skipped.push({ page: page.page, reason: "aborted" }); out.cursor = page.page; break; }
       out.units.push(...result.units);
     }
@@ -152,16 +171,20 @@ export class Perception {
     const lines = page.textLayer?.lines?.length ? page.textLayer.lines : [{ text: page.textLayer?.text ?? "", box: undefined }];
     let n = 0;
     for (const line of lines) {
-      const text = normalize(line.text).slice(0, 4096);
-      if (!text) continue;
-      out.units.push({ source: input.source, revision: input.revision, page: page.page, line: n++, text,
-        ...(line.box ? { box: line.box } : {}), origin, extractor, scripts: detectScripts(text).map(s => s.script), trust: "untrusted-data" });
+      /* A long line is split at spaces into pieces of at most 4096 characters, so nothing is cut off. */
+      for (const text of pieces(normalize(line.text), 4096)) {
+        out.units.push({ source: input.source, revision: input.revision, page: page.page, line: n++, text,
+          ...(line.box ? { box: line.box } : {}), origin, extractor, scripts: detectScripts(text).map(s => s.script), trust: "untrusted-data" });
+      }
     }
+    return n;
   }
 
   /** Choose OCR models: the host's hint, then the scripts in any partial text layer, then what earlier pages of
    *  this source used, then a probe with one installed model whose result names the script for a second pass. */
-  private async recognisePage(input: SourceInput, page: PageInput, scale: number, maxPasses: number, budget: Budget, started: number) {
+  private async recognisePage(input: SourceInput, page: PageInput, scale: number, maxPasses: number, budget: Budget, started: number, firstLine = 0): Promise<{ units: Unit[]; passes: number; aborted: boolean; busy?: boolean }> {
+    /* An adapter that ignored an earlier stop is still working: start nothing new on it until it finishes. */
+    if (this.stuck) return { units: [], passes: 0, aborted: false, busy: true };
     const installed = await this.ocrLanguages(Math.min(2000, budget.deadlineMs - (Date.now() - started)));
     const units: Unit[] = [];
     let passes = 0;
@@ -186,8 +209,19 @@ export class Perception {
           if (controller.signal.aborted) reject(new Error("aborted"));
           controller.signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
         });
-        const result = await Promise.race([this.ocr!.recognize({ image: page.image!, scale, languages: choice, signal: controller.signal }), stopped]);
-        words = Array.isArray(result?.words) ? result.words.filter(validWord).slice(0, 20000) : [];
+        const call = Promise.resolve().then(() => this.ocr!.recognize({ image: page.image!, scale, languages: choice, signal: controller.signal }));
+        let settled = false;
+        const done = call.then(() => { settled = true; }, () => { settled = true; });
+        try {
+          const result = await Promise.race([call, stopped]);
+          words = Array.isArray(result?.words) ? result.words.filter(validWord).slice(0, 20000) : [];
+        } finally {
+          if (!settled) {
+            /* Stopped, but the adapter has not let go yet: remember it, so no second OCR job piles up behind it. */
+            const held: Promise<void> = done.finally(() => { if (this.stuck === held) this.stuck = undefined; });
+            this.stuck = held;
+          }
+        }
       } catch {
         if (controller.signal.aborted) return { units, passes, aborted: true };
         words = [];
@@ -221,13 +255,42 @@ export class Perception {
       if (!text) return;
       const x = Math.min(...line.map(w => w.box.x)), y = Math.min(...line.map(w => w.box.y));
       const box = { x, y, w: Math.max(...line.map(w => w.box.x + w.box.w)) - x, h: Math.max(...line.map(w => w.box.y + w.box.h)) - y };
-      units.push({ source: input.source, revision: input.revision, page: page.page, line: n, text, box,
+      units.push({ source: input.source, revision: input.revision, page: page.page, line: firstLine + n, text, box,
         confidence: Math.round(line.reduce((s, w) => s + w.confidence, 0) / line.length), origin: "ocr", extractor: this.ocr!.id,
         ocrLanguages: [...choice], scripts: detectScripts(text).map(s => s.script), trust: "untrusted-data" });
     });
     return { units, passes, aborted: false };
   }
 }
+
+function pieces(text: string, max: number): string[] {
+  const out: string[] = [];
+  let rest = text;
+  while (rest.length > max) {
+    const cut = rest.lastIndexOf(" ", max);
+    const at = cut > max / 2 ? cut : max;
+    out.push(rest.slice(0, at).trim());
+    rest = rest.slice(at).trim();
+  }
+  if (rest) out.push(rest);
+  return out.filter(Boolean);
+}
+
+const validBox = (b: unknown): b is Box => !!b && typeof b === "object" &&
+  [(b as Box).x, (b as Box).y, (b as Box).w, (b as Box).h].every(Number.isFinite) && (b as Box).w > 0 && (b as Box).h > 0;
+
+/** Picture regions worth reading: valid boxes that together cover at least 2% of the page. */
+function pictureRegions(page: PageInput): Box[] {
+  const boxes = (page.images ?? []).filter(validBox).slice(0, 64);
+  const area = boxes.reduce((n, b) => n + b.w * b.h, 0);
+  return area >= 0.02 * page.width * page.height ? boxes : [];
+}
+
+/** A line belongs to a picture when its centre lies inside it. */
+const inside = (line: Box, region: Box) => {
+  const cx = line.x + line.w / 2, cy = line.y + line.h / 2;
+  return cx >= region.x && cx <= region.x + region.w && cy >= region.y && cy <= region.y + region.h;
+};
 
 function validWord(w: unknown): w is OcrWord {
   const o = w as OcrWord;
@@ -237,13 +300,18 @@ function validWord(w: unknown): w is OcrWord {
 
 /** Turn perceived units into language evidence: one utterance per sentence, with its page and line as the span.
  *  OCR lines below the confidence floor are kept out; they would teach misread words. */
-export function unitsToObservations(units: Unit[], options: { lang?: string; minConfidence?: number; max?: number } = {}): LanguageObservation[] {
+export function unitsToObservations(units: Unit[], options: { lang?: string; minConfidence?: number; max?: number;
+  /** Filled with what was left out, so nothing is dropped silently. */
+  report?: { lowConfidence: number; tooLong: number; overMax: number } } = {}): LanguageObservation[] {
   const out: LanguageObservation[] = [];
   const floor = options.minConfidence ?? 60;
+  const report = options.report;
+  if (report) { report.lowConfidence = 0; report.tooLong = 0; report.overMax = 0; }
   for (const u of units) {
-    if (u.origin === "ocr" && (u.confidence ?? 0) < floor) continue;
-    sentences(u.text).forEach((sentence, i) => {
-      if (out.length >= (options.max ?? 512) || sentence.length > 1024) return;
+    if (u.origin === "ocr" && (u.confidence ?? 0) < floor) { if (report) report.lowConfidence++; continue; }
+    sentences(u.text, Infinity).forEach((sentence, i) => {
+      if (sentence.length > 1024) { if (report) report.tooLong++; return; }
+      if (out.length >= (options.max ?? 512)) { if (report) report.overMax++; return; }
       const span = ("p" + u.page + ".l" + u.line + ".s" + i).slice(0, 128);
       out.push({ id: "u." + hashString(u.source + "\u0001" + u.revision) + "." + span, kind: "utterance",
         ref: { source: u.source, revision: u.revision, span }, origin: u.origin === "provided" ? "conversation" : "document",

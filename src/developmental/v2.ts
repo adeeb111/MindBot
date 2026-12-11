@@ -11,8 +11,8 @@ import { Cortex, type CurriculumItem, type CurriculumRecord } from "./cortex.ts"
 // Experimental V2 vertical slice. No production entrypoint or external I/O.
 import { fields, identifier as token, list, validateMeaning, type Meaning, validateAtom as atom, type Atom } from "./mir.ts";
 import { taxonomyProof, verifyTaxonomyProof, type TaxonomyProof } from "./taxonomy.ts";
-import { assessCompetence, atomOf, closeLanguageBook, consolidate, emptyLanguageState, forgetLanguageSource, interpretAll, modelOf,
- validateLanguageState, validMeaning, validObservation, type LangMeaning, type LanguageObservation, type LanguageState } from "./language.ts";
+import { assessCompetence, atomOf, closeLanguageBook, consolidate, emptyLanguageState, forgetLanguageSource, interpretAll, languageBudget as defaultLanguageBudget, mergeLanguageBudget, modelOf,
+ validateLanguageState, validMeaning, validObservation, type LangMeaning, type LanguageBudget, type LanguageObservation, type LanguageState } from "./language.ts";
 export type { Atom } from "./mir.ts";
 export type Rule={premise:Atom;conclusion:Atom;when?:{slot:number;equals:string}};
 export type Lesson={id:string;positive:boolean;before:Atom;after:Atom};
@@ -22,7 +22,10 @@ export type SourceRevision={source:string;revision:string;digest:string};
 export type EvidenceRef={source:string;revision:string;id:string};
 export type CandidateProof={premise:Atom;conclusion:Atom;rule:Rule;evidence:EvidenceRef};
 type Review = { lessonId: string; attempts: number; streak: number; due: number };
-type SemanticRecord = EvidenceRef & { meaning: Meaning };
+type SemanticRecord = EvidenceRef & { meaning: Meaning; span?: string };
+/* A record may carry the span of its original source, so evidence can point back to it. */
+const semanticFields = (r: SemanticRecord) => ["id", "source", "revision", "meaning", ...(Object.hasOwn(r, "span") ? ["span"] : [])];
+const validSpan = (r: SemanticRecord) => !Object.hasOwn(r, "span") || token(r.span);
 type Preference = {scope: string; name: string; value: string};
 type ArchivedRevision = { clauses?: ClauseRecord[]; revision: SourceRevision; facts: Fact[]; meanings: SemanticRecord[] };
 type ClauseRecord = EvidenceRef & { clause: Clause };
@@ -200,7 +203,7 @@ export class MindBotV2 {
      }
     }
     for (const m of entry.meanings) {
-     if (!fields(m, "id", "source", "revision", "meaning") || !token(m.id) || revisionKey(m) !== ref ||
+     if (!fields(m, ...semanticFields(m)) || !validSpan(m) || !token(m.id) || revisionKey(m) !== ref ||
          !validateMeaning(m.meaning)) throw Error("Invalid archived meaning");
     }
    }
@@ -210,7 +213,7 @@ export class MindBotV2 {
    const ids = new Set<string>();
    if (!list(s.meanings, 8192)) throw Error("Semantic memory budget");
    for (const record of s.meanings) {
-    if (!fields(record, "id", "source", "revision", "meaning") || !token(record.id) ||
+    if (!fields(record, ...semanticFields(record)) || !validSpan(record) || !token(record.id) ||
         !token(record.source) || !token(record.revision) || !known.has(revisionKey(record)) ||
         !validateMeaning(record.meaning) || ids.has(evidenceKey(record))) throw Error("Invalid semantic record");
     ids.add(evidenceKey(record));
@@ -237,7 +240,7 @@ export class MindBotV2 {
   if (s.clauses) s.clauses = s.clauses.filter(record => record.source !== source);
   if (s.meanings) s.meanings = s.meanings.filter(record => record.source !== source);
   /* Language evidence, consolidated words and readings from the source go too; the rest is read again. */
-  if(s.language){forgetLanguageSource(s.language,source);interpretAll(s.language);this.syncLanguageFacts(s);}
+  if(s.language){forgetLanguageSource(s.language,source);interpretAll(s.language,this.languageBudget());this.syncLanguageFacts(s);}
   if(!s.dependencies)return;
   const removed=new Set(Object.entries(s.dependencies).filter(([,refs])=>refs.some(r=>r.source===source)).map(([id])=>id));
   s.lessons=s.lessons.filter(l=>!removed.has(l.id));
@@ -486,12 +489,12 @@ export class MindBotV2 {
   if (!validateMeaning(question) || question.proposition.kind !== "statement") throw Error("Expected scoped statement");
   const statement = question.proposition;
   const target = meaningKey(statement.content);
-  const support: EvidenceRef[] = [], opposition: EvidenceRef[] = [];
-  const consider = (ref: EvidenceRef, meaning: Meaning) => {
+  const support: (EvidenceRef & { span?: string })[] = [], opposition: (EvidenceRef & { span?: string })[] = [];
+  const consider = (ref: EvidenceRef & { span?: string }, meaning: Meaning) => {
    const p = meaning.proposition;
    if (p.kind !== "statement" || p.scope !== statement.scope || p.modality !== statement.modality ||
        meaningKey(p.content) !== target) return;
-   (p.polarity === statement.polarity ? support : opposition).push({ id: ref.id, source: ref.source, revision: ref.revision });
+   (p.polarity === statement.polarity ? support : opposition).push({ id: ref.id, source: ref.source, revision: ref.revision, ...(ref.span === undefined ? {} : { span: ref.span }) });
   };
   for (const row of this.state.meanings ?? []) consider(row, row.meaning);
   if (statement.modality === "reported" && statement.content.kind === "relation") {
@@ -809,7 +812,8 @@ export class MindBotV2 {
   s.facts=s.facts.filter(f=>!f.id.startsWith("lang-"));
   const managed=new Map((s.revisions??[]).map(r=>[r.source,r.revision]));
   for(const d of l.derivations){
-   if(d.modality!=="asserted"||!d.fact||s.facts.length>=8192)continue;
+   /* "Tom ate rice" says what was, not what is: past and future statements stay as readings, never current facts. */
+   if(d.modality!=="asserted"||d.tense||!d.fact||s.facts.length>=8192)continue;
    if(managed.has(d.source)&&managed.get(d.source)!==d.revision)continue;
    s.facts.push({id:d.fact,source:d.source,revision:d.revision,atom:copy(d.atom),negative:d.negative});
   }
@@ -827,7 +831,7 @@ export class MindBotV2 {
    }
    if(l.observations.length+observations.length>6000)throw Error("Language memory full");
    l.observations.push(...copy(observations));l.clock++;
-   interpretAll(l);this.syncLanguageFacts(s);
+   interpretAll(l,this.languageBudget());this.syncLanguageFacts(s);
   });
  }
  /** A correction: the word means this concept (and, if given, not the one it was read as). */
@@ -840,27 +844,31 @@ export class MindBotV2 {
  /** Keep what is qualified, with its sources, then let go of the source's raw text. */
  async closeLanguageSource(source:string){
   if(!token(source))throw Error("Invalid source");
-  await this.change(s=>{const l=this.language(s);consolidate(l);closeLanguageBook(l,source);l.clock++;interpretAll(l);this.syncLanguageFacts(s);});
+  await this.change(s=>{const l=this.language(s);consolidate(l,l.clock,modelOf(l,this.languageBudget()));closeLanguageBook(l,source);l.clock++;interpretAll(l,this.languageBudget());this.syncLanguageFacts(s);});
  }
- async consolidateLanguage(){let added=0;await this.change(s=>{added=consolidate(this.language(s));this.language(s).clock++;});return added;}
+ async consolidateLanguage(){let added=0;await this.change(s=>{{const l=this.language(s);added=consolidate(l,l.clock,modelOf(l,this.languageBudget()));}this.language(s).clock++;});return added;}
  /** For the Language Academy: bounded edits to curricula, practice and review state, validated like any change. */
  async changeLanguage(fn:(l:LanguageState)=>void,options:{reread?:boolean}={}){await this.change(s=>{
   const l=this.language(s),seen=[l.observations,l.observations.length,l.consolidated,l.consolidated.length];
   fn(l);
   /* Text is read again only when the evidence or the kept words changed, or when the caller asks (review edits do not). */
   const changed=seen[0]!==l.observations||seen[1]!==l.observations.length||seen[2]!==l.consolidated||seen[3]!==l.consolidated.length;
-  if(options.reread??changed){interpretAll(l);this.syncLanguageFacts(s);}
+  if(options.reread??changed){interpretAll(l,this.languageBudget());this.syncLanguageFacts(s);}
  });}
+ /** This instance's language work budget. Each instance keeps its own, so one product's setting never changes another's. */
+ private langBudget?:LanguageBudget;
+ languageBudget():LanguageBudget{return this.langBudget??defaultLanguageBudget();}
+ configureLanguage(next:Partial<LanguageBudget>){this.langBudget=mergeLanguageBudget(this.languageBudget(),next);}
  /** The language model of the saved state, built once and reused until the state changes. */
- languageModel(){return modelOf(this.state.language??emptyLanguageState());}
+ languageModel(){return modelOf(this.state.language??emptyLanguageState(),this.languageBudget());}
  languageSnapshot():LanguageState{return copy(this.state.language??emptyLanguageState());}
  read(text:string,lang?:string){
   if(typeof text!=="string"||!text.length||text.length>1024)throw Error("Invalid text");
-  return modelOf(this.state.language??emptyLanguageState()).parse(text,{...(lang?{lang}:{}),record:false});
+  return modelOf(this.state.language??emptyLanguageState(),this.languageBudget()).parse(text,{...(lang?{lang}:{}),record:false});
  }
  say(meaning:LangMeaning,lang:string){
   if(!validMeaning(meaning))throw Error("Invalid meaning");
-  return modelOf(this.state.language??emptyLanguageState()).realize(meaning,lang);
+  return modelOf(this.state.language??emptyLanguageState(),this.languageBudget()).realize(meaning,lang);
  }
  /** Answer a question asked in any acquired language from evidence learned in any language. */
  ask(text:string,replyIn?:string){
@@ -877,7 +885,7 @@ export class MindBotV2 {
   const reply=meaning?this.say(meaning,lang):undefined;
   return {state:report.state==="unknown"&&hedge?"possible" as const:report.state,read,report,...(reply?.state==="realized"?{reply:reply.text}:{}),lang};
  }
- languageCompetence(lang:string,ocrModels:string[]=[]){return assessCompetence(this.state.language??emptyLanguageState(),lang,ocrModels);}
+ languageCompetence(lang:string,ocrModels:string[]=[]){return assessCompetence(this.state.language??emptyLanguageState(),lang,ocrModels,{budget:this.languageBudget()});}
  languageGaps(){return copy(this.state.language?.gaps??[]);}
  exportSnapshot():Snapshot{return copy(this.state);}
  private rankedGaps(pending: ReadonlyMap<string, number>) {

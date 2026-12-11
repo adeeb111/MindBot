@@ -170,3 +170,53 @@ The Ask Academy scores 0/20 on its safety group (requests like combining files a
 ### Next
 
 Open the site build in a real browser. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
+
+## Audit findings MB-R31 to MB-R42 (11 December 2026)
+
+Checked against the source on main after 1.1.0. Each closed finding has a test in `tests/audit-fixes.test.ts` or `tests/audit-provenance.test.ts`.
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| MB-R31 Correction on failed extraction | Closed, was already safe | A correction with unreadable text replies "could not extract" and the lesson's facts stay. Test added. |
+| MB-R32 Legacy semantic import loses provenance | Fixed | `exportSource` now keeps the claim's source span; meaning records accept an optional `span`; evidence from `inspectMeaning` returns it. Reported legacy claims have no parents (the legacy store forbids it) and no confidence field, so the span was the only part lost. Legacy time stays an unresolved label, which is honest: the legacy store keeps time as free text. |
+| MB-R33 Meaning verification coupled to generation | Open | `realize` and `phraseQuestion` check a sentence by reading it back with the same learned model that wrote it. That proves the model agrees with itself, not that the sentence means what was intended. Needs a second, independent reader. |
+| MB-R34 Examiner execution identity and custody | Open | Examination records are signed (`examiner-record.ts`), but the examiner runs in the same process and repo as the learner. Needs a separate process with its own key and a sealed set kept outside the repo (Phase 9). |
+| MB-R35 Full regression suite deferred | Closed | `npm ci` and the real suite: 241 passed, 2 skipped. Typecheck, comment check and site build pass. |
+| MB-R36 Cooperative resource limits | Open | Budgets and abort signals stop waiting, and the OCR path now refuses new work while a stopped call is still running (R39). A call that ignores its signal still uses CPU until it ends. Real enforcement needs worker isolation (a worker thread or child process that can be killed). |
+| MB-R37 Tense lost in language facts | Fixed | Derivations keep `tense`. Past and future statements stay as readings and never become current facts. |
+| MB-R38 Mixed PDF pages skip OCR | Fixed | A page with a good text layer and picture regions (2% of the page or more) keeps the text layer and adds OCR text found inside the pictures. |
+| MB-R39 OCR keeps working after timeout | Fixed for the pipeline | A stopped call that has not finished marks OCR busy; new pages report "ocr-busy" until it finishes. The Tesseract adapter checks the signal before it starts. Stopping the work itself is MB-R36. |
+| MB-R40 Shared language budget | Fixed | Each `MindBotV2` has its own language budget (`configureLanguage`); the model cache is keyed by budget. The process default is unchanged. |
+| MB-R41 Silent truncation of long text | Fixed | Long lines are split at spaces with nothing cut, and `unitsToObservations` reports low-confidence, too-long and over-limit counts. |
+| MB-R42 Main merged without full regression | Closed | Same evidence as MB-R35. Ask Academy open 180/200 and sealed 106/200, Conversation Academy open 52/52 and sealed 46/52, all unchanged from before the merge. |
+
+Earlier V1 and V2 audit findings have not been re-checked one by one in this round.
+
+## Backlog: 20 workstreams
+
+Adeeb's full checklist (11 December 2026). Each phase below should be its own task. P0 is foundational, P1 essential, P2 advanced.
+
+| # | Workstream | Status | Priority |
+| --- | --- | --- | --- |
+| 1 | Genesis: innate reasoning (abduction, analogy, counterfactuals, time, space, units, probability, part-whole, causation vs correlation) | Partial | P0 |
+| 2 | MIR: universal meaning (nested propositions, tense, events, quantifiers, beliefs, multi-entity relations, independent validation) | Partial | P0 |
+| 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial | P1 |
+| 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial | P1 |
+| 5 | Perception (PDFBrick OCR in place, tables, headings, spreadsheets, slides, HTML/JSON/CSV, code, logs, large documents) | Partial | P1 |
+| 6 | Scholar: learning from ordinary paragraphs across documents | Partial | P1 |
+| 7 | Cognitive Compiler: learning reasoning rules, exceptions, multi-step patterns, as declarative data only | Partial | P0 |
+| 8 | Cognitive memory: working, semantic, episodic, procedural, social, metacognitive, linguistic, with forgetting and backup | Partial | P0 |
+| 9 | Truth maintenance: source independence, freshness, calibration, circularity, abstention | Partial | P0 |
+| 10 | Academy: curricula, practice, spaced review, retention, levels L1 to L7 per domain | Partial | P1 |
+| 11 | Cortex: study queue, priorities, CPU/RAM/disk/battery budgets, resume after restart | Partial | P1 |
+| 12 | Sleep and consolidation: episodic to semantic, rehearsal, checkpoints, measured benefit | Partial | P1 |
+| 13 | Conversation: intent, references, follow-ups, clarification, composed answers checked against meaning | Partial | P1 |
+| 14 | Procedures and planning: learned procedures, branches, authorization, outcome checks | Partial | P1 |
+| 15 | Mentor: optional teachers, cost tracking, verification, local-only mode with no fallback | Partial | P1 |
+| 16 | Portable education packages: format, signatures, dependencies, rollback, no code | Mostly missing | P1 |
+| 17 | Shared SDK: stable versioned API, cancellation, host tools, examples, product integration | Partial | P0 |
+| 18 | Security, privacy, reliability: threat model, source authorization, isolation, crash and concurrency tests | Partial | P0 |
+| 19 | Performance: measured memory, CPU, latency, 4 GB dual-core run, limits that stop work | Unverified | P0 |
+| 20 | Independent examiner: frozen versions, independent material, external custody, baselines, signed releases | Infrastructure exists | P0 |
+
+Roadmap: Phase 1 foundation (1, 2, 8, 9, migration, regressions). Phase 2 education (3, 16). Phase 3 acquired intelligence (6, 7, 10, 11, 12). Phase 4 perception and communication (4, 5, 13). Phase 5 reuse (14, 15, 17). Phase 6 qualification (18, 19, 20). Not planned: mandatory LLMs, GPU inference, unrestricted computer control, self-modifying code, mandatory cloud, voice cloning, emotional simulation, massive pretrained bundles.
