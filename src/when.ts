@@ -68,3 +68,12 @@ export function fromThen(span: Span, d: { modified?: number; units: { text: stri
   if (ds.length) return ds.some(n => n >= span.from && n <= span.to);
   return d.modified !== undefined && d.modified >= span.from && d.modified <= span.to;
 }
+
+/** A time of day or a day in a line ("leaves at 9", "7:15 pm", "noon", "on Fridays", "tomorrow"): enough to answer
+ *  "when does the bus leave?", which asks for a time more often than a date. */
+export function timeSaid(text: string): boolean {
+  return /\b(?:at|by|from|until|till|before|after|around|about)\s+\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?|o'?clock|h|hrs)?(?![\d,%$])(?:\s|[.,;!?)]|$)/i.test(text)
+    || /\b\d{1,2}:\d{2}\b|\b\d{1,2}\.\d{2}\s*[ap]\.?m/i.test(text)
+    || /\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?|o'?clock)(?=\s|[.,;!?)]|$)/i.test(text)
+    || /\b(?:noon|midday|midnight|tonight|tomorrow|today|yesterday|this (?:morning|afternoon|evening)|every (?:day|hour|morning|evening|week)|(?:on )?(?:mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|weekdays?|weekends?))\b/i.test(text);
+}

@@ -15,7 +15,7 @@ import { judge, disagree, parts, asksFor, type State, type Check } from './evide
 import { factsIn, factsOfText, fieldFit, valuesIn, conflict } from './facts';
 import { compare, sidesOf, type Comparison } from './compare';
 import { nearestIntent, type Meaning } from './meaning';
-import { whenSaid, fromThen } from './when';
+import { whenSaid, fromThen, timeSaid } from './when';
 import { formulaOf, calculate } from './calc';
 import { aboutCode, devSystem } from './packs';
 import { commandsFor } from './commands';
@@ -925,7 +925,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   {
     const wants = asksFor(unsaid), said = a.from === 'files' ? a.text : a.cites.map(p => p.text).join('\n');
     const kinds = new Set(valuesIn(said).map(x => x.v.kind));
-    const has = wants === 'money' ? kinds.has('money') || kinds.has('number') : wants === 'date' ? kinds.has('date') || /\b(19|20)\d{2}\b/.test(said) : wants === 'count' ? kinds.has('number') || kinds.has('money') || /\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|dozen)\b/i.test(said) : true;
+    const has = wants === 'money' ? kinds.has('money') || kinds.has('number') : wants === 'date' ? kinds.has('date') || /\b(19|20)\d{2}\b/.test(said) || (/\bwhen\b/i.test(unsaid) && timeSaid(said)) : wants === 'count' ? kinds.has('number') || kinds.has('money') || /\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|dozen)\b/i.test(said) : true;
     if (!has && !a.cites.every(p => isPack(p.path))) {
       note(`The lines found mention it but give no ${wants === 'money' ? 'amount' : wants === 'date' ? 'date' : 'number'} (${a.cites[0]?.name ?? 'your files'}), so it is not answered.`);
       return { kind: 'none', text: NOT_FOUND, addFolders: docs.length > 0 };

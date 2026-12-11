@@ -7,7 +7,7 @@ import { related } from './vocab';
 import { distance, plain } from './words';
 import { alike, type Meaning } from './meaning';
 import { Capped, RAM_BUDGET } from './memory';
-import { datesIn } from './when';
+import { datesIn, timeSaid } from './when';
 import { onIdle } from './idle.ts';
 
 export interface Doc { path: string; name: string; modified?: number; /** how much more this entry counts (an everyday command over a rare one) */ boost?: number; /** which version of an open file this is (it has no date of its own) */ rev?: string; /** answers only when it has every word of the question (the built-in packs: general text that would fit too much) */ strict?: boolean; units: { where: string; page?: number; text: string }[] }
@@ -302,7 +302,7 @@ export function quoteAnswer(question: string, ps: Passage[], m?: Meaning | null)
   const asksWhen = /\b(when|date|deadline|until|expire|end)\b/i.test(question), asksLong = /\bhow (long|much time|many (days|weeks|months|years|hours|minutes))\b/i.test(question), asksMuch = !asksLong && /\b(how much|how many|total|amount|cost|price|rent|fees?|payments?|deposit|salary|wages?|pay|tax|balance|due|rate)\b/i.test(question);
   const lines = good.map(p => {
     const qv = m?.embed(question);
-    const best = sentencesOf(p.text).map(s => ({ s, near: qv && m ? alike(qv, m.embed(s)) : 0 })).map(({ s, near }) => ({ s, n: terms(s).filter(w => qs.has(w) || [...qs].some(q => SAME[q]?.some(x => w.startsWith(x)))).length + 3 * near + (near >= NEAR_LINE ? 4 : 0) + (asksLong && /\d\s*(minutes?|hours?|days?|weeks?|months?|years?)\b/i.test(s) ? 5 : 0) + (asksWhen && datesIn(s).length ? 3 : 0) + (asksMuch ? (!/how many/i.test(question) && /[$€£৳₹]\s?\d|\d[.,]\d{2}\b/.test(s) ? 4 : /\d/.test(s) ? 1 : 0) : 0) })).sort((a, b) => b.n - a.n)[0];
+    const best = sentencesOf(p.text).map(s => ({ s, near: qv && m ? alike(qv, m.embed(s)) : 0 })).map(({ s, near }) => ({ s, n: terms(s).filter(w => qs.has(w) || [...qs].some(q => SAME[q]?.some(x => w.startsWith(x)))).length + 3 * near + (near >= NEAR_LINE ? 4 : 0) + (asksLong && /\d\s*(minutes?|hours?|days?|weeks?|months?|years?)\b/i.test(s) ? 5 : 0) + (asksWhen && (datesIn(s).length || /\bwhen\b/i.test(question) && timeSaid(s)) ? 3 : 0) + (asksMuch ? (!/how many/i.test(question) && /[$€£৳₹]\s?\d|\d[.,]\d{2}\b/.test(s) ? 4 : /\d/.test(s) ? 1 : 0) : 0) })).sort((a, b) => b.n - a.n)[0];
     /* a whole sentence, so a condition at its end is kept; only a very long one is cut, at a clause, and marked */
     const line = best?.s ?? p.text;
     if (line.length <= 600) return line;
