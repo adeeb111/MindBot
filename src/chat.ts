@@ -250,6 +250,9 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   }
   /* an answer you taught, for that question or one worded nearly the same (after the app's own answers and the safety
      checks above, so it never stands in for them) */
+  /* things and people you name (entity-talk.ts): which one a name means, merges you state or undo, facts with dates;
+     only a message about a named thing, and only a question about one you told it about */
+  { const En = await import('./entity-talk.ts'); const e = En.entityTurn(text, src.now ?? new Date()); if (e) { note(e.note); return { kind: 'say', text: e.text }; } }
   /* what you tell it about you and your people (said.ts): forgotten, kept, or asked back */
   { const Sd = await import('./said');
     const gone = Sd.forgetOf(text);
@@ -261,7 +264,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     if (Sd.secretSaid(text)) { note('A secret: not kept.'); return { kind: 'say', text: Sd.SECRET }; }
     const told = Sd.tellOf(text);
-    if (told) { if (told.s === 'you') sess.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
+    if (told) { if (told.s === 'you') sess.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); if (told.s === 'you' && !told.neg) { try { (await import('./entity-talk.ts')).noteYours(told.rel, told.o); } catch { /* the fact is kept either way */ } } note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
     const q = Sd.askOf(text);
     if (q) { sess.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
   }

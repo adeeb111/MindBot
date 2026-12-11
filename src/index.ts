@@ -240,5 +240,6 @@ export { BUDGET_MB, type Mode, type ModeInfo } from './modes';
 export type { KeptStore } from './space';
 export { setHost, host, type Host } from './host';
 export type { Doc, Passage } from './find';
-export type { Item, Source, Frame, Evidence, Gap } from './contracts';
+export type { Item, Source, Frame, Evidence, Gap, Scope, Interval } from './contracts';
+export { parseScope, scopeString, parseInterval, validInterval, intervalOf } from './developmental/scope-time.ts';
 export { DEFAULT_INDEX_POLICY, isPlaceholderName, type IndexJob, type IndexEntry, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';

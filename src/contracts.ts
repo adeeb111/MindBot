@@ -27,7 +27,18 @@ export interface Item {
   negated?: boolean;
   /** which app or part it belongs to; none: everywhere */
   scope?: string;
+  /** `scope` read into its parts (developmental/scope-time.ts parseScope); what could not be read stays as text */
+  scoped?: Scope;
+  /** the time the fact holds, as dates (developmental/scope-time.ts); `when` keeps the words it was said in */
+  interval?: Interval;
 }
+
+/** Where a fact holds: an organisation, a place, a project. Older facts kept a plain string; what could not be read
+ *  into a part stays in `text`. */
+export interface Scope { org?: string; place?: string; project?: string; text?: string }
+
+/** When a fact holds: ISO dates (YYYY-MM-DD), both ends included. A missing end is open ("since 2020", "until 2021"). */
+export interface Interval { from?: string; to?: string }
 
 /** A message understood: what it asks for, about what, when, and what "it" or "that" stood for. */
 export interface Frame {
