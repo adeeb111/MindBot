@@ -59,16 +59,23 @@ not to recreate ChatGPT in 30 MB.
 
 ## Status
 
-The code starts from PDFBrick's Ask, exported at PDFBrick `ebdbfe4`:
-- about 5,000 lines of conversation, memory, understanding and facts;
-- 164 tests;
-- the Ask Academy.
+The code started from PDFBrick's Ask, exported at PDFBrick `ebdbfe4`. App-only parts sit behind a host
+(`src/host.ts`). See [CLAUDE.md](CLAUDE.md).
 
-App-only parts sit behind a host (`src/host.ts`). See [CLAUDE.md](CLAUDE.md).
+What is in the repo now:
+- Ask: conversation, memory, understanding and reasoning. 460 tests in all, and two academies with open and sealed
+  question sets.
+- Built-in knowledge: eight CC0 education packages in `education/` (about 2,250 facts and 384 English lessons).
+  Ask answers from the seven fact packages and names the package. See
+  [docs/EDUCATION-PACKAGES.md](docs/EDUCATION-PACKAGES.md).
+- Grammar packs for ten languages, as data: English, Spanish, Hindi, French, Portuguese, Russian, Arabic, Bengali,
+  Urdu and Chinese. No native speaker has checked them yet. See [docs/GRAMMAR-PACKS.md](docs/GRAMMAR-PACKS.md).
+- The V2 learning engine in `src/developmental/`, its SDK, and examiner tools for exams kept outside the repo.
+- Timings from `npm run benchmark` in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
-
-Phase 0: the design, the formats, and a proof-of-concept experiment (100 unseen documents, sealed questions) before
-the full build. See **[docs/THEORY.md](docs/THEORY.md)** for how and why it works, and the plan.
+Not done: a run on a real low-end PC, use inside PDFBrick and the other apps, and exams held outside this repo.
+See [docs/V2-IMPLEMENTATION-TRACKER.md](docs/V2-IMPLEMENTATION-TRACKER.md) and
+**[docs/THEORY.md](docs/THEORY.md)** for how and why it works.
 
 ## Licence
 

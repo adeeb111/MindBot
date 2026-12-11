@@ -160,16 +160,16 @@ The Ask Academy scores 0/20 on its safety group (requests like combining files a
 | --- | --- | --- |
 | 1 | Complete V2 architecture | Partly. Core, education, SDK and app layers are separated and merged. Legacy semantic stores are only partly migrated. |
 | 2 | Foundational English education and linguistic resources | Partly. English grammar pack and examples-based learning work. No large lexicon ships; NextKB was checked (CC BY 4.0, needs attribution) and is too big for a 4 GB machine. |
-| 3 | Multilingual learning mechanisms | Partly. Any script can be learned from examples and aligned translations. Grammar packs for English, Spanish and Hindi; seven more of the top 10 are not written. |
+| 3 | Multilingual learning mechanisms | Partly. Any script can be learned from examples and aligned translations. Grammar packs for all 10 languages (English, Spanish, Hindi, French, Portuguese, Russian, Arabic, Bengali, Urdu, Chinese). No native speaker has checked them. |
 | 4 | PDFBrick OCR and document extraction | Partly. The SDK adapter and budgets are done. It has not been run inside PDFBrick. |
-| 5 | Portable education packages | Started. Grammar packs are validated data. No pack format for sharing learned memory yet. |
+| 5 | Portable education packages | Done in code. Package format with signatures, pinned digests, dependencies and rollback; eight foundational packages ship. No format for sharing learned memory yet. |
 | 6 | Stabilize the shared SDK | Partly. Perception and research APIs are in place. No versioned API contract yet. |
 | 7 | Independent learning and generalization experiments | Partly. The research experiment and language verification pass. Data is synthetic and the examiner is not independent yet. |
 | 8 | Regression, security and performance testing | Partly. Real test suite, typecheck, site build, two reviews and timings done. Browser run and low-end hardware run are still needed. |
 
 ### Next
 
-Open the site build in a real browser. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
+Open the site build in a real browser. Have native speakers check the grammar packs. Run the perception adapter inside PDFBrick.
 
 ## Audit findings MB-R31 to MB-R42 (11 December 2026)
 
@@ -200,8 +200,8 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | --- | --- | --- | --- |
 | 1 | Genesis: innate reasoning (abduction, analogy, counterfactuals, time, space, units, probability, part-whole, causation vs correlation) | Done in code, Phase 1 (`reasoning.ts`, `genesis.ts` v2 units) | P0 |
 | 2 | MIR: universal meaning (nested propositions, tense, events, quantifiers, beliefs, multi-entity relations, independent validation) | Done in code, Phase 1 (attitudes, exceptions, time on statements) | P0 |
-| 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial: 7 CC0 subject packages (release 1.1.0, about 2,250 facts) and foundations-english (384 lessons), pinned in `education/`. Not yet enough depth to pass a school-level exam | P1 |
-| 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial: Phase 4 added `langtools.ts` (direction, language runs in mixed text, learned affixes, idioms) and a test that transliterated text is identified once taught. Grammar packs exist for English, Spanish and Hindi (general engine, docs/GRAMMAR-PACKS.md); packs for the other seven of the top 10 are not written | P1 |
+| 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial: 7 CC0 subject packages (about 2,250 facts; releases 1.1.0 and 1.1.1 after a fact review) and foundations-english (384 lessons, 1.0.1), pinned in `education/`. `tests/education-consistency.test.ts` checks slugs, argument order, contradictions and logic equivalences. Ask answers from the seven fact packages. Not yet enough depth to pass a school-level exam, and no subject expert has reviewed the facts | P1 |
+| 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial: Phase 4 added `langtools.ts` (direction, language runs in mixed text, learned affixes, idioms) and a test that transliterated text is identified once taught. Grammar packs exist for all 10 languages: English on the first engine, and Spanish, Hindi, French, Portuguese, Russian, Arabic, Bengali, Urdu and Chinese on the general engine (docs/GRAMMAR-PACKS.md lists each one's limits). No native speaker has checked any pack, and the grammar packs are not used by Ask | P1 |
 | 5 | Perception (PDFBrick OCR in place, tables, headings, spreadsheets, slides, HTML/JSON/CSV, code, logs, large documents) | Done in code, Phase 4 (`sdk/formats.ts`: CSV, JSON, HTML, Markdown, code comments and names, logs, host-opened tables and slides, reading in pieces). Opening xlsx/pptx files stays the host's job | P1 |
 | 6 | Scholar: learning from ordinary paragraphs across documents | Done in code, Phase 3 (`paragraphs.ts`: eight English sentence shapes, plurals, negation, hedges skipped, cross-document counts and disputes). Other languages and complex sentences are not read | P1 |
 | 7 | Cognitive Compiler: learning reasoning rules, exceptions, multi-step patterns, as declarative data only | Done in code, Phase 3 (`compiler.ts`: same, inverse, property and two-step rules with learned exceptions, held-out check) | P0 |
@@ -216,7 +216,7 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | 16 | Portable education packages: format, signatures, dependencies, rollback, no code | Done in code, Phase 2 (`package.ts`, `docs/EDUCATION-PACKAGES.md`) | P1 |
 | 17 | Shared SDK: stable versioned API, cancellation, host tools, examples, product integration | Partial: Phase 5 added `sdk/mind.ts` (version 2.0.0, frozen surface guarded by a test), `docs/SDK.md` and a working example. Putting it inside PDFBrick and the other apps is still to do in those repos | P0 |
 | 18 | Security, privacy, reliability: threat model, source authorization, isolation, crash and concurrency tests | Done in code, Phase 6 (`docs/THREAT-MODEL.md`, `tests/phase6-reliability.test.ts`: failed saves, corrupted store, tampered backup, one change at a time, grants, untrusted input) | P0 |
-| 19 | Performance: measured memory, CPU, latency, 4 GB dual-core run, limits that stop work | Partial: Phase 6 added `npm run benchmark` and `docs/PERFORMANCE.md` (also run on two cores with a 1 GB heap). A run on real 4 GB dual-core hardware is still to do | P0 |
+| 19 | Performance: measured memory, CPU, latency, 4 GB dual-core run, limits that stop work | Partial: `npm run benchmark` and `docs/PERFORMANCE.md` (also run on two cores with a 1 GB heap) now cover installing all 8 packages, the 10 grammar packs and Ask's general knowledge (which does not load in plain Node, so it is reported, not timed). The restraint policy (`restraint.ts`) limits indexing to a side feature's share. A run on real 4 GB dual-core hardware is still to do | P0 |
 | 20 | Independent examiner: frozen versions, independent material, external custody, baselines, signed releases | Infrastructure in code: frozen exams, signed records and releases, custody check (R34), external-custody commands (`scripts/exam.ts`, docs/EXAMINER.md). Independent material and the second account or machine are the owner's to set up | P0 |
 
 Roadmap: Phase 1 foundation (1, 2, 8, 9, migration, regressions). Phase 2 education (3, 16). Phase 3 acquired intelligence (6, 7, 10, 11, 12). Phase 4 perception and communication (4, 5, 13). Phase 5 reuse (14, 15, 17). Phase 6 qualification (18, 19, 20). Not planned: mandatory LLMs, GPU inference, unrestricted computer control, self-modifying code, mandatory cloud, voice cloning, emotional simulation, massive pretrained bundles.
@@ -228,13 +228,21 @@ run: Phase 1 b362596, Phase 2 e3a9668, Phase 3 733573f, Phase 4 fa53756, Phase 5
 After it: 54 test files, 319 tests pass. Ask Academy open 180/200 (safety needs the host), sealed 106/200;
 Conversation Academy open 52/52, sealed 46/52. All unchanged.
 
-Still open, and why:
-- Grammar packs for 10 languages: English, Spanish and Hindi have one. The general engine takes the other seven as data, but each needs per-language work and checking by a speaker.
-- Foundational education depth: seven small packages; no English lessons; far from school-level.
-- New modules (packages, compiler, scholar, conversation, procedures, mentor) are in the SDK but not wired into Ask
-  or the chat page, so the Academy scores don't use them yet.
-- A run on real 4 GB dual-core hardware; product integration in PDFBrick and the other apps; examiner custody on a
-  separate account or machine. None can be done from this repo.
+Still open, and why (updated after the grammar, education, Ask and examiner work that followed):
+- Grammar packs: all 10 are written, each with its limits in docs/GRAMMAR-PACKS.md. None has been checked by a
+  native speaker. Ask does not use them yet.
+- Foundational education: seven subject packages at school-level depth and 384 English lessons. Facts were reviewed
+  by hand and are guarded by a consistency test. Still not enough to pass a school-level exam, and no subject expert
+  has reviewed them.
+- Ask uses the seven fact packages and the generic rules in reason.ts. The conversation, compiler, scholar,
+  procedures, mentor and grammar modules are in the SDK but not wired into Ask or the chat page, so the Academy
+  scores don't use them.
+- Ask's general knowledge does not load in plain Node (its JSON imports need an import attribute). The site bundle
+  is not affected. The benchmark reports it as not measured until this is fixed.
+- A run on real 4 GB dual-core hardware; product integration in PDFBrick and the other apps.
+- Sealed exams outside the repo. The custody commands exist (scripts/exam.ts, docs/EXAMINER.md), but the sealed
+  sets in tests/academy and tests/convo still live in this repo, and the key and the second account or machine are
+  the owner's to set up. None of this can be done from this repo.
 
 ## Wired into Ask (11 December 2026, branch work/integrate)
 
@@ -258,5 +266,5 @@ Measured: Ask Academy open 180, sealed 106; Conversation Academy open 52/52, sea
 academies ask almost nothing a package answers). New open benchmark tests/knowledge: 49/49 (8/49 before). Chat turn
 p95 about 2.3 ms (2.0 before). Site bundle +238 KB (the package data).
 
-Not wired yet: the English lessons package (language only, the costliest to install), the compiler, scholar,
-conversation, procedures, mentor and grammar modules, and package answers when files give only a "closest" match.
+Not wired yet: the English lessons package (language only), the compiler, scholar, conversation, procedures,
+mentor and grammar modules, and package answers when files give only a "closest" match.
