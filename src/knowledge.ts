@@ -191,6 +191,22 @@ export function saveKnow(k: Know) { kept = k; void kvSet(KEY, k, 500_000); }
 export async function loadKnow(): Promise<Know | null> { if (kept === undefined) kept = await kvGet<Know>(KEY); return kept; }
 export function know(): Know | null { return kept ?? null; }
 export function forgetKnow() { kept = null; void kvDel(KEY); }
+/** Takes one file out of what was learned across your files (forget.ts): its facts, definitions, quotes, and the
+ *  names only it gave. Whether anything went. */
+export async function forgetKnowFrom(path: string): Promise<boolean> {
+  const k = await loadKnow();
+  if (!k) return false;
+  const facts = k.facts.filter(f => f.path !== path), quotes = k.quotes.filter(q => q.path !== path), books = k.books.filter(b => b !== path);
+  const defs: Record<string, Def> = {}, names: Know['names'] = {};
+  for (const [t, d] of Object.entries(k.defs)) if (d.path !== path) defs[t] = d;
+  for (const [n, v] of Object.entries(k.names)) { const files = v.files.filter(f => f !== path); if (files.length) names[n] = { n: files.length === v.files.length ? v.n : files.length, files }; }
+  const near: Know['near'] = {};
+  for (const [n, l] of Object.entries(k.near)) if (names[n]) { const left = l.filter(x => names[x]); if (left.length) near[n] = left; }
+  const changed = facts.length !== k.facts.length || quotes.length !== k.quotes.length || books.length !== k.books.length ||
+    Object.keys(defs).length !== Object.keys(k.defs).length || JSON.stringify(names) !== JSON.stringify(k.names);
+  if (changed) saveKnow({ ...k, facts, quotes, books, defs, names, near });
+  return changed;
+}
 
 // ---- asking it
 

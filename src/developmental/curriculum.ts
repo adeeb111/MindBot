@@ -271,15 +271,38 @@ async function checkClaims(o: SliceOptions, state: CurriculumState, packages: Ed
     else if (same?.status === "accepted") { accepted.push(claim); promote.push(claim); }
     else pending.push({ ...claim, tries: claim.tries + 1 });
   }
-  if (promote.length) {
-    const all = accepted.slice(-MAX_ACCEPTED);
-    const facts1: Fact[] = all.map((c, n) => ({ id: `mentor.${n}`, source: "mentor-accepted", revision: "r" + all.length, atom: c.atom, negative: c.negative,
-      provenance: { origin: c.source, scope: "mentor-accepted", observedAt: c.at, extraction: "manual" } }));
-    const bytes = new TextEncoder().encode(JSON.stringify(facts1.map(f => [f.atom, f.negative, f.provenance?.origin])));
-    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(b => b.toString(16).padStart(2, "0")).join("");
-    await o.mind.replaceSource({ source: "mentor-accepted", revision: "r" + all.length, digest }, facts1);
-  }
+  if (promote.length) await promoteAccepted(o.mind, accepted);
   return { pending, accepted, rejected };
+}
+
+/** The accepted claims as the one source "mentor-accepted" in the research engine, replacing what it held. Each
+ *  write is a new revision (the count and the content's digest; a set seen before gets a further mark), so a set that
+ *  shrank and grew again, or stays at the cap, never reuses a revision the engine already has. */
+async function promoteAccepted(mind: MindBotV2, accepted: LearnedClaim[]) {
+  const all = accepted.slice(-MAX_ACCEPTED);
+  if (!all.length) { await mind.forget("mentor-accepted"); return; }
+  const bytes = new TextEncoder().encode(JSON.stringify(all.map(c => [c.atom, c.negative, c.source])));
+  const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const used = new Set(mind.revisionsOf("mentor-accepted"));
+  let revision = "r" + all.length + "." + digest.slice(0, 12);
+  for (let n = 2; used.has(revision); n++) revision = "r" + all.length + "." + digest.slice(0, 12) + "." + n;
+  const facts1: Fact[] = all.map((c, n) => ({ id: `mentor.${n}`, source: "mentor-accepted", revision, atom: c.atom, negative: c.negative,
+    provenance: { origin: c.source, scope: "mentor-accepted", observedAt: c.at, extraction: "manual" } }));
+  await mind.replaceSource({ source: "mentor-accepted", revision, digest }, facts1);
+}
+
+/** Forgets every claim that came from `source` (a document forgotten, forget.ts): waiting, accepted or refused. When
+ *  an accepted one went and `mind` is given, the claims the engine treats as accepted are written again without it.
+ *  How many claims went. */
+export async function forgetClaimsFrom(kept: Pick<Kept, "getItem" | "setItem">, source: string, mind?: MindBotV2): Promise<number> {
+  const state = readState(kept);
+  const pending = state.pending.filter(c => c.source !== source), accepted = state.accepted.filter(c => c.source !== source);
+  const rejected = state.rejected.filter(r => r.claim.source !== source);
+  const gone = state.pending.length - pending.length + state.accepted.length - accepted.length + state.rejected.length - rejected.length;
+  if (!gone) return 0;
+  writeState(kept, { ...state, pending, accepted, rejected });
+  if (mind && accepted.length !== state.accepted.length) await promoteAccepted(mind, accepted);
+  return gone;
 }
 
 /** Queues a claim read in a document or said in conversation for the mentor desk. Returns false when it is malformed

@@ -252,6 +252,15 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
      checks above, so it never stands in for them) */
   /* what you tell it about you and your people (said.ts): forgotten, kept, or asked back */
   { const Sd = await import('./said');
+    /* "forget what I told you about my car" is "forget my car"; "forget everything I said about Sam" takes every fact
+       you stated with Sam in it (forget.ts forgetAbout) */
+    const about = /^\s*(?:please\s+)?forget\s+(?:what|everything|all(?:\s+that)?|anything)\s+(?:i(?:'ve|\s+have)?|i)\s+(?:told\s+you|said(?:\s+to\s+you)?|mentioned)\s+about\s+(.{1,80}?)\s*[.!]?$/i.exec(text.replace(/[’`]/g, "'"));
+    if (about) {
+      const what = about[1].replace(/^(?:the|a|an)\s+/i, '');
+      const n = /^my\s+/i.test(what) ? Sd.forgetOf(`forget ${what}`) ?? 0 : await (await import('./forget')).forgetAbout(what);
+      note(n ? `Forgot ${n} fact${n === 1 ? '' : 's'} you had stated about ${what}.` : `Nothing you stated was about ${what}.`);
+      return { kind: 'say', text: n ? `Done, I've forgotten what you told me about ${what}.` : `You haven't told me anything about ${what}, so there's nothing to forget.` };
+    }
     const gone = Sd.forgetOf(text);
     if (gone) { note(`Forgot ${gone} fact${gone === 1 ? '' : 's'} you had stated.`); return { kind: 'say', text: 'Done, I\'ve forgotten that.' }; }
     if (/^\s*(?:what(?:'s|s|\s+is)\s+my\s+name|what\s+do\s+you\s+call\s+me|who\s+am\s+i|do\s+you\s+(?:know|remember)\s+my\s+name|remind\s+me\s+(?:of\s+)?my\s+name)(?:\s+again)?\s*\??\s*$/i.test(t)) {

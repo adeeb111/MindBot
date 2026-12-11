@@ -97,6 +97,25 @@ export function saveGraph(g: Graph) { kept = g; void kvSet(KEY, g, 500_000); }
 export async function loadGraph(): Promise<Graph | null> { if (kept === undefined) kept = await kvGet<Graph>(KEY); return kept; }
 export function graph(): Graph | null { return kept ?? null; }
 export function forgetGraph() { kept = null; void kvDel(KEY); }
+/** Takes one file out of how your files connect (forget.ts): the companies it named, what it pays or replaces, and
+ *  its steps in a bill's story. Whether anything went. */
+export async function forgetGraphFrom(path: string): Promise<boolean> {
+  const g = await loadGraph();
+  if (!g) return false;
+  const companies: Graph['companies'] = {};
+  for (const [k, c] of Object.entries(g.companies)) { const docs = c.docs.filter(d => d !== path); if (docs.length) companies[k] = { ...c, docs }; }
+  const pays = g.pays.filter(([a, b]) => a !== path && b !== path), versions = g.versions.filter(([a, b]) => a !== path && b !== path);
+  const life: Graph['life'] = {};
+  for (const [k, l] of Object.entries(g.life)) {
+    if (k === path) continue;
+    const steps = l.steps.filter(x => x.path !== path);
+    if (steps.length) life[k] = { stage: steps[steps.length - 1].stage, steps };
+  }
+  const next = { ...g, companies, pays, versions, life };
+  const changed = JSON.stringify(next) !== JSON.stringify(g);
+  if (changed) saveGraph(next);
+  return changed;
+}
 
 /** A bill's stage and story, when the graph knows it. */
 export const lifeOf = (path: string) => graph()?.life[path];

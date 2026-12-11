@@ -5,7 +5,7 @@
 // A question is searched with them too, a related word counting for less than the word you used. Learned again only
 // when the index changes; small (a few thousand words, a handful of neighbours each), within its budget.
 import { onSpace } from './space';
-import { kvGet, kvSet } from './askdb';
+import { kvGet, kvSet, kvDel } from './askdb';
 import { terms } from './find';
 
 export interface Vocab { acronyms: Record<string, string>; near: Record<string, [string, number][]>; files: number; at: number }
@@ -22,6 +22,9 @@ onSpace(() => { learned = { acronyms: {}, near: {}, files: 0, at: 0 }; read = nu
 /** Reads what was learned into memory (once a session; the warm-up after indexing and Ask call it). */
 export const loadVocab = () => read ??= kvGet<Vocab>(KEY).then(v => { if (v?.near && !learned.at) learned = v; }).catch(() => undefined);
 const keep = () => { void kvSet(KEY, learned, 300_000); };
+/** Forgets every word meaning learned from your files ("forget my files", forget.ts). It is learned across all files
+ *  together, so one document can't be taken out of it on its own. */
+export const forgetVocab = () => { learned = { acronyms: {}, near: {}, files: 0, at: 0 }; read = null; void kvDel(KEY); };
 
 /* "Purchase Order (PO)" and "PO (Purchase Order)": the capitals of the words are the letters of the acronym */
 const LONG_SHORT = /\b((?:[A-Z][a-z]+[\s-]+(?:(?:of|and|for|the|&)[\s-]+)?){1,5}[A-Z][a-z]+)\s*\(\s*([A-Z][A-Z0-9&]{1,7})\s*\)/g;

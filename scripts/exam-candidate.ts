@@ -53,7 +53,7 @@ let n = 0;
 for await (const line of createInterface({ input: process.stdin })) {
   if (!line.trim()) continue;
   const q = JSON.parse(line) as { id: string; prompt: string; docs: { name: string; text: string }[] };
-  const docs = q.docs.map((d, i) => ({ path: `exam/${i}/${d.name}`, name: d.name, units: [{ where: "text", text: d.text }] }));
+  const docs = (q.docs ?? []).map((d, i) => ({ path: `exam/${i}/${d.name}`, name: d.name, units: [{ where: "text", text: d.text }] }));
   let answer = "";
   try {
     const bot = createMindBot({ space: `exam-${++n}` });

@@ -12,6 +12,9 @@ export const setSpace = (name: string) => {
   for (const r of resets) r();
 };
 export const space = () => ns;
+/** Lets go of everything modules hold in memory for the namespace, as a change of namespace does (forget.ts, after
+ *  what the namespace kept was cleared). Each reset runs even when another fails. */
+export const letGo = () => { for (const r of resets) { try { r(); } catch { /* the rest still go */ } } };
 
 interface Kept { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void; keys(): string[]; clear(): void }
 /** Where an app keeps what MindBot keeps until forgotten, instead of the browser's localStorage: for a Node host, a

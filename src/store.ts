@@ -104,6 +104,11 @@ export function sync(docs: FileDoc[]): FileItem[] {
 }
 export const fileItems = () => [...byFile.values()].flatMap(x => x.items);
 export function forgetFiles() { byFile.clear(); rejectedLog.length = 0; }
+/** Forgets one file's facts (and what was rejected from it); whether it had any. */
+export function forgetFile(path: string): boolean {
+  const had = byFile.delete(path);
+  return had;
+}
 
 /** The facts whose label holds the words asked about ("rent" finds "monthly rent"), best first. */
 export function factsFor(label: string, about?: string): FileItem[] {

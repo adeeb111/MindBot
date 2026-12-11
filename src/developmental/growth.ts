@@ -1,7 +1,9 @@
 import {DevelopmentalLab, type Example, type Meaning} from "./lab.ts";
 export type Act = "acknowledge"|"clarify"|"answer"|"close";
 export type Experience = {kind:"language";example:Example}|{kind:"feedback";context:string;act:Act;reward:-1|1}|{kind:"reject";text:string};
-type Entry={id:number;event:Experience};
+/** Where an experience came from in the research engine's memory (MIR evidence: a fact's source, revision and id). */
+export type ExperienceRef={source:string;revision:string;id:string};
+type Entry={id:number;event:Experience;ref?:ExperienceRef};
 const acts:Act[]=["acknowledge","clarify","answer","close"];
 const bounded=(x:unknown):x is string=>typeof x==="string"&&x.trim().length>0&&x.length<=256;
 function valid(e:Experience):boolean {
@@ -10,6 +12,7 @@ function valid(e:Experience):boolean {
  return e.kind==="reject"&&bounded(e.text);
 }
 const copy=<T>(x:T):T=>JSON.parse(JSON.stringify(x)) as T;
+const validRef=(r:unknown):r is ExperienceRef=>!!r&&typeof r==="object"&&["source","revision","id"].every(k=>bounded((r as Record<string,unknown>)[k]));
 export class Growth {
  private journal:Entry[]=[];
  private cursor=0;
@@ -20,9 +23,17 @@ export class Growth {
  private questions=new Set<string>();
  private readonly enabled:boolean;
  constructor(enabled=true){this.enabled=enabled;}
- observe(event:Experience):number|undefined{
-  if(!this.enabled||this.journal.length>=1000||!valid(event))return;
-  const id=this.next++;this.journal.push({id,event:copy(event)});return id;
+ /** Journals an experience. `ref`: the MIR evidence it was read from (v2.ts experience), so every proof this view
+  *  gives can be traced back to the facts it stands on (evidence()). */
+ observe(event:Experience,ref?:ExperienceRef):number|undefined{
+  if(!this.enabled||this.journal.length>=1000||!valid(event)||(ref!==undefined&&!validRef(ref)))return;
+  const id=this.next++;this.journal.push({id,event:copy(event),...(ref?{ref:copy(ref)}:{})});return id;
+ }
+ /** The MIR evidence behind journal entries (a path's proof, an association's ids), in order; entries observed
+  *  without a reference are left out. */
+ evidence(ids:number[]):ExperienceRef[]{
+  const byId=new Map(this.journal.map(e=>[e.id,e.ref]));
+  return ids.flatMap(id=>{const r=byId.get(id);return r?[copy(r)]:[];});
  }
  // Explicit host-driven consolidation; no timers, filesystem access or external calls.
  sleep(limit=32):number{
@@ -108,7 +119,7 @@ export class Growth {
  static restore(data:ReturnType<Growth["snapshot"]>):Growth{
   if(!data||data.version!==1||!Array.isArray(data.journal)||data.journal.length>1000||!Number.isSafeInteger(data.cursor)||data.cursor<0||data.cursor>data.journal.length||!Number.isSafeInteger(data.next)||data.next<1)throw new Error("Invalid snapshot");
   let last=0;
-  for(const e of data.journal){if(!e||!Number.isSafeInteger(e.id)||e.id<=last||e.id>=data.next||!e.event||!valid(e.event))throw new Error("Invalid entry");last=e.id;}
+  for(const e of data.journal){if(!e||!Number.isSafeInteger(e.id)||e.id<=last||e.id>=data.next||!e.event||!valid(e.event)||(e.ref!==undefined&&!validRef(e.ref)))throw new Error("Invalid entry");last=e.id;}
   const g=new Growth();g.journal=copy(data.journal);g.next=data.next;g.rebuild(data.cursor);return g;
  }
  stats(){return {pending:this.journal.length-this.cursor,processed:this.cursor,relations:this.facts.size,language:this.language.stats(),policyContexts:this.policy.size};}
