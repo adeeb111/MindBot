@@ -5,6 +5,8 @@
 // be looked through and cleared.
 
 import { local } from './space';
+import { mirror } from './developmental/migrate.ts';
+import { remove as removeKept, type Kind } from './developmental/paged-store.ts';
 export interface Glossed { term: string; means: string }
 export interface Pin { q: string; text: string; cites: { path: string; name: string; where: string; page?: number }[]; at: number }
 
@@ -45,13 +47,24 @@ export function store(p: Part, list: unknown[]): boolean {
       text = JSON.stringify(keep);
     }
   }
-  try { local.setItem(KEYS[p], text); return true; } catch { return false; }
+  try { local.setItem(KEYS[p], text); } catch { return false; }
+  /* the parts kept whole are kept in the one store too (developmental/migrate.ts): what you asked it to remember is
+     then a fact V2 reasoning reads. said and answers write the store themselves (said.ts, taught.ts), since their
+     store keeps more than the old budget does. */
+  if (p === 'life' || p === 'glossary' || p === 'pins') { try { mirror(p, JSON.parse(text)); } catch { /* the old part still has it */ } }
+  return true;
 }
 
 export function usage(): { part: Part; used: number; budget: number; count: number }[] {
   return (Object.keys(KEYS) as Part[]).map(p => { const raw = (() => { try { return local.getItem(KEYS[p]) ?? ''; } catch { return ''; } })(); return { part: p, used: size(raw), budget: BUDGET[p], count: raw ? read(p).length : 0 }; });
 }
-export function clearPart(p: Part) { try { local.removeItem(KEYS[p]); } catch { /* nothing kept */ } }
+const KEPT: Partial<Record<Part, Kind>> = { said: 'said', answers: 'answers', life: 'life', glossary: 'glossary', pins: 'pins' };
+export function clearPart(p: Part) {
+  try { local.removeItem(KEYS[p]); } catch { /* nothing kept */ }
+  /* cleared from the one store too, so a cleared part never comes back from there */
+  const k = KEPT[p];
+  if (k) { try { removeKept(k, () => true); if (p === 'life') removeKept('said', x => x.id.startsWith('said-life:')); } catch { /* nothing kept there */ } }
+}
 
 // ---- the glossary: your words ("PO means purchase order"), used when searching
 export const glossary = (): Glossed[] => read<Glossed>('glossary');
