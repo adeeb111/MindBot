@@ -168,6 +168,21 @@ export function isPlaceholderName(path: string): boolean {
   return path.split(/[\\/]/).some(part => /\.icloud$/i.test(part));
 }
 
+const count = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : 0);
+/** Kept state as read back, each part checked: a damaged value never lifts a cap or the wait. A full index dated in
+ *  the future (the clock was wrong then) counts as done now, so the wait is never longer than the cooldown. */
+function sane(raw: Partial<State>, now: number): State {
+  const s = fresh(typeof raw.day === "string" ? raw.day : dayOf(now));
+  const last = typeof raw.lastFull === "number" && Number.isFinite(raw.lastFull) ? raw.lastFull : null;
+  s.lastFull = last !== null && last > now ? now : last;
+  s.cursor = typeof raw.cursor === "string" ? raw.cursor : null;
+  s.inPass = raw.inPass === true;
+  s.dayFiles = count(raw.dayFiles);
+  s.dayBytes = count(raw.dayBytes);
+  s.paused = typeof raw.paused === "string" ? raw.paused.slice(0, 200) : null;
+  return s;
+}
+
 const valid = (p: IndexPolicy) => Object.values(p).every(n => typeof n === "number" && Number.isFinite(n) && n >= 0) &&
   p.maxDutyCycle > 0 && p.maxDutyCycle <= 1 && p.sliceMs > 0;
 
@@ -192,7 +207,7 @@ export class Indexer {
     let state: State | undefined;
     try {
       const raw = JSON.parse(this.store.getItem(KEY) ?? "null") as State | null;
-      if (raw && raw.v === 1) state = { ...fresh(dayOf(this.now())), ...raw };
+      if (raw && raw.v === 1) state = sane(raw, this.now());
     } catch { /* unreadable: start over */ }
     state ??= fresh(dayOf(this.now()));
     if (!this.o.store) cached = { ns: this.ns, state: { ...state } };
@@ -333,15 +348,16 @@ export class Indexer {
       if (d) return stop("device", d);
       const h = heap();
       if (startHeap !== undefined && h !== undefined && h - startHeap > p.maxHeapGrowthMB * 1048576) return stop("memory");
-      if (report.files >= p.maxFilesPerPass) return stop("files");
-      if (state.dayFiles >= p.maxFilesPerDay) return stop("day-files");
       const size = typeof e.size === "number" && Number.isFinite(e.size) && e.size >= 0 ? e.size : undefined;
-      if (size !== undefined && report.files > 0 && report.bytes + size > p.maxBytesPerPass) return stop("bytes");
-      if (size !== undefined && state.dayBytes + size > p.maxBytesPerDay && report.files > 0) return stop("day-bytes");
-
+      /* files that are never opened are passed over first: they cost nothing and use no cap */
       const why = this.notLocal(e);
       if (why) { skip(e.path, why); state.cursor = e.path; continue; }
       if (size !== undefined && size > p.maxFileBytes) { skip(e.path, "too-big"); state.cursor = e.path; continue; }
+      if (report.files >= p.maxFilesPerPass) return stop("files");
+      if (state.dayFiles >= p.maxFilesPerDay) return stop("day-files");
+      /* (bytes already read count even when the listing gave no sizes) */
+      if (report.bytes >= p.maxBytesPerPass || (size !== undefined && report.files > 0 && report.bytes + size > p.maxBytesPerPass)) return stop("bytes");
+      if (state.dayBytes >= p.maxBytesPerDay || (size !== undefined && report.files > 0 && state.dayBytes + size > p.maxBytesPerDay)) return stop("day-bytes");
       try {
         const content = await job.read(e);
         const n = typeof content === "string" ? content.length : content?.byteLength ?? 0;

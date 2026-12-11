@@ -120,7 +120,7 @@ export function forgetOf(text: string): number | null {
 
 /** What a question asks about you, from what you said: { rel } of "you", or null when it isn't one. */
 export function askOf(text: string): { s: string; rel: string } | null {
-  const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '').replace(/^(?:so|and|ok|okay|hey|um+)\b[,\s]*/i, '');
+  const t = text.trim().replace(/[’`]/g, '\'').replace(/\?+\s*$/, '').trimEnd().replace(/^(?:so|and|ok|okay|hey|um+)\b[,\s]*/i, '');
   let m: RegExpExecArray | null;
   if (/^(?:what|which)\s+car\s+do\s+i\s+(?:have|drive|own)|^what\s+do\s+i\s+drive$/i.test(t)) return { s: 'you', rel: 'car' };
   if ((m = /^what\s+(colou?r|year|make|model|size|brand|kind|type)\s+is\s+my\s+([a-z]+)(?:\s+again)?$/i.exec(t))) return { s: 'you', rel: `${relOf(m[2])} ${relOf(m[1])}` };

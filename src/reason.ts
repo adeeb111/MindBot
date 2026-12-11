@@ -40,7 +40,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 
 /** An answer reasoned from what you said, or null when the question isn't one it can reason about. */
 export function reasonOf(text: string): { text: string; using: Item[]; truth?: Truth } | null {
-  const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '');
+  const t = text.trim().replace(/[’`]/g, '\'').replace(/\?+\s*$/, '').trimEnd();
   let m: RegExpExecArray | null;
   const N = `(${NAME})`;
   const rx = (s: string) => new RegExp(`^${s}$`, 'iu');
@@ -145,9 +145,9 @@ export function reasonOf(text: string): { text: string; using: Item[]; truth?: T
    ("a whale is not a fish") blocks a conclusion that would contradict it. */
 const v = (relation: string, ...args: string[]): Atom => ({ relation, args });
 const GENERIC: GenericRule[] = [
-  { id: 'capital-is-in', if: [v('capital-of', '?x', '?y')], then: v('located-in', '?x', '?y') },
-  { id: 'in-is-in', if: [v('located-in', '?x', '?y'), v('located-in', '?y', '?z')], then: v('located-in', '?x', '?z') },
-  { id: 'part-of-part', if: [v('part-of', '?x', '?y'), v('part-of', '?y', '?z')], then: v('part-of', '?x', '?z') },
+  { id: 'capital-is-in', if: [v('capital-of', '?x', '?y')], then: v('located-in', '?x', '?y'), unless: [v('not-located-in', '?x', '?y')] },
+  { id: 'in-is-in', if: [v('located-in', '?x', '?y'), v('located-in', '?y', '?z')], then: v('located-in', '?x', '?z'), unless: [v('not-located-in', '?x', '?z')] },
+  { id: 'part-of-part', if: [v('part-of', '?x', '?y'), v('part-of', '?y', '?z')], then: v('part-of', '?x', '?z'), unless: [v('not-part-of', '?x', '?z')] },
   { id: 'member-of-kind', if: [v('member', '?x', '?c'), v('subclass', '?c', '?d')], then: v('member', '?x', '?d'), unless: [v('not-member', '?x', '?d')] },
   { id: 'kind-of-kind', if: [v('subclass', '?c', '?d'), v('subclass', '?d', '?e')], then: v('subclass', '?c', '?e'), unless: [v('not-subclass', '?c', '?e')] },
   { id: 'lives-in-where', if: [v('lives-in', '?p', '?x'), v('located-in', '?x', '?y')], then: v('lives-in', '?p', '?y') },
@@ -305,7 +305,7 @@ function amountOf(thing: string): { v: number; cur: string; at: FileLine } | nul
 /** Sums and comparisons of amounts named in your files: "the rent plus the deposit", "which is more, the rent or
  *  the deposit?", "is the deposit bigger than the rent?". Each amount is the file's own, with where it is. */
 export function fileMath(text: string): { text: string; cites: FileLine[] } | null {
-  const t = text.trim().replace(/[’`]/g, '\'').replace(/\s*\?+\s*$/, '');
+  const t = text.trim().replace(/[’`]/g, '\'').replace(/\?+\s*$/, '').trimEnd();
   let m: RegExpExecArray | null, op: '+' | '-' | 'cmp' | 'cmp-big' | 'cmp-small' | null = null, a = '', b = '';
   if ((m = /^(?:what(?:'s|\s+is)\s+|how\s+much\s+is\s+)?(?:the\s+)?(.+?)\s+(?:plus|and|\+)\s+(?:the\s+)?(.+?)(?:\s+(?:together|combined|in\s+total|altogether))?$/i.exec(t)) && /plus|\+|together|combined|total|altogether/i.test(t)) { op = '+'; [a, b] = [m[1], m[2]]; }
   else if ((m = /^(?:what(?:'s|\s+is)\s+)?(?:the\s+)?(?:difference\s+between\s+)?(?:the\s+)?(.+?)\s+(?:minus|and|-)\s+(?:the\s+)?(.+)$/i.exec(t)) && /minus|difference/i.test(t)) { op = '-'; [a, b] = [m[1], m[2]]; }
@@ -326,7 +326,7 @@ export function fileMath(text: string): { text: string; cites: FileLine[] } | nu
 
 /** "did I pay Acme?", "is the Acme invoice paid?": yes only when a file says it was paid; a bill is not a payment. */
 export function paidOf(text: string, lines: FileLine[]): { text: string; cites: FileLine[] } | null {
-  const t = text.trim().replace(/\s*\?+\s*$/, '');
+  const t = text.trim().replace(/\?+\s*$/, '').trimEnd();
   const m = /^(?:did\s+(?:i|we)\s+(?:already\s+)?pay|have\s+(?:i|we)\s+paid|is\s+(?:the\s+)?(.+?)\s+(?:invoice|bill)\s+paid|was\s+(?:the\s+)?(.+?)\s+(?:invoice|bill)\s+paid)\s*(?:the\s+)?(.*?)(?:\s+(?:invoice|bill))?$/i.exec(t);
   if (!m) return null;
   const who = (m[1] ?? m[2] ?? m[3] ?? '').trim();

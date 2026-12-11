@@ -8,7 +8,7 @@
 import { local } from './space';
 export interface Passage { book: 'Meditations' | 'Enchiridion' | 'Discourses'; where: string; text: string }
 let pack: Promise<Passage[]> | null = null;
-export const stoicPassages = () => pack ??= import('./stoic.json').then(m => (m.default as unknown as { passages: Passage[] }).passages).catch(() => { pack = null; return []; });
+export const stoicPassages = () => pack ??= import('./stoic.json', { with: { type: 'json' } }).then(m => (m.default as unknown as { passages: Passage[] }).passages).catch(() => { pack = null; return []; });
 export const AUTHOR: Record<Passage['book'], string> = { Meditations: 'Marcus Aurelius', Enchiridion: 'Epictetus', Discourses: 'Epictetus' };
 
 /** The lines Ask may add in conversation: exact words from Higginson's Enchiridion (1865), and where they are. */

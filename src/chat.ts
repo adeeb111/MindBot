@@ -175,8 +175,13 @@ function guarded(src: Sources): Sources {
   return out;
 }
 
+/* A message longer than this is read only this far: a turn's cost stays bounded whatever is pasted in (some patterns
+   cost the square of the text's length) */
+const MAX_TEXT = 4000;
 export async function respond(text: string, given: Sources): Promise<Reply> {
   const src = guarded(given);
+  if (typeof text !== 'string') text = String(text ?? '');
+  if (text.length > MAX_TEXT) { text = text.slice(0, MAX_TEXT); src.why?.push(`Your message is long, so only its first ${MAX_TEXT.toLocaleString('en-US')} characters were read.`); }
   let r = await respondTo(text, src);
   /* files that did not arrive in time are not "no folders": say they were slow */
   if ((src as { [LATE]?: boolean })[LATE] && r.kind === 'none' && r.text === NO_INDEX) r = { ...r, text: 'Your files are taking too long to load, so I answered without them. Ask again in a moment.' };
@@ -212,7 +217,10 @@ const ASKED = 'chat.asked';
 async function generalReply(text: string, src: Sources): Promise<Reply | null> {
   try {
     const G = await import('./general');
-    const asked = src.prev ? JSON.parse(sess.get(ASKED) ?? 'null') as import('./general').Asked | null : null;
+    let asked = src.prev ? JSON.parse(sess.get(ASKED) ?? 'null') as import('./general').Asked | null : null;
+    /* "and Japan?" with nothing kept for this conversation (no session storage, as in Node, or a new page): the kind
+       of question is read again from the one before */
+    if (!asked && src.prev && /^\s*(?:and|what about|how about)\b/i.test(text)) asked = (await G.askGeneral(src.prev))?.asked ?? null;
     const again = src.prev ? followUp(src.prev, text) : null;
     const hit = await G.askGeneral(text, asked) ?? (again ? await G.askGeneral(again) : null);
     const pack = (title: string, id = ''): Cite => ({ path: `pack:education:${id || title.toLowerCase().replace(/[^a-z]+/g, '-')}`, name: title, where: 'MindBot\'s built-in knowledge' });
