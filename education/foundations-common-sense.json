@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-common-sense",
- "release": "1.1.0",
+ "release": "1.1.1",
  "title": "Everyday knowledge",
  "domain": "common-sense",
  "licence": "CC0-1.0",
@@ -104,22 +104,22 @@
    }
   },
   {
-   "id": "used-for-umbrella-rain",
+   "id": "used-for-umbrella-keeping-off-rain",
    "atom": {
     "relation": "used-for",
     "args": [
      "umbrella",
-     "rain"
+     "keeping-off-rain"
     ]
    }
   },
   {
-   "id": "used-for-key-lock",
+   "id": "used-for-key-opening-locks",
    "atom": {
     "relation": "used-for",
     "args": [
      "key",
-     "lock"
+     "opening-locks"
     ]
    }
   },
@@ -1078,11 +1078,11 @@
    }
   },
   {
-   "id": "part-of-key-keyboard",
+   "id": "part-of-keyboard-key-keyboard",
    "atom": {
     "relation": "part-of",
     "args": [
-     "key",
+     "keyboard-key",
      "keyboard"
     ]
    }

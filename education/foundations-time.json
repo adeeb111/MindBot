@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-time",
- "release": "1.1.0",
+ "release": "1.1.1",
  "title": "Days, months, seasons and units of time",
  "domain": "time",
  "licence": "CC0-1.0",
@@ -1921,22 +1921,22 @@
    }
   },
   {
-   "id": "means-am-before-noon",
+   "id": "means-am-before-midday",
    "atom": {
     "relation": "means",
     "args": [
      "am",
-     "before-noon"
+     "before-midday"
     ]
    }
   },
   {
-   "id": "means-pm-after-noon",
+   "id": "means-pm-after-midday",
    "atom": {
     "relation": "means",
     "args": [
      "pm",
-     "after-noon"
+     "after-midday"
     ]
    }
   },

@@ -5,11 +5,11 @@
   {
    "file": "foundations-common-sense.json",
    "id": "foundations-common-sense",
-   "release": "1.1.0",
+   "release": "1.1.1",
    "licence": "CC0-1.0",
    "facts": 236,
    "lessons": 0,
-   "digest": "b9addf8b8e15c5e295dae1419a8786612911351f1baa6380a7b2aea055911a73"
+   "digest": "2b2644b2772d5b3f62498198375b6173273961c4889859c01faa643e75999cf4"
   },
   {
    "file": "foundations-computing.json",
@@ -23,11 +23,11 @@
   {
    "file": "foundations-english.json",
    "id": "foundations-english",
-   "release": "1.0.0",
+   "release": "1.0.1",
    "licence": "CC0-1.0",
    "facts": 0,
    "lessons": 384,
-   "digest": "5afdd95297f2ec03221ea7e61c04b3f56a60536a8fe91349cbf385aafef0d7a8"
+   "digest": "c18191a9c686d9e959934321dacbe911e544f8817e352769937d87abd760218f"
   },
   {
    "file": "foundations-geography.json",
@@ -41,38 +41,38 @@
   {
    "file": "foundations-logic.json",
    "id": "foundations-logic",
-   "release": "1.1.0",
+   "release": "1.1.1",
    "licence": "CC0-1.0",
    "facts": 210,
    "lessons": 0,
-   "digest": "ab18996ad47cdea2beedbdbeed9ae31bdb557ffcd3a20f71e55be58f5f99eaf4"
+   "digest": "c70d934f76e9439f9154fb86ebacf28a64f8de5ce2334b0e289fd681da1a2ca3"
   },
   {
    "file": "foundations-maths.json",
    "id": "foundations-maths",
-   "release": "1.1.0",
+   "release": "1.1.1",
    "licence": "CC0-1.0",
    "facts": 393,
    "lessons": 0,
-   "digest": "8d0ce9c2c573074f18f538585e0a924cce5356cb9479c6efc8ce35754193f379"
+   "digest": "405a41c4b34fddb2e60853ec2fce33ca67ced248b2962eaabed6e70feb9f7c8d"
   },
   {
    "file": "foundations-science.json",
    "id": "foundations-science",
-   "release": "1.1.0",
+   "release": "1.1.1",
    "licence": "CC0-1.0",
    "facts": 450,
    "lessons": 0,
-   "digest": "f99b220680ed4278dedd63f505b6b3686aa60e397968a77a4c76fe5205722480"
+   "digest": "e0d6e0d9d5e54498612c7cee59cfea2a1780156a3430a34162dd84a9a0a96084"
   },
   {
    "file": "foundations-time.json",
    "id": "foundations-time",
-   "release": "1.1.0",
+   "release": "1.1.1",
    "licence": "CC0-1.0",
    "facts": 225,
    "lessons": 0,
-   "digest": "b136f17653a6ea7c443295c1ea7e79e68ba6a40efea098dd0fdd387e20c6e13e"
+   "digest": "79bc0257204f3566565ef74e727f2acf23d6e6e2fd9e8e68b817cbd9472044bb"
   }
  ]
 }

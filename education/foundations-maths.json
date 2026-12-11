@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-maths",
- "release": "1.1.0",
+ "release": "1.1.1",
  "title": "Numbers, shapes and measures",
  "domain": "maths",
  "licence": "CC0-1.0",
@@ -3309,12 +3309,12 @@
    }
   },
   {
-   "id": "perimeter-formula-rectangle-2-times-length-plus-width",
+   "id": "perimeter-formula-rectangle-2-times-the-sum-of-length-and-wi",
    "atom": {
     "relation": "perimeter-formula",
     "args": [
      "rectangle",
-     "2-times-length-plus-width"
+     "2-times-the-sum-of-length-and-width"
     ]
    }
   },
