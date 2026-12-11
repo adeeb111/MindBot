@@ -8,7 +8,7 @@ const rows = [];
 for (const name of readdirSync(dir).filter(n => n.endsWith(".json") && n !== "manifest.json").sort()) {
   const pkg = JSON.parse(readFileSync(new URL(name, dir), "utf8")) as EducationPackage;
   validatePackage(pkg);
-  rows.push({ file: name, id: pkg.id, release: pkg.release, licence: pkg.licence, facts: pkg.facts.length, digest: await packageDigest(pkg) });
+  rows.push({ file: name, id: pkg.id, release: pkg.release, licence: pkg.licence, facts: pkg.facts.length, lessons: pkg.language?.length ?? 0, digest: await packageDigest(pkg) });
 }
 writeFileSync(new URL("manifest.json", dir), JSON.stringify({ format: "mindbot-education-manifest", version: 1, packages: rows }, null, 1) + "\n");
-console.log(rows.map(r => `${r.id} ${r.release} ${r.facts} facts`).join("\n"));
+console.log(rows.map(r => `${r.id} ${r.release} ${r.facts} facts, ${r.lessons} lessons`).join("\n"));

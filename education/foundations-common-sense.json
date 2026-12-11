@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-common-sense",
- "release": "1.0.0",
+ "release": "1.1.0",
  "title": "Everyday knowledge",
  "domain": "common-sense",
  "licence": "CC0-1.0",
@@ -194,6 +194,2161 @@
     "relation": "older-than-child",
     "args": [
      "parent"
+    ]
+   }
+  },
+  {
+   "id": "member-red-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "red",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-orange-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "orange",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-yellow-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "yellow",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-green-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "green",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-blue-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "blue",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-purple-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "purple",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-pink-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "pink",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-brown-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "brown",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-black-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "black",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-white-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "white",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "member-grey-colour",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "grey",
+     "colour"
+    ]
+   }
+  },
+  {
+   "id": "usual-colour-clear-daytime-sky-blue",
+   "atom": {
+    "relation": "usual-colour",
+    "args": [
+     "clear-daytime-sky",
+     "blue"
+    ]
+   }
+  },
+  {
+   "id": "usual-colour-grass-green",
+   "atom": {
+    "relation": "usual-colour",
+    "args": [
+     "grass",
+     "green"
+    ]
+   }
+  },
+  {
+   "id": "usual-colour-snow-white",
+   "atom": {
+    "relation": "usual-colour",
+    "args": [
+     "snow",
+     "white"
+    ]
+   }
+  },
+  {
+   "id": "usual-colour-coal-black",
+   "atom": {
+    "relation": "usual-colour",
+    "args": [
+     "coal",
+     "black"
+    ]
+   }
+  },
+  {
+   "id": "usual-colour-ripe-banana-yellow",
+   "atom": {
+    "relation": "usual-colour",
+    "args": [
+     "ripe-banana",
+     "yellow"
+    ]
+   }
+  },
+  {
+   "id": "usual-colour-blood-red",
+   "atom": {
+    "relation": "usual-colour",
+    "args": [
+     "blood",
+     "red"
+    ]
+   }
+  },
+  {
+   "id": "member-red-primary-colour-of-paint",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "red",
+     "primary-colour-of-paint"
+    ]
+   }
+  },
+  {
+   "id": "member-yellow-primary-colour-of-paint",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "yellow",
+     "primary-colour-of-paint"
+    ]
+   }
+  },
+  {
+   "id": "member-blue-primary-colour-of-paint",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "blue",
+     "primary-colour-of-paint"
+    ]
+   }
+  },
+  {
+   "id": "mixed-paint-makes-blue-and-yellow-green",
+   "atom": {
+    "relation": "mixed-paint-makes",
+    "args": [
+     "blue-and-yellow",
+     "green"
+    ]
+   }
+  },
+  {
+   "id": "mixed-paint-makes-red-and-yellow-orange",
+   "atom": {
+    "relation": "mixed-paint-makes",
+    "args": [
+     "red-and-yellow",
+     "orange"
+    ]
+   }
+  },
+  {
+   "id": "mixed-paint-makes-red-and-blue-purple",
+   "atom": {
+    "relation": "mixed-paint-makes",
+    "args": [
+     "red-and-blue",
+     "purple"
+    ]
+   }
+  },
+  {
+   "id": "mixed-paint-makes-black-and-white-grey",
+   "atom": {
+    "relation": "mixed-paint-makes",
+    "args": [
+     "black-and-white",
+     "grey"
+    ]
+   }
+  },
+  {
+   "id": "opposite-hot-cold",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "hot",
+     "cold"
+    ]
+   }
+  },
+  {
+   "id": "opposite-big-small",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "big",
+     "small"
+    ]
+   }
+  },
+  {
+   "id": "opposite-up-down",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "up",
+     "down"
+    ]
+   }
+  },
+  {
+   "id": "opposite-open-closed",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "open",
+     "closed"
+    ]
+   }
+  },
+  {
+   "id": "opposite-full-empty",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "full",
+     "empty"
+    ]
+   }
+  },
+  {
+   "id": "opposite-fast-slow",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "fast",
+     "slow"
+    ]
+   }
+  },
+  {
+   "id": "opposite-light-dark",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "light",
+     "dark"
+    ]
+   }
+  },
+  {
+   "id": "opposite-wet-dry",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "wet",
+     "dry"
+    ]
+   }
+  },
+  {
+   "id": "opposite-young-old",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "young",
+     "old"
+    ]
+   }
+  },
+  {
+   "id": "opposite-happy-sad",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "happy",
+     "sad"
+    ]
+   }
+  },
+  {
+   "id": "opposite-high-low",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "high",
+     "low"
+    ]
+   }
+  },
+  {
+   "id": "opposite-early-late",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "early",
+     "late"
+    ]
+   }
+  },
+  {
+   "id": "opposite-left-right",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "left",
+     "right"
+    ]
+   }
+  },
+  {
+   "id": "opposite-in-out",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "in",
+     "out"
+    ]
+   }
+  },
+  {
+   "id": "opposite-push-pull",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "opposite-day-night",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "day",
+     "night"
+    ]
+   }
+  },
+  {
+   "id": "opposite-asleep-awake",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "asleep",
+     "awake"
+    ]
+   }
+  },
+  {
+   "id": "opposite-heavy-light-in-weight",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "heavy",
+     "light-in-weight"
+    ]
+   }
+  },
+  {
+   "id": "opposite-before-after",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "before",
+     "after"
+    ]
+   }
+  },
+  {
+   "id": "opposite-first-last",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "first",
+     "last"
+    ]
+   }
+  },
+  {
+   "id": "opposite-buy-sell",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "buy",
+     "sell"
+    ]
+   }
+  },
+  {
+   "id": "opposite-win-lose",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "win",
+     "lose"
+    ]
+   }
+  },
+  {
+   "id": "used-for-scissors-cutting",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "scissors",
+     "cutting"
+    ]
+   }
+  },
+  {
+   "id": "used-for-hammer-driving-nails",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "hammer",
+     "driving-nails"
+    ]
+   }
+  },
+  {
+   "id": "used-for-pen-writing",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "pen",
+     "writing"
+    ]
+   }
+  },
+  {
+   "id": "used-for-toothbrush-cleaning-teeth",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "toothbrush",
+     "cleaning-teeth"
+    ]
+   }
+  },
+  {
+   "id": "used-for-soap-washing",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "soap",
+     "washing"
+    ]
+   }
+  },
+  {
+   "id": "used-for-broom-sweeping",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "broom",
+     "sweeping"
+    ]
+   }
+  },
+  {
+   "id": "used-for-spoon-eating-soup",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "spoon",
+     "eating-soup"
+    ]
+   }
+  },
+  {
+   "id": "used-for-cup-drinking",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "cup",
+     "drinking"
+    ]
+   }
+  },
+  {
+   "id": "used-for-bed-sleeping",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "bed",
+     "sleeping"
+    ]
+   }
+  },
+  {
+   "id": "used-for-chair-sitting",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "chair",
+     "sitting"
+    ]
+   }
+  },
+  {
+   "id": "used-for-oven-baking",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "oven",
+     "baking"
+    ]
+   }
+  },
+  {
+   "id": "used-for-refrigerator-keeping-food-cold",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "refrigerator",
+     "keeping-food-cold"
+    ]
+   }
+  },
+  {
+   "id": "used-for-ladder-reaching-high-places",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "ladder",
+     "reaching-high-places"
+    ]
+   }
+  },
+  {
+   "id": "used-for-map-finding-the-way",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "map",
+     "finding-the-way"
+    ]
+   }
+  },
+  {
+   "id": "used-for-towel-drying",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "towel",
+     "drying"
+    ]
+   }
+  },
+  {
+   "id": "used-for-needle-sewing",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "needle",
+     "sewing"
+    ]
+   }
+  },
+  {
+   "id": "used-for-shovel-digging",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "shovel",
+     "digging"
+    ]
+   }
+  },
+  {
+   "id": "used-for-kettle-boiling-water",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "kettle",
+     "boiling-water"
+    ]
+   }
+  },
+  {
+   "id": "used-for-telephone-talking-at-a-distance",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "telephone",
+     "talking-at-a-distance"
+    ]
+   }
+  },
+  {
+   "id": "used-for-camera-taking-pictures",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "camera",
+     "taking-pictures"
+    ]
+   }
+  },
+  {
+   "id": "used-for-calendar-keeping-track-of-dates",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "calendar",
+     "keeping-track-of-dates"
+    ]
+   }
+  },
+  {
+   "id": "used-for-wallet-carrying-money",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "wallet",
+     "carrying-money"
+    ]
+   }
+  },
+  {
+   "id": "place-for-school-learning",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "school",
+     "learning"
+    ]
+   }
+  },
+  {
+   "id": "place-for-library-borrowing-books",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "library",
+     "borrowing-books"
+    ]
+   }
+  },
+  {
+   "id": "place-for-post-office-sending-mail",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "post-office",
+     "sending-mail"
+    ]
+   }
+  },
+  {
+   "id": "place-for-airport-taking-flights",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "airport",
+     "taking-flights"
+    ]
+   }
+  },
+  {
+   "id": "place-for-train-station-taking-trains",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "train-station",
+     "taking-trains"
+    ]
+   }
+  },
+  {
+   "id": "place-for-restaurant-eating-meals",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "restaurant",
+     "eating-meals"
+    ]
+   }
+  },
+  {
+   "id": "place-for-kitchen-cooking",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "kitchen",
+     "cooking"
+    ]
+   }
+  },
+  {
+   "id": "place-for-bedroom-sleeping",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "bedroom",
+     "sleeping"
+    ]
+   }
+  },
+  {
+   "id": "place-for-supermarket-buying-food",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "supermarket",
+     "buying-food"
+    ]
+   }
+  },
+  {
+   "id": "place-for-park-playing-outdoors",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "park",
+     "playing-outdoors"
+    ]
+   }
+  },
+  {
+   "id": "place-for-farm-growing-food",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "farm",
+     "growing-food"
+    ]
+   }
+  },
+  {
+   "id": "place-for-museum-seeing-exhibits",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "museum",
+     "seeing-exhibits"
+    ]
+   }
+  },
+  {
+   "id": "place-for-hospital-caring-for-sick-people",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "hospital",
+     "caring-for-sick-people"
+    ]
+   }
+  },
+  {
+   "id": "place-for-fire-station-keeping-fire-engines",
+   "atom": {
+    "relation": "place-for",
+    "args": [
+     "fire-station",
+     "keeping-fire-engines"
+    ]
+   }
+  },
+  {
+   "id": "part-of-wheel-car",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "wheel",
+     "car"
+    ]
+   }
+  },
+  {
+   "id": "part-of-wing-bird",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "wing",
+     "bird"
+    ]
+   }
+  },
+  {
+   "id": "part-of-page-book",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "page",
+     "book"
+    ]
+   }
+  },
+  {
+   "id": "part-of-leaf-tree",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "leaf",
+     "tree"
+    ]
+   }
+  },
+  {
+   "id": "part-of-finger-hand",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "finger",
+     "hand"
+    ]
+   }
+  },
+  {
+   "id": "part-of-roof-house",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "roof",
+     "house"
+    ]
+   }
+  },
+  {
+   "id": "part-of-key-keyboard",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "key",
+     "keyboard"
+    ]
+   }
+  },
+  {
+   "id": "part-of-door-room",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "door",
+     "room"
+    ]
+   }
+  },
+  {
+   "id": "part-of-screen-phone",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "screen",
+     "phone"
+    ]
+   }
+  },
+  {
+   "id": "part-of-handle-cup",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "handle",
+     "cup"
+    ]
+   }
+  },
+  {
+   "id": "made-from-paper-wood",
+   "atom": {
+    "relation": "made-from",
+    "args": [
+     "paper",
+     "wood"
+    ]
+   }
+  },
+  {
+   "id": "made-from-bread-flour",
+   "atom": {
+    "relation": "made-from",
+    "args": [
+     "bread",
+     "flour"
+    ]
+   }
+  },
+  {
+   "id": "made-from-cheese-milk",
+   "atom": {
+    "relation": "made-from",
+    "args": [
+     "cheese",
+     "milk"
+    ]
+   }
+  },
+  {
+   "id": "made-from-butter-milk",
+   "atom": {
+    "relation": "made-from",
+    "args": [
+     "butter",
+     "milk"
+    ]
+   }
+  },
+  {
+   "id": "made-from-glass-sand",
+   "atom": {
+    "relation": "made-from",
+    "args": [
+     "glass",
+     "sand"
+    ]
+   }
+  },
+  {
+   "id": "made-from-ice-water",
+   "atom": {
+    "relation": "made-from",
+    "args": [
+     "ice",
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "made-from-flour-grain",
+   "atom": {
+    "relation": "made-from",
+    "args": [
+     "flour",
+     "grain"
+    ]
+   }
+  },
+  {
+   "id": "comes-from-wool-sheep",
+   "atom": {
+    "relation": "comes-from",
+    "args": [
+     "wool",
+     "sheep"
+    ]
+   }
+  },
+  {
+   "id": "comes-from-milk-cow",
+   "atom": {
+    "relation": "comes-from",
+    "args": [
+     "milk",
+     "cow"
+    ]
+   }
+  },
+  {
+   "id": "comes-from-egg-chicken",
+   "atom": {
+    "relation": "comes-from",
+    "args": [
+     "egg",
+     "chicken"
+    ]
+   }
+  },
+  {
+   "id": "comes-from-honey-bee",
+   "atom": {
+    "relation": "comes-from",
+    "args": [
+     "honey",
+     "bee"
+    ]
+   }
+  },
+  {
+   "id": "comes-from-silk-silkworm",
+   "atom": {
+    "relation": "comes-from",
+    "args": [
+     "silk",
+     "silkworm"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-dog-bark",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "dog",
+     "bark"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-cat-meow",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "cat",
+     "meow"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-cow-moo",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "cow",
+     "moo"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-sheep-baa",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "sheep",
+     "baa"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-duck-quack",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "duck",
+     "quack"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-lion-roar",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "lion",
+     "roar"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-horse-neigh",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "horse",
+     "neigh"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-owl-hoot",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "owl",
+     "hoot"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-pig-oink",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "pig",
+     "oink"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-snake-hiss",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "snake",
+     "hiss"
+    ]
+   }
+  },
+  {
+   "id": "sound-of-bee-buzz",
+   "atom": {
+    "relation": "sound-of",
+    "args": [
+     "bee",
+     "buzz"
+    ]
+   }
+  },
+  {
+   "id": "young-of-dog-puppy",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "dog",
+     "puppy"
+    ]
+   }
+  },
+  {
+   "id": "young-of-cat-kitten",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "cat",
+     "kitten"
+    ]
+   }
+  },
+  {
+   "id": "young-of-cow-calf",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "cow",
+     "calf"
+    ]
+   }
+  },
+  {
+   "id": "young-of-sheep-lamb",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "sheep",
+     "lamb"
+    ]
+   }
+  },
+  {
+   "id": "young-of-horse-foal",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "horse",
+     "foal"
+    ]
+   }
+  },
+  {
+   "id": "young-of-duck-duckling",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "duck",
+     "duckling"
+    ]
+   }
+  },
+  {
+   "id": "young-of-frog-tadpole",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "frog",
+     "tadpole"
+    ]
+   }
+  },
+  {
+   "id": "young-of-goat-kid",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "goat",
+     "kid"
+    ]
+   }
+  },
+  {
+   "id": "young-of-bear-cub",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "bear",
+     "cub"
+    ]
+   }
+  },
+  {
+   "id": "young-of-lion-cub",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "lion",
+     "cub"
+    ]
+   }
+  },
+  {
+   "id": "young-of-chicken-chick",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "chicken",
+     "chick"
+    ]
+   }
+  },
+  {
+   "id": "young-of-kangaroo-joey",
+   "atom": {
+    "relation": "young-of",
+    "args": [
+     "kangaroo",
+     "joey"
+    ]
+   }
+  },
+  {
+   "id": "home-of-bird-nest",
+   "atom": {
+    "relation": "home-of",
+    "args": [
+     "bird",
+     "nest"
+    ]
+   }
+  },
+  {
+   "id": "home-of-bee-hive",
+   "atom": {
+    "relation": "home-of",
+    "args": [
+     "bee",
+     "hive"
+    ]
+   }
+  },
+  {
+   "id": "home-of-spider-web",
+   "atom": {
+    "relation": "home-of",
+    "args": [
+     "spider",
+     "web"
+    ]
+   }
+  },
+  {
+   "id": "home-of-rabbit-burrow",
+   "atom": {
+    "relation": "home-of",
+    "args": [
+     "rabbit",
+     "burrow"
+    ]
+   }
+  },
+  {
+   "id": "lives-in-fish-water",
+   "atom": {
+    "relation": "lives-in",
+    "args": [
+     "fish",
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "lives-in-camel-desert",
+   "atom": {
+    "relation": "lives-in",
+    "args": [
+     "camel",
+     "desert"
+    ]
+   }
+  },
+  {
+   "id": "lives-in-polar-bear-arctic",
+   "atom": {
+    "relation": "lives-in",
+    "args": [
+     "polar-bear",
+     "arctic"
+    ]
+   }
+  },
+  {
+   "id": "grows-into-seed-plant",
+   "atom": {
+    "relation": "grows-into",
+    "args": [
+     "seed",
+     "plant"
+    ]
+   }
+  },
+  {
+   "id": "grows-into-caterpillar-butterfly",
+   "atom": {
+    "relation": "grows-into",
+    "args": [
+     "caterpillar",
+     "butterfly"
+    ]
+   }
+  },
+  {
+   "id": "grows-into-tadpole-frog",
+   "atom": {
+    "relation": "grows-into",
+    "args": [
+     "tadpole",
+     "frog"
+    ]
+   }
+  },
+  {
+   "id": "grows-into-child-adult",
+   "atom": {
+    "relation": "grows-into",
+    "args": [
+     "child",
+     "adult"
+    ]
+   }
+  },
+  {
+   "id": "grows-into-acorn-oak-tree",
+   "atom": {
+    "relation": "grows-into",
+    "args": [
+     "acorn",
+     "oak-tree"
+    ]
+   }
+  },
+  {
+   "id": "grows-into-chick-chicken",
+   "atom": {
+    "relation": "grows-into",
+    "args": [
+     "chick",
+     "chicken"
+    ]
+   }
+  },
+  {
+   "id": "used-for-eyes-seeing",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "eyes",
+     "seeing"
+    ]
+   }
+  },
+  {
+   "id": "used-for-ears-hearing",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "ears",
+     "hearing"
+    ]
+   }
+  },
+  {
+   "id": "used-for-nose-smelling",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "nose",
+     "smelling"
+    ]
+   }
+  },
+  {
+   "id": "used-for-tongue-tasting",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "tongue",
+     "tasting"
+    ]
+   }
+  },
+  {
+   "id": "used-for-legs-walking",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "legs",
+     "walking"
+    ]
+   }
+  },
+  {
+   "id": "used-for-teeth-chewing",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "teeth",
+     "chewing"
+    ]
+   }
+  },
+  {
+   "id": "count-fingers-on-one-hand-5",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "fingers-on-one-hand",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "count-wheels-on-a-bicycle-2",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "wheels-on-a-bicycle",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "count-wheels-on-a-tricycle-3",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "wheels-on-a-tricycle",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "count-wheels-on-a-car-4",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "wheels-on-a-car",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "count-legs-on-a-dog-4",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "legs-on-a-dog",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "count-legs-on-a-spider-8",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "legs-on-a-spider",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "count-sides-of-a-coin-2",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "sides-of-a-coin",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "count-eggs-in-a-dozen-12",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "eggs-in-a-dozen",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "count-cards-in-a-standard-deck-52",
+   "atom": {
+    "relation": "count",
+    "args": [
+     "cards-in-a-standard-deck",
+     "52"
+    ]
+   }
+  },
+  {
+   "id": "floats-on-water-cork",
+   "atom": {
+    "relation": "floats-on-water",
+    "args": [
+     "cork"
+    ]
+   }
+  },
+  {
+   "id": "floats-on-water-iron-nail",
+   "atom": {
+    "relation": "floats-on-water",
+    "args": [
+     "iron-nail"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "needs-fire-oxygen",
+   "atom": {
+    "relation": "needs",
+    "args": [
+     "fire",
+     "oxygen"
+    ]
+   }
+  },
+  {
+   "id": "transparent-clear-glass",
+   "atom": {
+    "relation": "transparent",
+    "args": [
+     "clear-glass"
+    ]
+   }
+  },
+  {
+   "id": "transparent-wood",
+   "atom": {
+    "relation": "transparent",
+    "args": [
+     "wood"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "rolls-ball",
+   "atom": {
+    "relation": "rolls",
+    "args": [
+     "ball"
+    ]
+   }
+  },
+  {
+   "id": "breaks-easily-glass",
+   "atom": {
+    "relation": "breaks-easily",
+    "args": [
+     "glass"
+    ]
+   }
+  },
+  {
+   "id": "melts-when-heated-butter",
+   "atom": {
+    "relation": "melts-when-heated",
+    "args": [
+     "butter"
+    ]
+   }
+  },
+  {
+   "id": "melts-when-heated-chocolate",
+   "atom": {
+    "relation": "melts-when-heated",
+    "args": [
+     "chocolate"
+    ]
+   }
+  },
+  {
+   "id": "boils-when-heated-enough-water",
+   "atom": {
+    "relation": "boils-when-heated-enough",
+    "args": [
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "freezes-when-cold-enough-water",
+   "atom": {
+    "relation": "freezes-when-cold-enough",
+    "args": [
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "dries-in-the-sun-wet-clothes",
+   "atom": {
+    "relation": "dries-in-the-sun",
+    "args": [
+     "wet-clothes"
+    ]
+   }
+  },
+  {
+   "id": "casts-a-shadow-in-light-opaque-object",
+   "atom": {
+    "relation": "casts-a-shadow-in-light",
+    "args": [
+     "opaque-object"
+    ]
+   }
+  },
+  {
+   "id": "wet-rain",
+   "atom": {
+    "relation": "wet",
+    "args": [
+     "rain"
+    ]
+   }
+  },
+  {
+   "id": "bigger-than-sun-earth",
+   "atom": {
+    "relation": "bigger-than",
+    "args": [
+     "sun",
+     "earth"
+    ]
+   }
+  },
+  {
+   "id": "bigger-than-earth-moon",
+   "atom": {
+    "relation": "bigger-than",
+    "args": [
+     "earth",
+     "moon"
+    ]
+   }
+  },
+  {
+   "id": "bigger-than-elephant-mouse",
+   "atom": {
+    "relation": "bigger-than",
+    "args": [
+     "elephant",
+     "mouse"
+    ]
+   }
+  },
+  {
+   "id": "bigger-than-ocean-lake",
+   "atom": {
+    "relation": "bigger-than",
+    "args": [
+     "ocean",
+     "lake"
+    ]
+   }
+  },
+  {
+   "id": "bigger-than-mountain-hill",
+   "atom": {
+    "relation": "bigger-than",
+    "args": [
+     "mountain",
+     "hill"
+    ]
+   }
+  },
+  {
+   "id": "bigger-than-city-village",
+   "atom": {
+    "relation": "bigger-than",
+    "args": [
+     "city",
+     "village"
+    ]
+   }
+  },
+  {
+   "id": "taller-than-giraffe-horse",
+   "atom": {
+    "relation": "taller-than",
+    "args": [
+     "giraffe",
+     "horse"
+    ]
+   }
+  },
+  {
+   "id": "heavier-than-elephant-horse",
+   "atom": {
+    "relation": "heavier-than",
+    "args": [
+     "elephant",
+     "horse"
+    ]
+   }
+  },
+  {
+   "id": "comes-before-breakfast-lunch",
+   "atom": {
+    "relation": "comes-before",
+    "args": [
+     "breakfast",
+     "lunch"
+    ]
+   }
+  },
+  {
+   "id": "comes-before-lunch-dinner",
+   "atom": {
+    "relation": "comes-before",
+    "args": [
+     "lunch",
+     "dinner"
+    ]
+   }
+  },
+  {
+   "id": "alive-dog",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "dog"
+    ]
+   }
+  },
+  {
+   "id": "alive-flower",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "flower"
+    ]
+   }
+  },
+  {
+   "id": "alive-bird",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "bird"
+    ]
+   }
+  },
+  {
+   "id": "alive-chair",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "chair"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "alive-car",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "car"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "alive-water",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "water"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "alive-cloud",
+   "atom": {
+    "relation": "alive",
+    "args": [
+     "cloud"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-sun-hot-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sun",
+     "hot-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-oven-hot-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "oven",
+     "hot-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-stove-hot-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "stove",
+     "hot-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-boiling-water-hot-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "boiling-water",
+     "hot-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-snow-cold-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "snow",
+     "cold-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-freezer-cold-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "freezer",
+     "cold-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-needle-sharp-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "needle",
+     "sharp-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-broken-glass-sharp-thing",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "broken-glass",
+     "sharp-thing"
+    ]
+   }
+  },
+  {
+   "id": "member-rain-precipitation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "rain",
+     "precipitation"
+    ]
+   }
+  },
+  {
+   "id": "member-snow-precipitation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "snow",
+     "precipitation"
+    ]
+   }
+  },
+  {
+   "id": "member-hail-precipitation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "hail",
+     "precipitation"
+    ]
+   }
+  },
+  {
+   "id": "member-sleet-precipitation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sleet",
+     "precipitation"
+    ]
+   }
+  },
+  {
+   "id": "comes-with-thunder-lightning",
+   "atom": {
+    "relation": "comes-with",
+    "args": [
+     "thunder",
+     "lightning"
+    ]
+   }
+  },
+  {
+   "id": "seen-before-heard-lightning-thunder",
+   "atom": {
+    "relation": "seen-before-heard",
+    "args": [
+     "lightning",
+     "thunder"
+    ]
+   }
+  },
+  {
+   "id": "appears-with-sun-after-rain-rainbow",
+   "atom": {
+    "relation": "appears-with-sun-after-rain",
+    "args": [
+     "rainbow"
+    ]
+   }
+  },
+  {
+   "id": "said-when-hello-meeting-someone",
+   "atom": {
+    "relation": "said-when",
+    "args": [
+     "hello",
+     "meeting-someone"
+    ]
+   }
+  },
+  {
+   "id": "said-when-goodbye-leaving",
+   "atom": {
+    "relation": "said-when",
+    "args": [
+     "goodbye",
+     "leaving"
+    ]
+   }
+  },
+  {
+   "id": "said-when-thank-you-receiving-help-or-a-gift",
+   "atom": {
+    "relation": "said-when",
+    "args": [
+     "thank-you",
+     "receiving-help-or-a-gift"
+    ]
+   }
+  },
+  {
+   "id": "said-when-sorry-making-a-mistake",
+   "atom": {
+    "relation": "said-when",
+    "args": [
+     "sorry",
+     "making-a-mistake"
+    ]
+   }
+  },
+  {
+   "id": "said-when-please-asking-for-something",
+   "atom": {
+    "relation": "said-when",
+    "args": [
+     "please",
+     "asking-for-something"
+    ]
+   }
+  },
+  {
+   "id": "said-when-excuse-me-getting-past-or-getting-attention",
+   "atom": {
+    "relation": "said-when",
+    "args": [
+     "excuse-me",
+     "getting-past-or-getting-attention"
+    ]
+   }
+  },
+  {
+   "id": "means-red-traffic-light-stop",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "red-traffic-light",
+     "stop"
+    ]
+   }
+  },
+  {
+   "id": "means-green-traffic-light-go",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "green-traffic-light",
+     "go"
+    ]
+   }
+  },
+  {
+   "id": "means-grandparent-parent-of-a-parent",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "grandparent",
+     "parent-of-a-parent"
+    ]
+   }
+  },
+  {
+   "id": "means-sibling-child-of-the-same-parents",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "sibling",
+     "child-of-the-same-parents"
+    ]
+   }
+  },
+  {
+   "id": "means-aunt-sister-of-a-parent",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "aunt",
+     "sister-of-a-parent"
+    ]
+   }
+  },
+  {
+   "id": "means-uncle-brother-of-a-parent",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "uncle",
+     "brother-of-a-parent"
+    ]
+   }
+  },
+  {
+   "id": "means-cousin-child-of-an-aunt-or-uncle",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "cousin",
+     "child-of-an-aunt-or-uncle"
+    ]
+   }
+  },
+  {
+   "id": "means-niece-daughter-of-a-sibling",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "niece",
+     "daughter-of-a-sibling"
+    ]
+   }
+  },
+  {
+   "id": "means-nephew-son-of-a-sibling",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "nephew",
+     "son-of-a-sibling"
+    ]
+   }
+  },
+  {
+   "id": "means-grandchild-child-of-a-child",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "grandchild",
+     "child-of-a-child"
     ]
    }
   }

@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-logic",
- "release": "1.0.0",
+ "release": "1.1.0",
  "title": "Valid forms, fallacies and connectives",
  "domain": "logic",
  "licence": "CC0-1.0",
@@ -178,6 +178,1985 @@
     "relation": "cannot-both-be-true",
     "args": [
      "contradiction"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-and-true-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "and",
+     "true",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-and-true-false-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "and",
+     "true",
+     "false",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-and-false-true-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "and",
+     "false",
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-and-false-false-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "and",
+     "false",
+     "false",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-or-true-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "or",
+     "true",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-or-true-false-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "or",
+     "true",
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-or-false-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "or",
+     "false",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-or-false-false-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "or",
+     "false",
+     "false",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-xor-true-true-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "xor",
+     "true",
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-xor-true-false-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "xor",
+     "true",
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-xor-false-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "xor",
+     "false",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-xor-false-false-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "xor",
+     "false",
+     "false",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-then-true-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-then",
+     "true",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-then-true-false-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-then",
+     "true",
+     "false",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-then-false-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-then",
+     "false",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-then-false-false-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-then",
+     "false",
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-and-only-if-true-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-and-only-if",
+     "true",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-and-only-if-true-false-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-and-only-if",
+     "true",
+     "false",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-and-only-if-false-true-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-and-only-if",
+     "false",
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-if-and-only-if-false-false-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "if-and-only-if",
+     "false",
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nand-true-true-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nand",
+     "true",
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nand-true-false-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nand",
+     "true",
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nand-false-true-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nand",
+     "false",
+     "true",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nand-false-false-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nand",
+     "false",
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nor-true-true-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nor",
+     "true",
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nor-true-false-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nor",
+     "true",
+     "false",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nor-false-true-false",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nor",
+     "false",
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-nor-false-false-true",
+   "atom": {
+    "relation": "truth-table",
+    "args": [
+     "nor",
+     "false",
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-not-true-false",
+   "atom": {
+    "relation": "truth-table-not",
+    "args": [
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-not-false-true",
+   "atom": {
+    "relation": "truth-table-not",
+    "args": [
+     "false",
+     "true"
+    ]
+   }
+  },
+  {
+   "id": "member-xor-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "xor",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "member-if-and-only-if-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "if-and-only-if",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "member-nand-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "nand",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "member-nor-connective",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "nor",
+     "connective"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-and-\u2227",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "and",
+     "\u2227"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-or-\u2228",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "or",
+     "\u2228"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-not-\u00ac",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "not",
+     "\u00ac"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-if-then-\u2192",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "if-then",
+     "\u2192"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-if-and-only-if-\u2194",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "if-and-only-if",
+     "\u2194"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-for-all-\u2200",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "for-all",
+     "\u2200"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-there-exists-\u2203",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "there-exists",
+     "\u2203"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-union-\u222a",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "union",
+     "\u222a"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-intersection-\u2229",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "intersection",
+     "\u2229"
+    ]
+   }
+  },
+  {
+   "id": "symbol-of-element-of-\u2208",
+   "atom": {
+    "relation": "symbol-of",
+    "args": [
+     "element-of",
+     "\u2208"
+    ]
+   }
+  },
+  {
+   "id": "member-true-truth-value",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "true",
+     "truth-value"
+    ]
+   }
+  },
+  {
+   "id": "member-false-truth-value",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "false",
+     "truth-value"
+    ]
+   }
+  },
+  {
+   "id": "opposite-true-false",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "true",
+     "false"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-rows-1-2",
+   "atom": {
+    "relation": "truth-table-rows",
+    "args": [
+     "1",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-rows-2-4",
+   "atom": {
+    "relation": "truth-table-rows",
+    "args": [
+     "2",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-rows-3-8",
+   "atom": {
+    "relation": "truth-table-rows",
+    "args": [
+     "3",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-rows-4-16",
+   "atom": {
+    "relation": "truth-table-rows",
+    "args": [
+     "4",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "truth-table-rows-5-32",
+   "atom": {
+    "relation": "truth-table-rows",
+    "args": [
+     "5",
+     "32"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-not-not-p-p",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "not-not-p",
+     "p"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-not-p-and-q-not-p-or-not-q",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "not-p-and-q",
+     "not-p-or-not-q"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-not-p-or-q-not-p-and-not-q",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "not-p-or-q",
+     "not-p-and-not-q"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-if-p-then-q-if-not-q-then-not-p",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "if-p-then-q",
+     "if-not-q-then-not-p"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-if-p-then-q-not-p-or-q",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "if-p-then-q",
+     "not-p-or-q"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-p-if-and-only-if-q-if-p-then-q-and-if-q-then-p",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "p-if-and-only-if-q",
+     "if-p-then-q-and-if-q-then-p"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-p-and-q-q-and-p",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "p-and-q",
+     "q-and-p"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-p-or-q-q-or-p",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "p-or-q",
+     "q-or-p"
+    ]
+   }
+  },
+  {
+   "id": "equivalent-if-p-then-q-if-q-then-p",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "if-p-then-q",
+     "if-q-then-p"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "equivalent-if-p-then-q-if-not-p-then-not-q",
+   "atom": {
+    "relation": "equivalent",
+    "args": [
+     "if-p-then-q",
+     "if-not-p-then-not-q"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "name-of-if-q-then-p-converse",
+   "atom": {
+    "relation": "name-of",
+    "args": [
+     "if-q-then-p",
+     "converse"
+    ]
+   }
+  },
+  {
+   "id": "name-of-if-not-p-then-not-q-inverse",
+   "atom": {
+    "relation": "name-of",
+    "args": [
+     "if-not-p-then-not-q",
+     "inverse"
+    ]
+   }
+  },
+  {
+   "id": "name-of-if-not-q-then-not-p-contrapositive",
+   "atom": {
+    "relation": "name-of",
+    "args": [
+     "if-not-q-then-not-p",
+     "contrapositive"
+    ]
+   }
+  },
+  {
+   "id": "states-de-morgans-law-not-p-and-q-equals-not-p-or-not-q",
+   "atom": {
+    "relation": "states",
+    "args": [
+     "de-morgans-law",
+     "not-p-and-q-equals-not-p-or-not-q"
+    ]
+   }
+  },
+  {
+   "id": "commutative-and",
+   "atom": {
+    "relation": "commutative",
+    "args": [
+     "and"
+    ]
+   }
+  },
+  {
+   "id": "commutative-or",
+   "atom": {
+    "relation": "commutative",
+    "args": [
+     "or"
+    ]
+   }
+  },
+  {
+   "id": "commutative-if-then",
+   "atom": {
+    "relation": "commutative",
+    "args": [
+     "if-then"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "associative-and",
+   "atom": {
+    "relation": "associative",
+    "args": [
+     "and"
+    ]
+   }
+  },
+  {
+   "id": "associative-or",
+   "atom": {
+    "relation": "associative",
+    "args": [
+     "or"
+    ]
+   }
+  },
+  {
+   "id": "idempotent-and",
+   "atom": {
+    "relation": "idempotent",
+    "args": [
+     "and"
+    ]
+   }
+  },
+  {
+   "id": "idempotent-or",
+   "atom": {
+    "relation": "idempotent",
+    "args": [
+     "or"
+    ]
+   }
+  },
+  {
+   "id": "part-of-antecedent-conditional",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "antecedent",
+     "conditional"
+    ]
+   }
+  },
+  {
+   "id": "part-of-consequent-conditional",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "consequent",
+     "conditional"
+    ]
+   }
+  },
+  {
+   "id": "part-of-premise-argument",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "premise",
+     "argument"
+    ]
+   }
+  },
+  {
+   "id": "part-of-conclusion-argument",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "conclusion",
+     "argument"
+    ]
+   }
+  },
+  {
+   "id": "sufficient-condition-in-p-if-p-then-q",
+   "atom": {
+    "relation": "sufficient-condition-in",
+    "args": [
+     "p",
+     "if-p-then-q"
+    ]
+   }
+  },
+  {
+   "id": "necessary-condition-in-q-if-p-then-q",
+   "atom": {
+    "relation": "necessary-condition-in",
+    "args": [
+     "q",
+     "if-p-then-q"
+    ]
+   }
+  },
+  {
+   "id": "member-constructive-dilemma-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "constructive-dilemma",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-destructive-dilemma-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "destructive-dilemma",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-simplification-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "simplification",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-conjunction-introduction-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "conjunction-introduction",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-disjunction-introduction-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "disjunction-introduction",
+     "valid-form"
+    ]
+   }
+  },
+  {
+   "id": "member-affirming-the-consequent-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "affirming-the-consequent",
+     "valid-form"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-denying-the-antecedent-valid-form",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "denying-the-antecedent",
+     "valid-form"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "form-pattern-modus-ponens-if-p-then-q;p;so-q",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "modus-ponens",
+     "if-p-then-q;p;so-q"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-modus-tollens-if-p-then-q;not-q;so-not-p",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "modus-tollens",
+     "if-p-then-q;not-q;so-not-p"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-hypothetical-syllogism-if-p-then-q;if-q-then-r;",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "hypothetical-syllogism",
+     "if-p-then-q;if-q-then-r;so-if-p-then-r"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-disjunctive-syllogism-p-or-q;not-p;so-q",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "disjunctive-syllogism",
+     "p-or-q;not-p;so-q"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-affirming-the-consequent-if-p-then-q;q;so-p",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "affirming-the-consequent",
+     "if-p-then-q;q;so-p"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-denying-the-antecedent-if-p-then-q;not-p;so-not",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "denying-the-antecedent",
+     "if-p-then-q;not-p;so-not-q"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-simplification-p-and-q;so-p",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "simplification",
+     "p-and-q;so-p"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-conjunction-introduction-p;q;so-p-and-q",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "conjunction-introduction",
+     "p;q;so-p-and-q"
+    ]
+   }
+  },
+  {
+   "id": "form-pattern-categorical-syllogism-barbara-all-m-are-p;all-s",
+   "atom": {
+    "relation": "form-pattern",
+    "args": [
+     "categorical-syllogism-barbara",
+     "all-m-are-p;all-s-are-m;so-all-s-are-p"
+    ]
+   }
+  },
+  {
+   "id": "subclass-formal-fallacy-fallacy",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "formal-fallacy",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "subclass-informal-fallacy-fallacy",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "informal-fallacy",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-affirming-the-consequent-formal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "affirming-the-consequent",
+     "formal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-denying-the-antecedent-formal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "denying-the-antecedent",
+     "formal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-ad-hominem-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ad-hominem",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-ad-hominem-attacks-the-person-instead-of-the-ar",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "ad-hominem",
+     "attacks-the-person-instead-of-the-argument"
+    ]
+   }
+  },
+  {
+   "id": "member-straw-man-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "straw-man",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-straw-man-argues-against-a-weaker-version-of-th",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "straw-man",
+     "argues-against-a-weaker-version-of-the-claim"
+    ]
+   }
+  },
+  {
+   "id": "member-false-dilemma-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "false-dilemma",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-false-dilemma-offers-two-choices-when-there-are",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "false-dilemma",
+     "offers-two-choices-when-there-are-more"
+    ]
+   }
+  },
+  {
+   "id": "member-slippery-slope-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "slippery-slope",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-slippery-slope-claims-a-small-step-must-lead-to",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "slippery-slope",
+     "claims-a-small-step-must-lead-to-an-extreme"
+    ]
+   }
+  },
+  {
+   "id": "member-hasty-generalization-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "hasty-generalization",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-hasty-generalization-draws-a-rule-from-too-few-",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "hasty-generalization",
+     "draws-a-rule-from-too-few-cases"
+    ]
+   }
+  },
+  {
+   "id": "member-red-herring-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "red-herring",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-red-herring-changes-the-subject-to-distract",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "red-herring",
+     "changes-the-subject-to-distract"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-irrelevant-authority-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-irrelevant-authority",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-appeal-to-irrelevant-authority-cites-someone-wh",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "appeal-to-irrelevant-authority",
+     "cites-someone-who-is-not-an-expert-on-the-matter"
+    ]
+   }
+  },
+  {
+   "id": "member-post-hoc-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "post-hoc",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-post-hoc-assumes-what-came-before-must-be-the-c",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "post-hoc",
+     "assumes-what-came-before-must-be-the-cause"
+    ]
+   }
+  },
+  {
+   "id": "member-tu-quoque-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tu-quoque",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-tu-quoque-answers-criticism-by-pointing-at-the-",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "tu-quoque",
+     "answers-criticism-by-pointing-at-the-critic"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-ignorance-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-ignorance",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-appeal-to-ignorance-treats-lack-of-proof-as-pro",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "appeal-to-ignorance",
+     "treats-lack-of-proof-as-proof-of-the-opposite"
+    ]
+   }
+  },
+  {
+   "id": "member-equivocation-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "equivocation",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-equivocation-uses-one-word-in-two-senses",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "equivocation",
+     "uses-one-word-in-two-senses"
+    ]
+   }
+  },
+  {
+   "id": "member-fallacy-of-composition-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "fallacy-of-composition",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-fallacy-of-composition-assumes-the-whole-has-th",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "fallacy-of-composition",
+     "assumes-the-whole-has-the-traits-of-its-parts"
+    ]
+   }
+  },
+  {
+   "id": "member-fallacy-of-division-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "fallacy-of-division",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-fallacy-of-division-assumes-the-parts-have-the-",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "fallacy-of-division",
+     "assumes-the-parts-have-the-traits-of-the-whole"
+    ]
+   }
+  },
+  {
+   "id": "member-loaded-question-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "loaded-question",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-loaded-question-asks-a-question-with-a-hidden-a",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "loaded-question",
+     "asks-a-question-with-a-hidden-assumption"
+    ]
+   }
+  },
+  {
+   "id": "member-gamblers-fallacy-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "gamblers-fallacy",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-gamblers-fallacy-thinks-past-random-events-chan",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "gamblers-fallacy",
+     "thinks-past-random-events-change-future-odds"
+    ]
+   }
+  },
+  {
+   "id": "member-sunk-cost-fallacy-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sunk-cost-fallacy",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-sunk-cost-fallacy-keeps-going-because-of-what-w",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "sunk-cost-fallacy",
+     "keeps-going-because-of-what-was-already-spent"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-emotion-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-emotion",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-appeal-to-emotion-uses-feelings-in-place-of-rea",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "appeal-to-emotion",
+     "uses-feelings-in-place-of-reasons"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-tradition-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-tradition",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-appeal-to-tradition-says-it-is-right-because-it",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "appeal-to-tradition",
+     "says-it-is-right-because-it-was-always-done"
+    ]
+   }
+  },
+  {
+   "id": "member-no-true-scotsman-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "no-true-scotsman",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-no-true-scotsman-redefines-a-group-to-dismiss-a",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "no-true-scotsman",
+     "redefines-a-group-to-dismiss-a-counterexample"
+    ]
+   }
+  },
+  {
+   "id": "member-circular-reasoning-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "circular-reasoning",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-circular-reasoning-assumes-the-conclusion-in-a-",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "circular-reasoning",
+     "assumes-the-conclusion-in-a-premise"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-popularity-informal-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-popularity",
+     "informal-fallacy"
+    ]
+   }
+  },
+  {
+   "id": "what-it-does-appeal-to-popularity-says-it-is-true-because-ma",
+   "atom": {
+    "relation": "what-it-does",
+    "args": [
+     "appeal-to-popularity",
+     "says-it-is-true-because-many-believe-it"
+    ]
+   }
+  },
+  {
+   "id": "member-ad-hominem-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ad-hominem",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-straw-man-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "straw-man",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-false-dilemma-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "false-dilemma",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-slippery-slope-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "slippery-slope",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-hasty-generalization-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "hasty-generalization",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-red-herring-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "red-herring",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-irrelevant-authority-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-irrelevant-authority",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-post-hoc-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "post-hoc",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-tu-quoque-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tu-quoque",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-ignorance-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-ignorance",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-equivocation-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "equivocation",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-fallacy-of-composition-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "fallacy-of-composition",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-fallacy-of-division-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "fallacy-of-division",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-loaded-question-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "loaded-question",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-gamblers-fallacy-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "gamblers-fallacy",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-sunk-cost-fallacy-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sunk-cost-fallacy",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-emotion-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-emotion",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-appeal-to-tradition-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "appeal-to-tradition",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-no-true-scotsman-fallacy",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "no-true-scotsman",
+     "fallacy"
+    ]
+   }
+  },
+  {
+   "id": "member-deduction-reasoning-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "deduction",
+     "reasoning-type"
+    ]
+   }
+  },
+  {
+   "id": "member-induction-reasoning-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "induction",
+     "reasoning-type"
+    ]
+   }
+  },
+  {
+   "id": "member-abduction-reasoning-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "abduction",
+     "reasoning-type"
+    ]
+   }
+  },
+  {
+   "id": "guarantees-true-conclusion-from-true-premises-valid-deductio",
+   "atom": {
+    "relation": "guarantees-true-conclusion-from-true-premises",
+    "args": [
+     "valid-deduction"
+    ]
+   }
+  },
+  {
+   "id": "guarantees-true-conclusion-from-true-premises-induction",
+   "atom": {
+    "relation": "guarantees-true-conclusion-from-true-premises",
+    "args": [
+     "induction"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "means-sound-argument-valid-with-all-premises-true",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "sound-argument",
+     "valid-with-all-premises-true"
+    ]
+   }
+  },
+  {
+   "id": "means-valid-argument-conclusion-follows-if-premises-are-true",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "valid-argument",
+     "conclusion-follows-if-premises-are-true"
+    ]
+   }
+  },
+  {
+   "id": "member-all-quantifier",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "all",
+     "quantifier"
+    ]
+   }
+  },
+  {
+   "id": "member-some-quantifier",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "some",
+     "quantifier"
+    ]
+   }
+  },
+  {
+   "id": "member-none-quantifier",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "none",
+     "quantifier"
+    ]
+   }
+  },
+  {
+   "id": "negation-of-all-s-are-p-some-s-are-not-p",
+   "atom": {
+    "relation": "negation-of",
+    "args": [
+     "all-s-are-p",
+     "some-s-are-not-p"
+    ]
+   }
+  },
+  {
+   "id": "negation-of-some-s-are-p-no-s-are-p",
+   "atom": {
+    "relation": "negation-of",
+    "args": [
+     "some-s-are-p",
+     "no-s-are-p"
+    ]
+   }
+  },
+  {
+   "id": "contrary-all-s-are-p-no-s-are-p",
+   "atom": {
+    "relation": "contrary",
+    "args": [
+     "all-s-are-p",
+     "no-s-are-p"
+    ]
+   }
+  },
+  {
+   "id": "subcontrary-some-s-are-p-some-s-are-not-p",
+   "atom": {
+    "relation": "subcontrary",
+    "args": [
+     "some-s-are-p",
+     "some-s-are-not-p"
+    ]
+   }
+  },
+  {
+   "id": "member-law-of-identity-law-of-thought",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "law-of-identity",
+     "law-of-thought"
+    ]
+   }
+  },
+  {
+   "id": "member-law-of-non-contradiction-law-of-thought",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "law-of-non-contradiction",
+     "law-of-thought"
+    ]
+   }
+  },
+  {
+   "id": "member-law-of-excluded-middle-law-of-thought",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "law-of-excluded-middle",
+     "law-of-thought"
+    ]
+   }
+  },
+  {
+   "id": "states-law-of-identity-p-is-p",
+   "atom": {
+    "relation": "states",
+    "args": [
+     "law-of-identity",
+     "p-is-p"
+    ]
+   }
+  },
+  {
+   "id": "states-law-of-non-contradiction-not-both-p-and-not-p",
+   "atom": {
+    "relation": "states",
+    "args": [
+     "law-of-non-contradiction",
+     "not-both-p-and-not-p"
+    ]
+   }
+  },
+  {
+   "id": "states-law-of-excluded-middle-p-or-not-p",
+   "atom": {
+    "relation": "states",
+    "args": [
+     "law-of-excluded-middle",
+     "p-or-not-p"
+    ]
+   }
+  },
+  {
+   "id": "member-p-or-not-p-tautology",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "p-or-not-p",
+     "tautology"
+    ]
+   }
+  },
+  {
+   "id": "member-p-and-not-p-contradiction",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "p-and-not-p",
+     "contradiction"
+    ]
+   }
+  },
+  {
+   "id": "always-true-tautology",
+   "atom": {
+    "relation": "always-true",
+    "args": [
+     "tautology"
+    ]
+   }
+  },
+  {
+   "id": "always-false-contradiction",
+   "atom": {
+    "relation": "always-false",
+    "args": [
+     "contradiction"
+    ]
+   }
+  },
+  {
+   "id": "sometimes-true-sometimes-false-contingency",
+   "atom": {
+    "relation": "sometimes-true-sometimes-false",
+    "args": [
+     "contingency"
+    ]
+   }
+  },
+  {
+   "id": "member-union-set-operation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "union",
+     "set-operation"
+    ]
+   }
+  },
+  {
+   "id": "member-intersection-set-operation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "intersection",
+     "set-operation"
+    ]
+   }
+  },
+  {
+   "id": "member-complement-set-operation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "complement",
+     "set-operation"
+    ]
+   }
+  },
+  {
+   "id": "member-difference-set-operation",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "difference",
+     "set-operation"
+    ]
+   }
+  },
+  {
+   "id": "set-operation-matches-union-or",
+   "atom": {
+    "relation": "set-operation-matches",
+    "args": [
+     "union",
+     "or"
+    ]
+   }
+  },
+  {
+   "id": "set-operation-matches-intersection-and",
+   "atom": {
+    "relation": "set-operation-matches",
+    "args": [
+     "intersection",
+     "and"
+    ]
+   }
+  },
+  {
+   "id": "set-operation-matches-complement-not",
+   "atom": {
+    "relation": "set-operation-matches",
+    "args": [
+     "complement",
+     "not"
+    ]
+   }
+  },
+  {
+   "id": "subset-of-every-set-empty-set",
+   "atom": {
+    "relation": "subset-of-every-set",
+    "args": [
+     "empty-set"
     ]
    }
   }

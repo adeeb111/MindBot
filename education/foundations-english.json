@@ -1,0 +1,6659 @@
+{
+ "format": "mindbot-education",
+ "version": 1,
+ "id": "foundations-english",
+ "release": "1.0.0",
+ "title": "English sentences with their meanings",
+ "domain": "english",
+ "licence": "CC0-1.0",
+ "provenance": {
+  "author": "MindBot project",
+  "sources": [
+   "Common knowledge, written for MindBot"
+  ]
+ },
+ "dependencies": [],
+ "facts": [],
+ "language": [
+  {
+   "id": "en-001",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom does not eat rice.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-rice"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-002",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom eats bread.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-003",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may eat fish.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-004",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Tom eat soup?",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-005",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom drinks milk.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-006",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom drank tea.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-007",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom will drink water.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-008",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom did not drink juice.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-juice"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-009",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Tom buy rice?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-010",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom buys bread.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-011",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Tom buy fish?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-012",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may not buy milk.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-milk"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-013",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom buys tea.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-014",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom does not buy juice.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-juice"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-015",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom cooks rice.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-016",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may cook fish.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-017",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Tom cook meat?",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-meat"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-018",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom likes rice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-019",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom liked bread.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-020",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom will like fish.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-021",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom did not like soup.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-soup"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-022",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Tom like milk?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-023",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom likes tea.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-024",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Tom like water?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-025",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may not like juice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-juice"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-026",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom wants bread.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-027",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom does not want soup.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-soup"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-028",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom wants tea.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-029",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may want water.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-030",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Sara eat rice?",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-031",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara eats bread.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-032",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara ate soup.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-033",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara will drink milk.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-034",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara did not drink tea.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-tea"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-035",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Sara drink water?",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-036",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara drinks juice.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-037",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Sara buy rice?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-038",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may not buy bread.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-bread"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-039",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara buys fish.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-040",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara does not buy milk.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-milk"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-041",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara buys tea.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-042",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may buy juice.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-043",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Sara cook rice?",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-044",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara cooks fish.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-045",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara cooked meat.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-meat"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-046",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara will like rice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-047",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara did not like bread.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-bread"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-048",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Sara like fish?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-049",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara likes soup.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-050",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Sara like milk?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-051",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may not like tea.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-tea"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-052",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara likes water.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-053",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara does not like juice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-juice"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-054",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara wants bread.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-055",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may want soup.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-056",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Sara want tea?",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-057",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara wants water.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-058",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina ate rice.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-059",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina will eat bread.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-060",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina did not eat fish.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-fish"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-061",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Mina eat soup?",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-062",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina drinks milk.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-063",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Mina drink tea?",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-064",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may not drink water.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-water"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-065",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina drinks juice.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-066",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina does not buy rice.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-rice"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-067",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina buys bread.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-068",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may buy fish.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-069",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Mina buy milk?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-070",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina buys tea.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-071",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina bought juice.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-072",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina will cook rice.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-073",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina did not cook fish.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-fish"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-074",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Mina cook meat?",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-meat"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-075",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina likes rice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-076",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Mina like bread?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-077",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may not like fish.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-fish"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-078",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina likes soup.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-079",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina does not like milk.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-milk"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-080",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina likes tea.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-081",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may like water.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-082",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Mina like juice?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-083",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina wants bread.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-084",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina wanted soup.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-085",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina will want tea.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-086",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina did not want water.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-water"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-087",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Rahim eat rice?",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-088",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim eats bread.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-089",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Rahim eat fish?",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-090",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim may not eat soup.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-soup"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-091",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim drinks milk.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-092",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim does not drink tea.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-tea"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-093",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim drinks water.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-094",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim may drink juice.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-095",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Rahim buy rice?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-096",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim buys bread.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-097",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim bought fish.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-098",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim will buy milk.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-099",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim did not buy tea.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-tea"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-100",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Rahim buy juice?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-101",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim cooks rice.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-102",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Rahim cook fish?",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-103",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim may not cook meat.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-meat"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-104",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim likes rice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-105",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim does not like bread.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-bread"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-106",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim likes fish.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-107",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim may like soup.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-108",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Rahim like milk?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-109",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim likes tea.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-110",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim liked water.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-111",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim will like juice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-112",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim did not want bread.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-bread"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-113",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Rahim want soup?",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-114",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim wants tea.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-115",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Rahim want water?",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-116",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may not eat rice.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-rice"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-117",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena eats bread.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-118",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena does not eat fish.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-fish"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-119",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena eats soup.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-120",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may drink milk.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-121",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Lena drink tea?",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-122",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena drinks water.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-123",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena drank juice.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-124",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena will buy rice.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-125",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena did not buy bread.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-bread"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-126",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Lena buy fish?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-127",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena buys milk.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-128",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Lena buy tea?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-129",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may not buy juice.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-juice"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-130",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena cooks rice.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-131",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena does not cook fish.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-fish"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-132",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena cooks meat.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-meat"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-133",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may like rice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-134",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Lena like bread?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-135",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena likes fish.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-136",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena liked soup.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-137",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena will like milk.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-138",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena did not like tea.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-tea"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-139",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Lena like water?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-140",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena likes juice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-141",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Lena want bread?",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-142",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may not want soup.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-soup"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-143",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena wants tea.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-144",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena does not want water.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-water"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-145",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar eats rice.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-146",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may eat bread.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-147",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Omar eat fish?",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-148",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar eats soup.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-149",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar drank milk.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-150",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar will drink tea.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-151",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar did not drink water.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-water"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-152",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Omar buy rice?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-153",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar buys bread.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-154",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Omar buy fish?",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-155",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may not buy milk.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-milk"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-156",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar buys tea.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-157",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar does not buy juice.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-juice"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-158",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar cooks rice.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-159",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may cook fish.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-160",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Omar cook meat?",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-meat"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-161",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar likes rice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-162",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar liked bread.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-163",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar will like fish.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-164",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar did not like soup.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-soup"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-165",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Omar like milk?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-166",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar likes tea.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-167",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Omar like water?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-168",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may not like juice.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-juice"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-169",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar wants bread.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-170",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar does not want soup.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-soup"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-171",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar wants tea.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-172",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may want water.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-173",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom gives milk to Sara.",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-milk",
+     "recipient": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-174",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may send a gift to Rahim.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-gift",
+     "recipient": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-175",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Tom give a book to Mina?",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-book",
+     "recipient": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-176",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom sends a letter to Lena.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-letter",
+     "recipient": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-177",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara gave a book to Mina.",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-book",
+     "recipient": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-178",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara does not send a letter to Lena.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-letter",
+     "recipient": "p-lena"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-179",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Sara give bread to Rahim?",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-bread",
+     "recipient": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-180",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara will send a gift to Omar.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-gift",
+     "recipient": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-181",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina gives bread to Rahim.",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-bread",
+     "recipient": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-182",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may send a gift to Omar.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-gift",
+     "recipient": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-183",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Mina give milk to Lena?",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-milk",
+     "recipient": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-184",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina sends a letter to Tom.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-letter",
+     "recipient": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-185",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim gave milk to Lena.",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-milk",
+     "recipient": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-186",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim does not send a letter to Tom.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-letter",
+     "recipient": "p-tom"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-187",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Rahim give a book to Omar?",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-book",
+     "recipient": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-188",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim will send a gift to Sara.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-gift",
+     "recipient": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-189",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena gives a book to Omar.",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-book",
+     "recipient": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-190",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may send a gift to Sara.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-gift",
+     "recipient": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-191",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Lena give bread to Tom?",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-bread",
+     "recipient": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-192",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena sends a letter to Mina.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-letter",
+     "recipient": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-193",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar gave bread to Tom.",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-bread",
+     "recipient": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-194",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar does not send a letter to Mina.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-letter",
+     "recipient": "p-mina"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-195",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Omar give milk to Sara?",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-milk",
+     "recipient": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-196",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar will send a gift to Rahim.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-gift",
+     "recipient": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-197",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom lives in Ottawa.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-tom",
+     "location": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-198",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may work in London.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-tom",
+     "location": "c-london"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-199",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Tom come from Paris?",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-tom",
+     "source": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-200",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom writes with a pen.",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-tom",
+     "instrument": "t-pen"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-201",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom ate rice with a fork.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-rice",
+     "instrument": "t-fork"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-202",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom does not cook rice for Sara.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-rice",
+     "beneficiary": "p-sara"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-203",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Tom talk about music?",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-tom",
+     "topic": "t-music"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-204",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom will read about history.",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-tom",
+     "topic": "t-history"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-205",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom lives in Dhaka.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-tom",
+     "location": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-206",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may work in Paris.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-tom",
+     "location": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-207",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Tom come from Tokyo?",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-tom",
+     "source": "c-tokyo"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-208",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom writes with a pencil.",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-tom",
+     "instrument": "t-pencil"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-209",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom ate soup with a spoon.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-soup",
+     "instrument": "t-spoon"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-210",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom does not cook fish for Mina.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-tom",
+     "theme": "t-fish",
+     "beneficiary": "p-mina"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-211",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Tom talk about science?",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-tom",
+     "topic": "t-science"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-212",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom will read about art.",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-tom",
+     "topic": "t-art"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-213",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara lives in Dhaka.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-sara",
+     "location": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-214",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may work in Paris.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-sara",
+     "location": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-215",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Sara come from Tokyo?",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-sara",
+     "source": "c-tokyo"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-216",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara writes with a pencil.",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-sara",
+     "instrument": "t-pencil"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-217",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara ate soup with a spoon.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-soup",
+     "instrument": "t-spoon"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-218",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara does not cook fish for Mina.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-fish",
+     "beneficiary": "p-mina"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-219",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Sara talk about science?",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-sara",
+     "topic": "t-science"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-220",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara will read about art.",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-sara",
+     "topic": "t-art"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-221",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara lives in London.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-sara",
+     "location": "c-london"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-222",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may work in Tokyo.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-sara",
+     "location": "c-tokyo"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-223",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Sara come from Ottawa?",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-sara",
+     "source": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-224",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara writes with a pen.",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-sara",
+     "instrument": "t-pen"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-225",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara cooked meat for Rahim.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-sara",
+     "theme": "t-meat",
+     "beneficiary": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-226",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara does not talk about history.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-sara",
+     "topic": "t-history"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-227",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Sara read about music?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-sara",
+     "topic": "t-music"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-228",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina will live in London.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-mina",
+     "location": "c-london"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-229",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina works in Tokyo.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-mina",
+     "location": "c-tokyo"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-230",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may come from Ottawa.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-mina",
+     "source": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-231",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Mina write with a pen?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-mina",
+     "instrument": "t-pen"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-232",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina eats fish with a fork.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-fish",
+     "instrument": "t-fork"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-233",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina cooked meat for Rahim.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-meat",
+     "beneficiary": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-234",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina does not talk about history.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-mina",
+     "topic": "t-history"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-235",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Mina read about music?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-mina",
+     "topic": "t-music"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-236",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina will live in Paris.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-mina",
+     "location": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-237",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina works in Ottawa.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-mina",
+     "location": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-238",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may come from Dhaka.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-mina",
+     "source": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-239",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Mina write with a pencil?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-mina",
+     "instrument": "t-pencil"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-240",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina eats meat with a spoon.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-meat",
+     "instrument": "t-spoon"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-241",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina cooked rice for Lena.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-mina",
+     "theme": "t-rice",
+     "beneficiary": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-242",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina does not talk about art.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-mina",
+     "topic": "t-art"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-243",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Mina read about science?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-mina",
+     "topic": "t-science"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-244",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim will live in Paris.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-rahim",
+     "location": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-245",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim works in Ottawa.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-rahim",
+     "location": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-246",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim may come from Dhaka.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-rahim",
+     "source": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-247",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Rahim write with a pencil?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-rahim",
+     "instrument": "t-pencil"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-248",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim eats meat with a spoon.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-meat",
+     "instrument": "t-spoon"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-249",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim cooked rice for Lena.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-rice",
+     "beneficiary": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-250",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim does not talk about art.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-rahim",
+     "topic": "t-art"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-251",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Rahim read about science?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-rahim",
+     "topic": "t-science"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-252",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim will live in Tokyo.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-rahim",
+     "location": "c-tokyo"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-253",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim works in Dhaka.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-rahim",
+     "location": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-254",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim may come from London.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-rahim",
+     "source": "c-london"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-255",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Rahim write with a pen?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-rahim",
+     "instrument": "t-pen"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-256",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim eats rice with a fork.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-rice",
+     "instrument": "t-fork"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-257",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim cooked fish for Omar.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-rahim",
+     "theme": "t-fish",
+     "beneficiary": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-258",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim does not talk about music.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-rahim",
+     "topic": "t-music"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-259",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Rahim read about history?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-rahim",
+     "topic": "t-history"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-260",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena will live in Tokyo.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-lena",
+     "location": "c-tokyo"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-261",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena works in Dhaka.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-lena",
+     "location": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-262",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may come from London.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-lena",
+     "source": "c-london"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-263",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Lena write with a pen?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-lena",
+     "instrument": "t-pen"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-264",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena eats rice with a fork.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-rice",
+     "instrument": "t-fork"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-265",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena cooked fish for Omar.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-fish",
+     "beneficiary": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-266",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena does not talk about music.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-lena",
+     "topic": "t-music"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-267",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Lena read about history?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-lena",
+     "topic": "t-history"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-268",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena will live in Ottawa.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-lena",
+     "location": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-269",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena works in London.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-lena",
+     "location": "c-london"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-270",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may come from Paris.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-lena",
+     "source": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-271",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Lena write with a pencil?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-lena",
+     "instrument": "t-pencil"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-272",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena eats soup with a spoon.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-soup",
+     "instrument": "t-spoon"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-273",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena cooked meat for Tom.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-lena",
+     "theme": "t-meat",
+     "beneficiary": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-274",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena does not talk about science.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-lena",
+     "topic": "t-science"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-275",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Lena read about art?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-lena",
+     "topic": "t-art"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-276",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar will live in Ottawa.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-omar",
+     "location": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-277",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar works in London.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-omar",
+     "location": "c-london"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-278",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may come from Paris.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-omar",
+     "source": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-279",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Omar write with a pencil?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-omar",
+     "instrument": "t-pencil"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-280",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar eats soup with a spoon.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-soup",
+     "instrument": "t-spoon"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-281",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar cooked meat for Tom.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-meat",
+     "beneficiary": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-282",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar does not talk about science.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-omar",
+     "topic": "t-science"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-283",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Omar read about art?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-omar",
+     "topic": "t-art"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-284",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar will live in Dhaka.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "p-omar",
+     "location": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-285",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar works in Paris.",
+   "meaning": {
+    "predicate": "v-work",
+    "roles": {
+     "agent": "p-omar",
+     "location": "c-paris"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-286",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may come from Tokyo.",
+   "meaning": {
+    "predicate": "v-come",
+    "roles": {
+     "agent": "p-omar",
+     "source": "c-tokyo"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-287",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Did Omar write with a pen?",
+   "meaning": {
+    "predicate": "v-write",
+    "roles": {
+     "agent": "p-omar",
+     "instrument": "t-pen"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-288",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar eats fish with a fork.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-fish",
+     "instrument": "t-fork"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-289",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar cooked rice for Sara.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "p-omar",
+     "theme": "t-rice",
+     "beneficiary": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-290",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar does not talk about history.",
+   "meaning": {
+    "predicate": "v-talk",
+    "roles": {
+     "agent": "p-omar",
+     "topic": "t-history"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-291",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Does Omar read about music?",
+   "meaning": {
+    "predicate": "v-read",
+    "roles": {
+     "agent": "p-omar",
+     "topic": "t-music"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-292",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom was happy.",
+   "meaning": {
+    "predicate": "a-happy",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-293",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom will be tired.",
+   "meaning": {
+    "predicate": "a-tired",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-294",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom was not hungry.",
+   "meaning": {
+    "predicate": "a-hungry",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-295",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Was Tom busy?",
+   "meaning": {
+    "predicate": "a-busy",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-296",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom is kind.",
+   "meaning": {
+    "predicate": "a-kind",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-297",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Tom be tall?",
+   "meaning": {
+    "predicate": "a-tall",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-298",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom may not be sad.",
+   "meaning": {
+    "predicate": "a-sad",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-299",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara is happy.",
+   "meaning": {
+    "predicate": "a-happy",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-300",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara is not tired.",
+   "meaning": {
+    "predicate": "a-tired",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-301",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara is hungry.",
+   "meaning": {
+    "predicate": "a-hungry",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-302",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may be busy.",
+   "meaning": {
+    "predicate": "a-busy",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-303",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Is Sara kind?",
+   "meaning": {
+    "predicate": "a-kind",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-304",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara is tall.",
+   "meaning": {
+    "predicate": "a-tall",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-305",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara was sad.",
+   "meaning": {
+    "predicate": "a-sad",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-306",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina will be happy.",
+   "meaning": {
+    "predicate": "a-happy",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-307",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina was not tired.",
+   "meaning": {
+    "predicate": "a-tired",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-308",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Was Mina hungry?",
+   "meaning": {
+    "predicate": "a-hungry",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-309",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina is busy.",
+   "meaning": {
+    "predicate": "a-busy",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-310",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Mina be kind?",
+   "meaning": {
+    "predicate": "a-kind",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-311",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina may not be tall.",
+   "meaning": {
+    "predicate": "a-tall",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-312",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina is sad.",
+   "meaning": {
+    "predicate": "a-sad",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-313",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim is not happy.",
+   "meaning": {
+    "predicate": "a-happy",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-314",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim is tired.",
+   "meaning": {
+    "predicate": "a-tired",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-315",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim may be hungry.",
+   "meaning": {
+    "predicate": "a-hungry",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-316",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Is Rahim busy?",
+   "meaning": {
+    "predicate": "a-busy",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-317",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim is kind.",
+   "meaning": {
+    "predicate": "a-kind",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-318",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim was tall.",
+   "meaning": {
+    "predicate": "a-tall",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-319",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim will be sad.",
+   "meaning": {
+    "predicate": "a-sad",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-320",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena was not happy.",
+   "meaning": {
+    "predicate": "a-happy",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-321",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Was Lena tired?",
+   "meaning": {
+    "predicate": "a-tired",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-322",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena is hungry.",
+   "meaning": {
+    "predicate": "a-hungry",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-323",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Will Lena be busy?",
+   "meaning": {
+    "predicate": "a-busy",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-324",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may not be kind.",
+   "meaning": {
+    "predicate": "a-kind",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "negative",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-325",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena is sad.",
+   "meaning": {
+    "predicate": "a-sad",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-326",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar is not happy.",
+   "meaning": {
+    "predicate": "a-happy",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-327",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar is tired.",
+   "meaning": {
+    "predicate": "a-tired",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-328",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar may be hungry.",
+   "meaning": {
+    "predicate": "a-hungry",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-329",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Is Omar busy?",
+   "meaning": {
+    "predicate": "a-busy",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-330",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar is kind.",
+   "meaning": {
+    "predicate": "a-kind",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-331",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar was tall.",
+   "meaning": {
+    "predicate": "a-tall",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-332",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar will be sad.",
+   "meaning": {
+    "predicate": "a-sad",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-333",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The tea is hot.",
+   "meaning": {
+    "predicate": "a-hot",
+    "roles": {
+     "subject": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-334",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The tea may be cold.",
+   "meaning": {
+    "predicate": "a-cold",
+    "roles": {
+     "subject": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-335",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Was the tea sweet?",
+   "meaning": {
+    "predicate": "a-sweet",
+    "roles": {
+     "subject": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-336",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The soup is hot.",
+   "meaning": {
+    "predicate": "a-hot",
+    "roles": {
+     "subject": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-337",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The soup was cold.",
+   "meaning": {
+    "predicate": "a-cold",
+    "roles": {
+     "subject": "t-soup"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-338",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The water is not cold.",
+   "meaning": {
+    "predicate": "a-cold",
+    "roles": {
+     "subject": "t-water"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-339",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Is the water hot?",
+   "meaning": {
+    "predicate": "a-hot",
+    "roles": {
+     "subject": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-340",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The milk will be fresh.",
+   "meaning": {
+    "predicate": "a-fresh",
+    "roles": {
+     "subject": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-341",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The milk is cold.",
+   "meaning": {
+    "predicate": "a-cold",
+    "roles": {
+     "subject": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-342",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The bread may be fresh.",
+   "meaning": {
+    "predicate": "a-fresh",
+    "roles": {
+     "subject": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-343",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Was the rice hot?",
+   "meaning": {
+    "predicate": "a-hot",
+    "roles": {
+     "subject": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-344",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The juice is sweet.",
+   "meaning": {
+    "predicate": "a-sweet",
+    "roles": {
+     "subject": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-345",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "The juice was fresh.",
+   "meaning": {
+    "predicate": "a-fresh",
+    "roles": {
+     "subject": "t-juice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-346",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom is not a teacher.",
+   "meaning": {
+    "predicate": "n-teacher",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-347",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Is Tom a doctor?",
+   "meaning": {
+    "predicate": "n-doctor",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-348",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Tom will be a farmer.",
+   "meaning": {
+    "predicate": "n-farmer",
+    "roles": {
+     "subject": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-349",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara is a doctor.",
+   "meaning": {
+    "predicate": "n-doctor",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-350",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Sara may be a student.",
+   "meaning": {
+    "predicate": "n-student",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-351",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Was Sara a driver?",
+   "meaning": {
+    "predicate": "n-driver",
+    "roles": {
+     "subject": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-352",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina is a student.",
+   "meaning": {
+    "predicate": "n-student",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-353",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina was a farmer.",
+   "meaning": {
+    "predicate": "n-farmer",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-354",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Mina is not a nurse.",
+   "meaning": {
+    "predicate": "n-nurse",
+    "roles": {
+     "subject": "p-mina"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-355",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Is Rahim a farmer?",
+   "meaning": {
+    "predicate": "n-farmer",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-356",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim will be a driver.",
+   "meaning": {
+    "predicate": "n-driver",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-357",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Rahim is a teacher.",
+   "meaning": {
+    "predicate": "n-teacher",
+    "roles": {
+     "subject": "p-rahim"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-358",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena may be a driver.",
+   "meaning": {
+    "predicate": "n-driver",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-359",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Was Lena a nurse?",
+   "meaning": {
+    "predicate": "n-nurse",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-360",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Lena is a doctor.",
+   "meaning": {
+    "predicate": "n-doctor",
+    "roles": {
+     "subject": "p-lena"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-361",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar was a nurse.",
+   "meaning": {
+    "predicate": "n-nurse",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-362",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Omar is not a teacher.",
+   "meaning": {
+    "predicate": "n-teacher",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-363",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Is Omar a student?",
+   "meaning": {
+    "predicate": "n-student",
+    "roles": {
+     "subject": "p-omar"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-364",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I eat rice.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "self",
+     "theme": "t-rice"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-365",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I drink tea.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "self",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-366",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I like music.",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "self",
+     "theme": "t-music"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-367",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I do not want soup.",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "self",
+     "theme": "t-soup"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-368",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I live in Ottawa.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "self",
+     "location": "c-ottawa"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-369",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I gave bread to Tom.",
+   "meaning": {
+    "predicate": "v-give",
+    "roles": {
+     "agent": "self",
+     "theme": "t-bread",
+     "recipient": "p-tom"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-370",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I will cook rice for Sara.",
+   "meaning": {
+    "predicate": "v-cook",
+    "roles": {
+     "agent": "self",
+     "theme": "t-rice",
+     "beneficiary": "p-sara"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "future"
+   }
+  },
+  {
+   "id": "en-371",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I am happy.",
+   "meaning": {
+    "predicate": "a-happy",
+    "roles": {
+     "subject": "self"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-372",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I am not tired.",
+   "meaning": {
+    "predicate": "a-tired",
+    "roles": {
+     "subject": "self"
+    },
+    "polarity": "negative",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-373",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I was hungry.",
+   "meaning": {
+    "predicate": "a-hungry",
+    "roles": {
+     "subject": "self"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-374",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "I am a student.",
+   "meaning": {
+    "predicate": "n-student",
+    "roles": {
+     "subject": "self"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-375",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "You eat bread.",
+   "meaning": {
+    "predicate": "v-eat",
+    "roles": {
+     "agent": "listener",
+     "theme": "t-bread"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-376",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "You drink milk.",
+   "meaning": {
+    "predicate": "v-drink",
+    "roles": {
+     "agent": "listener",
+     "theme": "t-milk"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-377",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Do you like tea?",
+   "meaning": {
+    "predicate": "v-like",
+    "roles": {
+     "agent": "listener",
+     "theme": "t-tea"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-378",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Do you want water?",
+   "meaning": {
+    "predicate": "v-want",
+    "roles": {
+     "agent": "listener",
+     "theme": "t-water"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-379",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "You may buy fish.",
+   "meaning": {
+    "predicate": "v-buy",
+    "roles": {
+     "agent": "listener",
+     "theme": "t-fish"
+    },
+    "polarity": "positive",
+    "modality": "possible",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-380",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "You live in Dhaka.",
+   "meaning": {
+    "predicate": "v-live",
+    "roles": {
+     "agent": "listener",
+     "location": "c-dhaka"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-381",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "You sent a letter to Mina.",
+   "meaning": {
+    "predicate": "v-send",
+    "roles": {
+     "agent": "listener",
+     "theme": "t-letter",
+     "recipient": "p-mina"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state",
+    "tense": "past"
+   }
+  },
+  {
+   "id": "en-382",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "You are kind.",
+   "meaning": {
+    "predicate": "a-kind",
+    "roles": {
+     "subject": "listener"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  },
+  {
+   "id": "en-383",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "Are you busy?",
+   "meaning": {
+    "predicate": "a-busy",
+    "roles": {
+     "subject": "listener"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "ask"
+   }
+  },
+  {
+   "id": "en-384",
+   "kind": "utterance",
+   "origin": "document",
+   "lang": "en",
+   "text": "You are a teacher.",
+   "meaning": {
+    "predicate": "n-teacher",
+    "roles": {
+     "subject": "listener"
+    },
+    "polarity": "positive",
+    "modality": "asserted",
+    "act": "state"
+   }
+  }
+ ]
+}

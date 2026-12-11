@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-maths",
- "release": "1.0.0",
+ "release": "1.1.0",
  "title": "Numbers, shapes and measures",
  "domain": "maths",
  "licence": "CC0-1.0",
@@ -726,6 +726,3332 @@
     "relation": "percent-means-per",
     "args": [
      "100"
+    ]
+   }
+  },
+  {
+   "id": "member-21-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "21",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-22-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "22",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-23-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "23",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-24-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "24",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-25-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "25",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-26-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "26",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-27-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "27",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-28-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "28",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-29-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "29",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-30-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "30",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-31-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "31",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-32-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "32",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-33-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "33",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-34-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "34",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-35-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "35",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-36-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "36",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-37-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "37",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-38-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "38",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-39-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "39",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-40-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "40",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-41-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "41",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-42-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "42",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-43-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "43",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-44-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "44",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-45-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "45",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-46-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "46",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-47-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "47",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-48-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "48",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-49-odd",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "49",
+     "odd"
+    ]
+   }
+  },
+  {
+   "id": "member-50-even",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "50",
+     "even"
+    ]
+   }
+  },
+  {
+   "id": "member-53-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "53",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-59-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "59",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-61-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "61",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-67-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "67",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-71-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "71",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-73-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "73",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-79-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "79",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-83-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "83",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-89-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "89",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-97-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "97",
+     "prime"
+    ]
+   }
+  },
+  {
+   "id": "member-10-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "10",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-12-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "12",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-14-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "14",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-15-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "15",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-16-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "16",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-18-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "18",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-20-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "20",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-21-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "21",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-25-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "25",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-27-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "27",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-33-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "33",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-49-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "49",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-51-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "51",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-57-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "57",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-91-prime",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "91",
+     "prime"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "times-2-2-4",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "2",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "times-2-3-6",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "3",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "times-2-4-8",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "4",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "times-2-5-10",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "5",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "times-2-6-12",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "6",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "times-2-7-14",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "7",
+     "14"
+    ]
+   }
+  },
+  {
+   "id": "times-2-8-16",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "8",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "times-2-9-18",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "9",
+     "18"
+    ]
+   }
+  },
+  {
+   "id": "times-2-10-20",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "10",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "times-2-11-22",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "11",
+     "22"
+    ]
+   }
+  },
+  {
+   "id": "times-2-12-24",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "2",
+     "12",
+     "24"
+    ]
+   }
+  },
+  {
+   "id": "times-3-3-9",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "3",
+     "9"
+    ]
+   }
+  },
+  {
+   "id": "times-3-4-12",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "4",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "times-3-5-15",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "5",
+     "15"
+    ]
+   }
+  },
+  {
+   "id": "times-3-6-18",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "6",
+     "18"
+    ]
+   }
+  },
+  {
+   "id": "times-3-7-21",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "7",
+     "21"
+    ]
+   }
+  },
+  {
+   "id": "times-3-8-24",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "8",
+     "24"
+    ]
+   }
+  },
+  {
+   "id": "times-3-9-27",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "9",
+     "27"
+    ]
+   }
+  },
+  {
+   "id": "times-3-10-30",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "10",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "times-3-11-33",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "11",
+     "33"
+    ]
+   }
+  },
+  {
+   "id": "times-3-12-36",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "3",
+     "12",
+     "36"
+    ]
+   }
+  },
+  {
+   "id": "times-4-4-16",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "4",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "times-4-5-20",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "5",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "times-4-6-24",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "6",
+     "24"
+    ]
+   }
+  },
+  {
+   "id": "times-4-7-28",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "7",
+     "28"
+    ]
+   }
+  },
+  {
+   "id": "times-4-8-32",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "8",
+     "32"
+    ]
+   }
+  },
+  {
+   "id": "times-4-9-36",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "9",
+     "36"
+    ]
+   }
+  },
+  {
+   "id": "times-4-10-40",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "10",
+     "40"
+    ]
+   }
+  },
+  {
+   "id": "times-4-11-44",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "11",
+     "44"
+    ]
+   }
+  },
+  {
+   "id": "times-4-12-48",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "4",
+     "12",
+     "48"
+    ]
+   }
+  },
+  {
+   "id": "times-5-5-25",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "5",
+     "25"
+    ]
+   }
+  },
+  {
+   "id": "times-5-6-30",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "6",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "times-5-7-35",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "7",
+     "35"
+    ]
+   }
+  },
+  {
+   "id": "times-5-8-40",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "8",
+     "40"
+    ]
+   }
+  },
+  {
+   "id": "times-5-9-45",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "9",
+     "45"
+    ]
+   }
+  },
+  {
+   "id": "times-5-10-50",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "10",
+     "50"
+    ]
+   }
+  },
+  {
+   "id": "times-5-11-55",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "11",
+     "55"
+    ]
+   }
+  },
+  {
+   "id": "times-5-12-60",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "5",
+     "12",
+     "60"
+    ]
+   }
+  },
+  {
+   "id": "times-6-6-36",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "6",
+     "6",
+     "36"
+    ]
+   }
+  },
+  {
+   "id": "times-6-7-42",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "6",
+     "7",
+     "42"
+    ]
+   }
+  },
+  {
+   "id": "times-6-8-48",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "6",
+     "8",
+     "48"
+    ]
+   }
+  },
+  {
+   "id": "times-6-9-54",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "6",
+     "9",
+     "54"
+    ]
+   }
+  },
+  {
+   "id": "times-6-10-60",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "6",
+     "10",
+     "60"
+    ]
+   }
+  },
+  {
+   "id": "times-6-11-66",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "6",
+     "11",
+     "66"
+    ]
+   }
+  },
+  {
+   "id": "times-6-12-72",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "6",
+     "12",
+     "72"
+    ]
+   }
+  },
+  {
+   "id": "times-7-7-49",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "7",
+     "7",
+     "49"
+    ]
+   }
+  },
+  {
+   "id": "times-7-8-56",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "7",
+     "8",
+     "56"
+    ]
+   }
+  },
+  {
+   "id": "times-7-9-63",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "7",
+     "9",
+     "63"
+    ]
+   }
+  },
+  {
+   "id": "times-7-10-70",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "7",
+     "10",
+     "70"
+    ]
+   }
+  },
+  {
+   "id": "times-7-11-77",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "7",
+     "11",
+     "77"
+    ]
+   }
+  },
+  {
+   "id": "times-7-12-84",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "7",
+     "12",
+     "84"
+    ]
+   }
+  },
+  {
+   "id": "times-8-8-64",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "8",
+     "8",
+     "64"
+    ]
+   }
+  },
+  {
+   "id": "times-8-9-72",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "8",
+     "9",
+     "72"
+    ]
+   }
+  },
+  {
+   "id": "times-8-10-80",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "8",
+     "10",
+     "80"
+    ]
+   }
+  },
+  {
+   "id": "times-8-11-88",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "8",
+     "11",
+     "88"
+    ]
+   }
+  },
+  {
+   "id": "times-8-12-96",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "8",
+     "12",
+     "96"
+    ]
+   }
+  },
+  {
+   "id": "times-9-9-81",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "9",
+     "9",
+     "81"
+    ]
+   }
+  },
+  {
+   "id": "times-9-10-90",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "9",
+     "10",
+     "90"
+    ]
+   }
+  },
+  {
+   "id": "times-9-11-99",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "9",
+     "11",
+     "99"
+    ]
+   }
+  },
+  {
+   "id": "times-9-12-108",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "9",
+     "12",
+     "108"
+    ]
+   }
+  },
+  {
+   "id": "times-10-10-100",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "10",
+     "10",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "times-10-11-110",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "10",
+     "11",
+     "110"
+    ]
+   }
+  },
+  {
+   "id": "times-10-12-120",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "10",
+     "12",
+     "120"
+    ]
+   }
+  },
+  {
+   "id": "times-11-11-121",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "11",
+     "11",
+     "121"
+    ]
+   }
+  },
+  {
+   "id": "times-11-12-132",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "11",
+     "12",
+     "132"
+    ]
+   }
+  },
+  {
+   "id": "times-12-12-144",
+   "atom": {
+    "relation": "times",
+    "args": [
+     "12",
+     "12",
+     "144"
+    ]
+   }
+  },
+  {
+   "id": "squared-1-1",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "1",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "squared-2-4",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "2",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "squared-3-9",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "3",
+     "9"
+    ]
+   }
+  },
+  {
+   "id": "squared-4-16",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "4",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "squared-5-25",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "5",
+     "25"
+    ]
+   }
+  },
+  {
+   "id": "squared-6-36",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "6",
+     "36"
+    ]
+   }
+  },
+  {
+   "id": "squared-7-49",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "7",
+     "49"
+    ]
+   }
+  },
+  {
+   "id": "squared-8-64",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "8",
+     "64"
+    ]
+   }
+  },
+  {
+   "id": "squared-9-81",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "9",
+     "81"
+    ]
+   }
+  },
+  {
+   "id": "squared-10-100",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "10",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "squared-11-121",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "11",
+     "121"
+    ]
+   }
+  },
+  {
+   "id": "squared-12-144",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "12",
+     "144"
+    ]
+   }
+  },
+  {
+   "id": "squared-13-169",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "13",
+     "169"
+    ]
+   }
+  },
+  {
+   "id": "squared-14-196",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "14",
+     "196"
+    ]
+   }
+  },
+  {
+   "id": "squared-15-225",
+   "atom": {
+    "relation": "squared",
+    "args": [
+     "15",
+     "225"
+    ]
+   }
+  },
+  {
+   "id": "square-root-1-1",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "1",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "square-root-4-2",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "4",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "square-root-9-3",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "9",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "square-root-16-4",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "16",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "square-root-25-5",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "25",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "square-root-36-6",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "36",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "square-root-49-7",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "49",
+     "7"
+    ]
+   }
+  },
+  {
+   "id": "square-root-64-8",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "64",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "square-root-81-9",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "81",
+     "9"
+    ]
+   }
+  },
+  {
+   "id": "square-root-100-10",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "100",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "square-root-121-11",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "121",
+     "11"
+    ]
+   }
+  },
+  {
+   "id": "square-root-144-12",
+   "atom": {
+    "relation": "square-root",
+    "args": [
+     "144",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "cubed-1-1",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "1",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "cubed-2-8",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "2",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "cubed-3-27",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "3",
+     "27"
+    ]
+   }
+  },
+  {
+   "id": "cubed-4-64",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "4",
+     "64"
+    ]
+   }
+  },
+  {
+   "id": "cubed-5-125",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "5",
+     "125"
+    ]
+   }
+  },
+  {
+   "id": "cubed-6-216",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "6",
+     "216"
+    ]
+   }
+  },
+  {
+   "id": "cubed-7-343",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "7",
+     "343"
+    ]
+   }
+  },
+  {
+   "id": "cubed-8-512",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "8",
+     "512"
+    ]
+   }
+  },
+  {
+   "id": "cubed-9-729",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "9",
+     "729"
+    ]
+   }
+  },
+  {
+   "id": "cubed-10-1000",
+   "atom": {
+    "relation": "cubed",
+    "args": [
+     "10",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "sides-heptagon-7",
+   "atom": {
+    "relation": "sides",
+    "args": [
+     "heptagon",
+     "7"
+    ]
+   }
+  },
+  {
+   "id": "sides-nonagon-9",
+   "atom": {
+    "relation": "sides",
+    "args": [
+     "nonagon",
+     "9"
+    ]
+   }
+  },
+  {
+   "id": "sides-decagon-10",
+   "atom": {
+    "relation": "sides",
+    "args": [
+     "decagon",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "sides-dodecagon-12",
+   "atom": {
+    "relation": "sides",
+    "args": [
+     "dodecagon",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "angle-sum-degrees-pentagon-540",
+   "atom": {
+    "relation": "angle-sum-degrees",
+    "args": [
+     "pentagon",
+     "540"
+    ]
+   }
+  },
+  {
+   "id": "angle-sum-degrees-hexagon-720",
+   "atom": {
+    "relation": "angle-sum-degrees",
+    "args": [
+     "hexagon",
+     "720"
+    ]
+   }
+  },
+  {
+   "id": "angle-sum-degrees-heptagon-900",
+   "atom": {
+    "relation": "angle-sum-degrees",
+    "args": [
+     "heptagon",
+     "900"
+    ]
+   }
+  },
+  {
+   "id": "angle-sum-degrees-octagon-1080",
+   "atom": {
+    "relation": "angle-sum-degrees",
+    "args": [
+     "octagon",
+     "1080"
+    ]
+   }
+  },
+  {
+   "id": "angle-sum-degrees-decagon-1440",
+   "atom": {
+    "relation": "angle-sum-degrees",
+    "args": [
+     "decagon",
+     "1440"
+    ]
+   }
+  },
+  {
+   "id": "interior-angle-degrees-equilateral-triangle-60",
+   "atom": {
+    "relation": "interior-angle-degrees",
+    "args": [
+     "equilateral-triangle",
+     "60"
+    ]
+   }
+  },
+  {
+   "id": "interior-angle-degrees-square-90",
+   "atom": {
+    "relation": "interior-angle-degrees",
+    "args": [
+     "square",
+     "90"
+    ]
+   }
+  },
+  {
+   "id": "interior-angle-degrees-regular-pentagon-108",
+   "atom": {
+    "relation": "interior-angle-degrees",
+    "args": [
+     "regular-pentagon",
+     "108"
+    ]
+   }
+  },
+  {
+   "id": "interior-angle-degrees-regular-hexagon-120",
+   "atom": {
+    "relation": "interior-angle-degrees",
+    "args": [
+     "regular-hexagon",
+     "120"
+    ]
+   }
+  },
+  {
+   "id": "interior-angle-degrees-regular-octagon-135",
+   "atom": {
+    "relation": "interior-angle-degrees",
+    "args": [
+     "regular-octagon",
+     "135"
+    ]
+   }
+  },
+  {
+   "id": "angle-degrees-right-angle-90",
+   "atom": {
+    "relation": "angle-degrees",
+    "args": [
+     "right-angle",
+     "90"
+    ]
+   }
+  },
+  {
+   "id": "angle-degrees-straight-angle-180",
+   "atom": {
+    "relation": "angle-degrees",
+    "args": [
+     "straight-angle",
+     "180"
+    ]
+   }
+  },
+  {
+   "id": "angle-degrees-full-turn-360",
+   "atom": {
+    "relation": "angle-degrees",
+    "args": [
+     "full-turn",
+     "360"
+    ]
+   }
+  },
+  {
+   "id": "less-than-degrees-acute-angle-90",
+   "atom": {
+    "relation": "less-than-degrees",
+    "args": [
+     "acute-angle",
+     "90"
+    ]
+   }
+  },
+  {
+   "id": "between-degrees-obtuse-angle-90-180",
+   "atom": {
+    "relation": "between-degrees",
+    "args": [
+     "obtuse-angle",
+     "90",
+     "180"
+    ]
+   }
+  },
+  {
+   "id": "between-degrees-reflex-angle-180-360",
+   "atom": {
+    "relation": "between-degrees",
+    "args": [
+     "reflex-angle",
+     "180",
+     "360"
+    ]
+   }
+  },
+  {
+   "id": "subclass-equilateral-triangle-triangle",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "equilateral-triangle",
+     "triangle"
+    ]
+   }
+  },
+  {
+   "id": "subclass-isosceles-triangle-triangle",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "isosceles-triangle",
+     "triangle"
+    ]
+   }
+  },
+  {
+   "id": "subclass-scalene-triangle-triangle",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "scalene-triangle",
+     "triangle"
+    ]
+   }
+  },
+  {
+   "id": "subclass-right-triangle-triangle",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "right-triangle",
+     "triangle"
+    ]
+   }
+  },
+  {
+   "id": "equal-sides-equilateral-triangle-3",
+   "atom": {
+    "relation": "equal-sides",
+    "args": [
+     "equilateral-triangle",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "equal-sides-scalene-triangle-0",
+   "atom": {
+    "relation": "equal-sides",
+    "args": [
+     "scalene-triangle",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "has-a-right-angle-right-triangle",
+   "atom": {
+    "relation": "has-a-right-angle",
+    "args": [
+     "right-triangle"
+    ]
+   }
+  },
+  {
+   "id": "applies-to-pythagorean-theorem-right-triangle",
+   "atom": {
+    "relation": "applies-to",
+    "args": [
+     "pythagorean-theorem",
+     "right-triangle"
+    ]
+   }
+  },
+  {
+   "id": "states-pythagorean-theorem-a-squared-plus-b-squared-equals-c",
+   "atom": {
+    "relation": "states",
+    "args": [
+     "pythagorean-theorem",
+     "a-squared-plus-b-squared-equals-c-squared"
+    ]
+   }
+  },
+  {
+   "id": "pythagorean-triple-3-4-5",
+   "atom": {
+    "relation": "pythagorean-triple",
+    "args": [
+     "3",
+     "4",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "pythagorean-triple-5-12-13",
+   "atom": {
+    "relation": "pythagorean-triple",
+    "args": [
+     "5",
+     "12",
+     "13"
+    ]
+   }
+  },
+  {
+   "id": "pythagorean-triple-6-8-10",
+   "atom": {
+    "relation": "pythagorean-triple",
+    "args": [
+     "6",
+     "8",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "pythagorean-triple-8-15-17",
+   "atom": {
+    "relation": "pythagorean-triple",
+    "args": [
+     "8",
+     "15",
+     "17"
+    ]
+   }
+  },
+  {
+   "id": "subclass-parallelogram-quadrilateral",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "parallelogram",
+     "quadrilateral"
+    ]
+   }
+  },
+  {
+   "id": "subclass-rectangle-parallelogram",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "rectangle",
+     "parallelogram"
+    ]
+   }
+  },
+  {
+   "id": "subclass-rhombus-parallelogram",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "rhombus",
+     "parallelogram"
+    ]
+   }
+  },
+  {
+   "id": "subclass-square-rhombus",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "square",
+     "rhombus"
+    ]
+   }
+  },
+  {
+   "id": "subclass-kite-quadrilateral",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "kite",
+     "quadrilateral"
+    ]
+   }
+  },
+  {
+   "id": "member-radius-circle-part",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "radius",
+     "circle-part"
+    ]
+   }
+  },
+  {
+   "id": "member-diameter-circle-part",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "diameter",
+     "circle-part"
+    ]
+   }
+  },
+  {
+   "id": "member-circumference-circle-part",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "circumference",
+     "circle-part"
+    ]
+   }
+  },
+  {
+   "id": "member-chord-circle-part",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "chord",
+     "circle-part"
+    ]
+   }
+  },
+  {
+   "id": "member-arc-circle-part",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "arc",
+     "circle-part"
+    ]
+   }
+  },
+  {
+   "id": "ratio-diameter-radius-2",
+   "atom": {
+    "relation": "ratio",
+    "args": [
+     "diameter",
+     "radius",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "ratio-circumference-diameter-pi",
+   "atom": {
+    "relation": "ratio",
+    "args": [
+     "circumference",
+     "diameter",
+     "pi"
+    ]
+   }
+  },
+  {
+   "id": "approximately-pi-3.14159",
+   "atom": {
+    "relation": "approximately",
+    "args": [
+     "pi",
+     "3.14159"
+    ]
+   }
+  },
+  {
+   "id": "member-pi-irrational-number",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "pi",
+     "irrational-number"
+    ]
+   }
+  },
+  {
+   "id": "member-square-root-of-2-irrational-number",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "square-root-of-2",
+     "irrational-number"
+    ]
+   }
+  },
+  {
+   "id": "member-pi-rational-number",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "pi",
+     "rational-number"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-cube-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cube",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-cube-6",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "cube",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "edges-cube-12",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "cube",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "vertices-cube-8",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "cube",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "member-cuboid-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cuboid",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-cuboid-6",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "cuboid",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "edges-cuboid-12",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "cuboid",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "vertices-cuboid-8",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "cuboid",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "member-tetrahedron-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tetrahedron",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-tetrahedron-4",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "tetrahedron",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "edges-tetrahedron-6",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "tetrahedron",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "vertices-tetrahedron-4",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "tetrahedron",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "member-square-based-pyramid-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "square-based-pyramid",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-square-based-pyramid-5",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "square-based-pyramid",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "edges-square-based-pyramid-8",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "square-based-pyramid",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "vertices-square-based-pyramid-5",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "square-based-pyramid",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "member-triangular-prism-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "triangular-prism",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-triangular-prism-5",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "triangular-prism",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "edges-triangular-prism-9",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "triangular-prism",
+     "9"
+    ]
+   }
+  },
+  {
+   "id": "vertices-triangular-prism-6",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "triangular-prism",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "member-octahedron-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "octahedron",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-octahedron-8",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "octahedron",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "edges-octahedron-12",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "octahedron",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "vertices-octahedron-6",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "octahedron",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "member-dodecahedron-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "dodecahedron",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-dodecahedron-12",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "dodecahedron",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "edges-dodecahedron-30",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "dodecahedron",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "vertices-dodecahedron-20",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "dodecahedron",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "member-icosahedron-polyhedron",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "icosahedron",
+     "polyhedron"
+    ]
+   }
+  },
+  {
+   "id": "faces-icosahedron-20",
+   "atom": {
+    "relation": "faces",
+    "args": [
+     "icosahedron",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "edges-icosahedron-30",
+   "atom": {
+    "relation": "edges",
+    "args": [
+     "icosahedron",
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "vertices-icosahedron-12",
+   "atom": {
+    "relation": "vertices",
+    "args": [
+     "icosahedron",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "member-sphere-solid-shape",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sphere",
+     "solid-shape"
+    ]
+   }
+  },
+  {
+   "id": "member-cylinder-solid-shape",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cylinder",
+     "solid-shape"
+    ]
+   }
+  },
+  {
+   "id": "member-cone-solid-shape",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cone",
+     "solid-shape"
+    ]
+   }
+  },
+  {
+   "id": "equals-for-every-polyhedron-without-holes-faces-minus-edges-",
+   "atom": {
+    "relation": "equals-for-every-polyhedron-without-holes",
+    "args": [
+     "faces-minus-edges-plus-vertices",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "area-formula-rectangle-length-times-width",
+   "atom": {
+    "relation": "area-formula",
+    "args": [
+     "rectangle",
+     "length-times-width"
+    ]
+   }
+  },
+  {
+   "id": "area-formula-square-side-squared",
+   "atom": {
+    "relation": "area-formula",
+    "args": [
+     "square",
+     "side-squared"
+    ]
+   }
+  },
+  {
+   "id": "area-formula-triangle-half-base-times-height",
+   "atom": {
+    "relation": "area-formula",
+    "args": [
+     "triangle",
+     "half-base-times-height"
+    ]
+   }
+  },
+  {
+   "id": "area-formula-parallelogram-base-times-height",
+   "atom": {
+    "relation": "area-formula",
+    "args": [
+     "parallelogram",
+     "base-times-height"
+    ]
+   }
+  },
+  {
+   "id": "area-formula-circle-pi-times-radius-squared",
+   "atom": {
+    "relation": "area-formula",
+    "args": [
+     "circle",
+     "pi-times-radius-squared"
+    ]
+   }
+  },
+  {
+   "id": "perimeter-formula-square-4-times-side",
+   "atom": {
+    "relation": "perimeter-formula",
+    "args": [
+     "square",
+     "4-times-side"
+    ]
+   }
+  },
+  {
+   "id": "perimeter-formula-rectangle-2-times-length-plus-width",
+   "atom": {
+    "relation": "perimeter-formula",
+    "args": [
+     "rectangle",
+     "2-times-length-plus-width"
+    ]
+   }
+  },
+  {
+   "id": "perimeter-formula-circle-2-times-pi-times-radius",
+   "atom": {
+    "relation": "perimeter-formula",
+    "args": [
+     "circle",
+     "2-times-pi-times-radius"
+    ]
+   }
+  },
+  {
+   "id": "volume-formula-cube-side-cubed",
+   "atom": {
+    "relation": "volume-formula",
+    "args": [
+     "cube",
+     "side-cubed"
+    ]
+   }
+  },
+  {
+   "id": "volume-formula-cuboid-length-times-width-times-height",
+   "atom": {
+    "relation": "volume-formula",
+    "args": [
+     "cuboid",
+     "length-times-width-times-height"
+    ]
+   }
+  },
+  {
+   "id": "volume-formula-cylinder-pi-times-radius-squared-times-height",
+   "atom": {
+    "relation": "volume-formula",
+    "args": [
+     "cylinder",
+     "pi-times-radius-squared-times-height"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-1/2-0.5",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "1/2",
+     "0.5"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-1/4-0.25",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "1/4",
+     "0.25"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-3/4-0.75",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "3/4",
+     "0.75"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-1/5-0.2",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "1/5",
+     "0.2"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-2/5-0.4",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "2/5",
+     "0.4"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-1/8-0.125",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "1/8",
+     "0.125"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-1/10-0.1",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "1/10",
+     "0.1"
+    ]
+   }
+  },
+  {
+   "id": "decimal-of-fraction-1/100-0.01",
+   "atom": {
+    "relation": "decimal-of-fraction",
+    "args": [
+     "1/100",
+     "0.01"
+    ]
+   }
+  },
+  {
+   "id": "percent-of-fraction-1/2-50",
+   "atom": {
+    "relation": "percent-of-fraction",
+    "args": [
+     "1/2",
+     "50"
+    ]
+   }
+  },
+  {
+   "id": "percent-of-fraction-1/4-25",
+   "atom": {
+    "relation": "percent-of-fraction",
+    "args": [
+     "1/4",
+     "25"
+    ]
+   }
+  },
+  {
+   "id": "percent-of-fraction-3/4-75",
+   "atom": {
+    "relation": "percent-of-fraction",
+    "args": [
+     "3/4",
+     "75"
+    ]
+   }
+  },
+  {
+   "id": "percent-of-fraction-1/5-20",
+   "atom": {
+    "relation": "percent-of-fraction",
+    "args": [
+     "1/5",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "percent-of-fraction-1/10-10",
+   "atom": {
+    "relation": "percent-of-fraction",
+    "args": [
+     "1/10",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "percent-of-fraction-1/100-1",
+   "atom": {
+    "relation": "percent-of-fraction",
+    "args": [
+     "1/100",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-metre-millimetre-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "metre",
+     "millimetre",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-tonne-kilogram-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "tonne",
+     "kilogram",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-gram-milligram-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "gram",
+     "milligram",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-litre-centilitre-100",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "litre",
+     "centilitre",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-square-metre-square-centimetre-10000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "square-metre",
+     "square-centimetre",
+     "10000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-hectare-square-metre-10000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "hectare",
+     "square-metre",
+     "10000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-square-kilometre-hectare-100",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "square-kilometre",
+     "hectare",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-cubic-metre-litre-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "cubic-metre",
+     "litre",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-litre-cubic-centimetre-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "litre",
+     "cubic-centimetre",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-millilitre-cubic-centimetre-1",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "millilitre",
+     "cubic-centimetre",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-foot-inch-12",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "foot",
+     "inch",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-yard-foot-3",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "yard",
+     "foot",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-mile-yard-1760",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "mile",
+     "yard",
+     "1760"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-pound-ounce-16",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "pound",
+     "ounce",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-inch-centimetre-2.54",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "inch",
+     "centimetre",
+     "2.54"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-mile-kilometre-1.609344",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "mile",
+     "kilometre",
+     "1.609344"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-pound-kilogram-0.45359237",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "pound",
+     "kilogram",
+     "0.45359237"
+    ]
+   }
+  },
+  {
+   "id": "number-name-value-dozen-12",
+   "atom": {
+    "relation": "number-name-value",
+    "args": [
+     "dozen",
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "number-name-value-score-20",
+   "atom": {
+    "relation": "number-name-value",
+    "args": [
+     "score",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "number-name-value-hundred-100",
+   "atom": {
+    "relation": "number-name-value",
+    "args": [
+     "hundred",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "number-name-value-thousand-1000",
+   "atom": {
+    "relation": "number-name-value",
+    "args": [
+     "thousand",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "number-name-value-million-1000000",
+   "atom": {
+    "relation": "number-name-value",
+    "args": [
+     "million",
+     "1000000"
+    ]
+   }
+  },
+  {
+   "id": "number-name-value-billion-1000000000",
+   "atom": {
+    "relation": "number-name-value",
+    "args": [
+     "billion",
+     "1000000000"
+    ]
+   }
+  },
+  {
+   "id": "roman-numeral-value-I-1",
+   "atom": {
+    "relation": "roman-numeral-value",
+    "args": [
+     "I",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "roman-numeral-value-V-5",
+   "atom": {
+    "relation": "roman-numeral-value",
+    "args": [
+     "V",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "roman-numeral-value-X-10",
+   "atom": {
+    "relation": "roman-numeral-value",
+    "args": [
+     "X",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "roman-numeral-value-L-50",
+   "atom": {
+    "relation": "roman-numeral-value",
+    "args": [
+     "L",
+     "50"
+    ]
+   }
+  },
+  {
+   "id": "roman-numeral-value-C-100",
+   "atom": {
+    "relation": "roman-numeral-value",
+    "args": [
+     "C",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "roman-numeral-value-D-500",
+   "atom": {
+    "relation": "roman-numeral-value",
+    "args": [
+     "D",
+     "500"
+    ]
+   }
+  },
+  {
+   "id": "roman-numeral-value-M-1000",
+   "atom": {
+    "relation": "roman-numeral-value",
+    "args": [
+     "M",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "distributive-multiplication-addition",
+   "atom": {
+    "relation": "distributive",
+    "args": [
+     "multiplication",
+     "addition"
+    ]
+   }
+  },
+  {
+   "id": "absorbing-element-multiplication-0",
+   "atom": {
+    "relation": "absorbing-element",
+    "args": [
+     "multiplication",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "smallest-prime-2",
+   "atom": {
+    "relation": "smallest-prime",
+    "args": [
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "only-even-prime-2",
+   "atom": {
+    "relation": "only-even-prime",
+    "args": [
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "prime-count-below-100-25",
+   "atom": {
+    "relation": "prime-count-below",
+    "args": [
+     "100",
+     "25"
+    ]
+   }
+  },
+  {
+   "id": "member-6-perfect-number",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "6",
+     "perfect-number"
+    ]
+   }
+  },
+  {
+   "id": "member-28-perfect-number",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "28",
+     "perfect-number"
+    ]
+   }
+  },
+  {
+   "id": "neither-positive-nor-negative-0",
+   "atom": {
+    "relation": "neither-positive-nor-negative",
+    "args": [
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "evaluated-before-brackets-exponents",
+   "atom": {
+    "relation": "evaluated-before",
+    "args": [
+     "brackets",
+     "exponents"
+    ]
+   }
+  },
+  {
+   "id": "evaluated-before-exponents-multiplication",
+   "atom": {
+    "relation": "evaluated-before",
+    "args": [
+     "exponents",
+     "multiplication"
+    ]
+   }
+  },
+  {
+   "id": "evaluated-before-exponents-division",
+   "atom": {
+    "relation": "evaluated-before",
+    "args": [
+     "exponents",
+     "division"
+    ]
+   }
+  },
+  {
+   "id": "evaluated-before-multiplication-addition",
+   "atom": {
+    "relation": "evaluated-before",
+    "args": [
+     "multiplication",
+     "addition"
+    ]
+   }
+  },
+  {
+   "id": "evaluated-before-multiplication-subtraction",
+   "atom": {
+    "relation": "evaluated-before",
+    "args": [
+     "multiplication",
+     "subtraction"
+    ]
+   }
+  },
+  {
+   "id": "evaluated-before-division-addition",
+   "atom": {
+    "relation": "evaluated-before",
+    "args": [
+     "division",
+     "addition"
+    ]
+   }
+  },
+  {
+   "id": "evaluated-before-division-subtraction",
+   "atom": {
+    "relation": "evaluated-before",
+    "args": [
+     "division",
+     "subtraction"
+    ]
+   }
+  },
+  {
+   "id": "same-precedence-multiplication-division",
+   "atom": {
+    "relation": "same-precedence",
+    "args": [
+     "multiplication",
+     "division"
+    ]
+   }
+  },
+  {
+   "id": "same-precedence-addition-subtraction",
+   "atom": {
+    "relation": "same-precedence",
+    "args": [
+     "addition",
+     "subtraction"
+    ]
+   }
+  },
+  {
+   "id": "member-mean-average",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mean",
+     "average"
+    ]
+   }
+  },
+  {
+   "id": "member-median-average",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "median",
+     "average"
+    ]
+   }
+  },
+  {
+   "id": "member-mode-average",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mode",
+     "average"
+    ]
+   }
+  },
+  {
+   "id": "measure-of-range-spread",
+   "atom": {
+    "relation": "measure-of",
+    "args": [
+     "range",
+     "spread"
+    ]
+   }
+  },
+  {
+   "id": "sign-of-product-positive-positive-positive",
+   "atom": {
+    "relation": "sign-of-product",
+    "args": [
+     "positive",
+     "positive",
+     "positive"
+    ]
+   }
+  },
+  {
+   "id": "sign-of-product-positive-negative-negative",
+   "atom": {
+    "relation": "sign-of-product",
+    "args": [
+     "positive",
+     "negative",
+     "negative"
+    ]
+   }
+  },
+  {
+   "id": "sign-of-product-negative-negative-positive",
+   "atom": {
+    "relation": "sign-of-product",
+    "args": [
+     "negative",
+     "negative",
+     "positive"
     ]
    }
   }

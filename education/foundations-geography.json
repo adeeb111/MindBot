@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-geography",
- "release": "1.0.0",
+ "release": "1.1.0",
  "title": "Continents, oceans, countries and capitals",
  "domain": "geography",
  "licence": "CC0-1.0",
@@ -850,6 +850,3694 @@
     "args": [
      "east",
      "west"
+    ]
+   }
+  },
+  {
+   "id": "member-portugal-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "portugal",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-lisbon-portugal",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "lisbon",
+     "portugal"
+    ]
+   }
+  },
+  {
+   "id": "located-in-portugal-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "portugal",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-ireland-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ireland",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-dublin-ireland",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "dublin",
+     "ireland"
+    ]
+   }
+  },
+  {
+   "id": "located-in-ireland-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "ireland",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-belgium-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "belgium",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-brussels-belgium",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "brussels",
+     "belgium"
+    ]
+   }
+  },
+  {
+   "id": "located-in-belgium-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "belgium",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-austria-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "austria",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-vienna-austria",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "vienna",
+     "austria"
+    ]
+   }
+  },
+  {
+   "id": "located-in-austria-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "austria",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-poland-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "poland",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-warsaw-poland",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "warsaw",
+     "poland"
+    ]
+   }
+  },
+  {
+   "id": "located-in-poland-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "poland",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-czechia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "czechia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-prague-czechia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "prague",
+     "czechia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-czechia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "czechia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-hungary-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "hungary",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-budapest-hungary",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "budapest",
+     "hungary"
+    ]
+   }
+  },
+  {
+   "id": "located-in-hungary-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "hungary",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-greece-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "greece",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-athens-greece",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "athens",
+     "greece"
+    ]
+   }
+  },
+  {
+   "id": "located-in-greece-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "greece",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-sweden-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sweden",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-stockholm-sweden",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "stockholm",
+     "sweden"
+    ]
+   }
+  },
+  {
+   "id": "located-in-sweden-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "sweden",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-norway-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "norway",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-oslo-norway",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "oslo",
+     "norway"
+    ]
+   }
+  },
+  {
+   "id": "located-in-norway-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "norway",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-denmark-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "denmark",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-copenhagen-denmark",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "copenhagen",
+     "denmark"
+    ]
+   }
+  },
+  {
+   "id": "located-in-denmark-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "denmark",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-finland-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "finland",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-helsinki-finland",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "helsinki",
+     "finland"
+    ]
+   }
+  },
+  {
+   "id": "located-in-finland-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "finland",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-iceland-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "iceland",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-reykjavik-iceland",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "reykjavik",
+     "iceland"
+    ]
+   }
+  },
+  {
+   "id": "located-in-iceland-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "iceland",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-romania-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "romania",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-bucharest-romania",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "bucharest",
+     "romania"
+    ]
+   }
+  },
+  {
+   "id": "located-in-romania-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "romania",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-bulgaria-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "bulgaria",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-sofia-bulgaria",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "sofia",
+     "bulgaria"
+    ]
+   }
+  },
+  {
+   "id": "located-in-bulgaria-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "bulgaria",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-ukraine-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ukraine",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kyiv-ukraine",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kyiv",
+     "ukraine"
+    ]
+   }
+  },
+  {
+   "id": "located-in-ukraine-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "ukraine",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-croatia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "croatia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-zagreb-croatia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "zagreb",
+     "croatia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-croatia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "croatia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-serbia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "serbia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-belgrade-serbia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "belgrade",
+     "serbia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-serbia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "serbia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-slovakia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "slovakia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-bratislava-slovakia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "bratislava",
+     "slovakia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-slovakia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "slovakia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-slovenia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "slovenia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-ljubljana-slovenia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "ljubljana",
+     "slovenia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-slovenia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "slovenia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-estonia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "estonia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-tallinn-estonia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "tallinn",
+     "estonia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-estonia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "estonia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-latvia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "latvia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-riga-latvia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "riga",
+     "latvia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-latvia-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "latvia",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-lithuania-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "lithuania",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-vilnius-lithuania",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "vilnius",
+     "lithuania"
+    ]
+   }
+  },
+  {
+   "id": "located-in-lithuania-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "lithuania",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-malta-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "malta",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-valletta-malta",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "valletta",
+     "malta"
+    ]
+   }
+  },
+  {
+   "id": "located-in-malta-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "malta",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-albania-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "albania",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-tirana-albania",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "tirana",
+     "albania"
+    ]
+   }
+  },
+  {
+   "id": "located-in-albania-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "albania",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "member-south-korea-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "south-korea",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-seoul-south-korea",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "seoul",
+     "south-korea"
+    ]
+   }
+  },
+  {
+   "id": "located-in-south-korea-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "south-korea",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-thailand-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "thailand",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-bangkok-thailand",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "bangkok",
+     "thailand"
+    ]
+   }
+  },
+  {
+   "id": "located-in-thailand-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "thailand",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-vietnam-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "vietnam",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-hanoi-vietnam",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "hanoi",
+     "vietnam"
+    ]
+   }
+  },
+  {
+   "id": "located-in-vietnam-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "vietnam",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-philippines-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "philippines",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-manila-philippines",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "manila",
+     "philippines"
+    ]
+   }
+  },
+  {
+   "id": "located-in-philippines-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "philippines",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-nepal-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "nepal",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kathmandu-nepal",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kathmandu",
+     "nepal"
+    ]
+   }
+  },
+  {
+   "id": "located-in-nepal-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "nepal",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-bhutan-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "bhutan",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-thimphu-bhutan",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "thimphu",
+     "bhutan"
+    ]
+   }
+  },
+  {
+   "id": "located-in-bhutan-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "bhutan",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-iran-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "iran",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-tehran-iran",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "tehran",
+     "iran"
+    ]
+   }
+  },
+  {
+   "id": "located-in-iran-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "iran",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-iraq-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "iraq",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-baghdad-iraq",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "baghdad",
+     "iraq"
+    ]
+   }
+  },
+  {
+   "id": "located-in-iraq-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "iraq",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-saudi-arabia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "saudi-arabia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-riyadh-saudi-arabia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "riyadh",
+     "saudi-arabia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-saudi-arabia-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "saudi-arabia",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-united-arab-emirates-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "united-arab-emirates",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-abu-dhabi-united-arab-emirates",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "abu-dhabi",
+     "united-arab-emirates"
+    ]
+   }
+  },
+  {
+   "id": "located-in-united-arab-emirates-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "united-arab-emirates",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-qatar-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "qatar",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-doha-qatar",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "doha",
+     "qatar"
+    ]
+   }
+  },
+  {
+   "id": "located-in-qatar-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "qatar",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-jordan-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "jordan",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-amman-jordan",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "amman",
+     "jordan"
+    ]
+   }
+  },
+  {
+   "id": "located-in-jordan-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "jordan",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-lebanon-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "lebanon",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-beirut-lebanon",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "beirut",
+     "lebanon"
+    ]
+   }
+  },
+  {
+   "id": "located-in-lebanon-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "lebanon",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-singapore-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "singapore",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-singapore-singapore",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "singapore",
+     "singapore"
+    ]
+   }
+  },
+  {
+   "id": "located-in-singapore-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "singapore",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-mongolia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mongolia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-ulaanbaatar-mongolia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "ulaanbaatar",
+     "mongolia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-mongolia-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "mongolia",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-cambodia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cambodia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-phnom-penh-cambodia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "phnom-penh",
+     "cambodia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-cambodia-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "cambodia",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-laos-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "laos",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-vientiane-laos",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "vientiane",
+     "laos"
+    ]
+   }
+  },
+  {
+   "id": "located-in-laos-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "laos",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-uzbekistan-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "uzbekistan",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-tashkent-uzbekistan",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "tashkent",
+     "uzbekistan"
+    ]
+   }
+  },
+  {
+   "id": "located-in-uzbekistan-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "uzbekistan",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-oman-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "oman",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-muscat-oman",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "muscat",
+     "oman"
+    ]
+   }
+  },
+  {
+   "id": "located-in-oman-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "oman",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-kuwait-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "kuwait",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kuwait-city-kuwait",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kuwait-city",
+     "kuwait"
+    ]
+   }
+  },
+  {
+   "id": "located-in-kuwait-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "kuwait",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-maldives-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "maldives",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-male-maldives",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "male",
+     "maldives"
+    ]
+   }
+  },
+  {
+   "id": "located-in-maldives-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "maldives",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "member-morocco-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "morocco",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-rabat-morocco",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "rabat",
+     "morocco"
+    ]
+   }
+  },
+  {
+   "id": "located-in-morocco-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "morocco",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-algeria-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "algeria",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-algiers-algeria",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "algiers",
+     "algeria"
+    ]
+   }
+  },
+  {
+   "id": "located-in-algeria-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "algeria",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-tunisia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tunisia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-tunis-tunisia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "tunis",
+     "tunisia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-tunisia-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "tunisia",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-ethiopia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ethiopia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-addis-ababa-ethiopia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "addis-ababa",
+     "ethiopia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-ethiopia-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "ethiopia",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-uganda-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "uganda",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kampala-uganda",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kampala",
+     "uganda"
+    ]
+   }
+  },
+  {
+   "id": "located-in-uganda-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "uganda",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-rwanda-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "rwanda",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kigali-rwanda",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kigali",
+     "rwanda"
+    ]
+   }
+  },
+  {
+   "id": "located-in-rwanda-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "rwanda",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-senegal-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "senegal",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-dakar-senegal",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "dakar",
+     "senegal"
+    ]
+   }
+  },
+  {
+   "id": "located-in-senegal-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "senegal",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-zimbabwe-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "zimbabwe",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-harare-zimbabwe",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "harare",
+     "zimbabwe"
+    ]
+   }
+  },
+  {
+   "id": "located-in-zimbabwe-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "zimbabwe",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-zambia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "zambia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-lusaka-zambia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "lusaka",
+     "zambia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-zambia-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "zambia",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-angola-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "angola",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-luanda-angola",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "luanda",
+     "angola"
+    ]
+   }
+  },
+  {
+   "id": "located-in-angola-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "angola",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-mozambique-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mozambique",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-maputo-mozambique",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "maputo",
+     "mozambique"
+    ]
+   }
+  },
+  {
+   "id": "located-in-mozambique-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "mozambique",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-botswana-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "botswana",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-gaborone-botswana",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "gaborone",
+     "botswana"
+    ]
+   }
+  },
+  {
+   "id": "located-in-botswana-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "botswana",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-namibia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "namibia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-windhoek-namibia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "windhoek",
+     "namibia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-namibia-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "namibia",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-madagascar-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "madagascar",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-antananarivo-madagascar",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "antananarivo",
+     "madagascar"
+    ]
+   }
+  },
+  {
+   "id": "located-in-madagascar-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "madagascar",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-cameroon-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cameroon",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-yaounde-cameroon",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "yaounde",
+     "cameroon"
+    ]
+   }
+  },
+  {
+   "id": "located-in-cameroon-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "cameroon",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-mali-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mali",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-bamako-mali",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "bamako",
+     "mali"
+    ]
+   }
+  },
+  {
+   "id": "located-in-mali-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "mali",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-niger-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "niger",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-niamey-niger",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "niamey",
+     "niger"
+    ]
+   }
+  },
+  {
+   "id": "located-in-niger-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "niger",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-malawi-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "malawi",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-lilongwe-malawi",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "lilongwe",
+     "malawi"
+    ]
+   }
+  },
+  {
+   "id": "located-in-malawi-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "malawi",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-sierra-leone-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sierra-leone",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-freetown-sierra-leone",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "freetown",
+     "sierra-leone"
+    ]
+   }
+  },
+  {
+   "id": "located-in-sierra-leone-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "sierra-leone",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-liberia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "liberia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-monrovia-liberia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "monrovia",
+     "liberia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-liberia-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "liberia",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-democratic-republic-of-the-congo-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "democratic-republic-of-the-congo",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kinshasa-democratic-republic-of-the-congo",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kinshasa",
+     "democratic-republic-of-the-congo"
+    ]
+   }
+  },
+  {
+   "id": "located-in-democratic-republic-of-the-congo-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "democratic-republic-of-the-congo",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "member-cuba-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cuba",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-havana-cuba",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "havana",
+     "cuba"
+    ]
+   }
+  },
+  {
+   "id": "located-in-cuba-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "cuba",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-jamaica-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "jamaica",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-kingston-jamaica",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "kingston",
+     "jamaica"
+    ]
+   }
+  },
+  {
+   "id": "located-in-jamaica-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "jamaica",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-guatemala-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "guatemala",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-guatemala-city-guatemala",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "guatemala-city",
+     "guatemala"
+    ]
+   }
+  },
+  {
+   "id": "located-in-guatemala-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "guatemala",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-costa-rica-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "costa-rica",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-san-jose-costa-rica",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "san-jose",
+     "costa-rica"
+    ]
+   }
+  },
+  {
+   "id": "located-in-costa-rica-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "costa-rica",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-panama-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "panama",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-panama-city-panama",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "panama-city",
+     "panama"
+    ]
+   }
+  },
+  {
+   "id": "located-in-panama-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "panama",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-honduras-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "honduras",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-tegucigalpa-honduras",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "tegucigalpa",
+     "honduras"
+    ]
+   }
+  },
+  {
+   "id": "located-in-honduras-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "honduras",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-haiti-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "haiti",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-port-au-prince-haiti",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "port-au-prince",
+     "haiti"
+    ]
+   }
+  },
+  {
+   "id": "located-in-haiti-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "haiti",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-dominican-republic-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "dominican-republic",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-santo-domingo-dominican-republic",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "santo-domingo",
+     "dominican-republic"
+    ]
+   }
+  },
+  {
+   "id": "located-in-dominican-republic-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "dominican-republic",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-el-salvador-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "el-salvador",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-san-salvador-el-salvador",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "san-salvador",
+     "el-salvador"
+    ]
+   }
+  },
+  {
+   "id": "located-in-el-salvador-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "el-salvador",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-nicaragua-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "nicaragua",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-managua-nicaragua",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "managua",
+     "nicaragua"
+    ]
+   }
+  },
+  {
+   "id": "located-in-nicaragua-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "nicaragua",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "member-chile-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "chile",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-santiago-chile",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "santiago",
+     "chile"
+    ]
+   }
+  },
+  {
+   "id": "located-in-chile-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "chile",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-peru-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "peru",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-lima-peru",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "lima",
+     "peru"
+    ]
+   }
+  },
+  {
+   "id": "located-in-peru-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "peru",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-colombia-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "colombia",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-bogota-colombia",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "bogota",
+     "colombia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-colombia-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "colombia",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-venezuela-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "venezuela",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-caracas-venezuela",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "caracas",
+     "venezuela"
+    ]
+   }
+  },
+  {
+   "id": "located-in-venezuela-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "venezuela",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-ecuador-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ecuador",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-quito-ecuador",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "quito",
+     "ecuador"
+    ]
+   }
+  },
+  {
+   "id": "located-in-ecuador-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "ecuador",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-uruguay-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "uruguay",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-montevideo-uruguay",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "montevideo",
+     "uruguay"
+    ]
+   }
+  },
+  {
+   "id": "located-in-uruguay-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "uruguay",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-paraguay-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "paraguay",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-asuncion-paraguay",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "asuncion",
+     "paraguay"
+    ]
+   }
+  },
+  {
+   "id": "located-in-paraguay-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "paraguay",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-guyana-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "guyana",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-georgetown-guyana",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "georgetown",
+     "guyana"
+    ]
+   }
+  },
+  {
+   "id": "located-in-guyana-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "guyana",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-suriname-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "suriname",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-paramaribo-suriname",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "paramaribo",
+     "suriname"
+    ]
+   }
+  },
+  {
+   "id": "located-in-suriname-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "suriname",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "member-fiji-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "fiji",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-suva-fiji",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "suva",
+     "fiji"
+    ]
+   }
+  },
+  {
+   "id": "located-in-fiji-oceania",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "fiji",
+     "oceania"
+    ]
+   }
+  },
+  {
+   "id": "member-papua-new-guinea-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "papua-new-guinea",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-port-moresby-papua-new-guinea",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "port-moresby",
+     "papua-new-guinea"
+    ]
+   }
+  },
+  {
+   "id": "located-in-papua-new-guinea-oceania",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "papua-new-guinea",
+     "oceania"
+    ]
+   }
+  },
+  {
+   "id": "member-samoa-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "samoa",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-apia-samoa",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "apia",
+     "samoa"
+    ]
+   }
+  },
+  {
+   "id": "located-in-samoa-oceania",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "samoa",
+     "oceania"
+    ]
+   }
+  },
+  {
+   "id": "member-tonga-country",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tonga",
+     "country"
+    ]
+   }
+  },
+  {
+   "id": "capital-of-nukualofa-tonga",
+   "atom": {
+    "relation": "capital-of",
+    "args": [
+     "nukualofa",
+     "tonga"
+    ]
+   }
+  },
+  {
+   "id": "located-in-tonga-oceania",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "tonga",
+     "oceania"
+    ]
+   }
+  },
+  {
+   "id": "borders-canada-united-states",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "canada",
+     "united-states"
+    ]
+   }
+  },
+  {
+   "id": "borders-united-states-mexico",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "united-states",
+     "mexico"
+    ]
+   }
+  },
+  {
+   "id": "borders-france-spain",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "france",
+     "spain"
+    ]
+   }
+  },
+  {
+   "id": "borders-france-germany",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "france",
+     "germany"
+    ]
+   }
+  },
+  {
+   "id": "borders-france-italy",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "france",
+     "italy"
+    ]
+   }
+  },
+  {
+   "id": "borders-spain-portugal",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "spain",
+     "portugal"
+    ]
+   }
+  },
+  {
+   "id": "borders-germany-poland",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "germany",
+     "poland"
+    ]
+   }
+  },
+  {
+   "id": "borders-germany-austria",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "germany",
+     "austria"
+    ]
+   }
+  },
+  {
+   "id": "borders-india-nepal",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "india",
+     "nepal"
+    ]
+   }
+  },
+  {
+   "id": "borders-india-bangladesh",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "india",
+     "bangladesh"
+    ]
+   }
+  },
+  {
+   "id": "borders-india-bhutan",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "india",
+     "bhutan"
+    ]
+   }
+  },
+  {
+   "id": "borders-china-mongolia",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "china",
+     "mongolia"
+    ]
+   }
+  },
+  {
+   "id": "borders-china-nepal",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "china",
+     "nepal"
+    ]
+   }
+  },
+  {
+   "id": "borders-brazil-argentina",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "brazil",
+     "argentina"
+    ]
+   }
+  },
+  {
+   "id": "borders-argentina-chile",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "argentina",
+     "chile"
+    ]
+   }
+  },
+  {
+   "id": "borders-kenya-uganda",
+   "atom": {
+    "relation": "borders",
+    "args": [
+     "kenya",
+     "uganda"
+    ]
+   }
+  },
+  {
+   "id": "member-nile-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "nile",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-nile-mediterranean-sea",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "nile",
+     "mediterranean-sea"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-nile-egypt",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "nile",
+     "egypt"
+    ]
+   }
+  },
+  {
+   "id": "member-amazon-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "amazon",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-amazon-atlantic",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "amazon",
+     "atlantic"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-amazon-brazil",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "amazon",
+     "brazil"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-amazon-peru",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "amazon",
+     "peru"
+    ]
+   }
+  },
+  {
+   "id": "member-ganges-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ganges",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-ganges-bay-of-bengal",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "ganges",
+     "bay-of-bengal"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-ganges-india",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "ganges",
+     "india"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-ganges-bangladesh",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "ganges",
+     "bangladesh"
+    ]
+   }
+  },
+  {
+   "id": "member-thames-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "thames",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-thames-north-sea",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "thames",
+     "north-sea"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-thames-united-kingdom",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "thames",
+     "united-kingdom"
+    ]
+   }
+  },
+  {
+   "id": "member-seine-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "seine",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-seine-english-channel",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "seine",
+     "english-channel"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-seine-france",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "seine",
+     "france"
+    ]
+   }
+  },
+  {
+   "id": "member-danube-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "danube",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-danube-black-sea",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "danube",
+     "black-sea"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-danube-germany",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "danube",
+     "germany"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-danube-austria",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "danube",
+     "austria"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-danube-hungary",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "danube",
+     "hungary"
+    ]
+   }
+  },
+  {
+   "id": "member-rhine-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "rhine",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-rhine-north-sea",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "rhine",
+     "north-sea"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-rhine-switzerland",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "rhine",
+     "switzerland"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-rhine-germany",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "rhine",
+     "germany"
+    ]
+   }
+  },
+  {
+   "id": "member-yangtze-river",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "yangtze",
+     "river"
+    ]
+   }
+  },
+  {
+   "id": "flows-into-yangtze-east-china-sea",
+   "atom": {
+    "relation": "flows-into",
+    "args": [
+     "yangtze",
+     "east-china-sea"
+    ]
+   }
+  },
+  {
+   "id": "flows-through-yangtze-china",
+   "atom": {
+    "relation": "flows-through",
+    "args": [
+     "yangtze",
+     "china"
+    ]
+   }
+  },
+  {
+   "id": "member-himalayas-mountain-range",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "himalayas",
+     "mountain-range"
+    ]
+   }
+  },
+  {
+   "id": "member-andes-mountain-range",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "andes",
+     "mountain-range"
+    ]
+   }
+  },
+  {
+   "id": "member-alps-mountain-range",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "alps",
+     "mountain-range"
+    ]
+   }
+  },
+  {
+   "id": "member-rocky-mountains-mountain-range",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "rocky-mountains",
+     "mountain-range"
+    ]
+   }
+  },
+  {
+   "id": "located-in-himalayas-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "himalayas",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-andes-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "andes",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "located-in-alps-europe",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "alps",
+     "europe"
+    ]
+   }
+  },
+  {
+   "id": "located-in-rocky-mountains-north-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "rocky-mountains",
+     "north-america"
+    ]
+   }
+  },
+  {
+   "id": "highest-mountain-above-sea-level-mount-everest",
+   "atom": {
+    "relation": "highest-mountain-above-sea-level",
+    "args": [
+     "mount-everest"
+    ]
+   }
+  },
+  {
+   "id": "located-in-mount-everest-himalayas",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "mount-everest",
+     "himalayas"
+    ]
+   }
+  },
+  {
+   "id": "on-border-of-mount-everest-nepal-china",
+   "atom": {
+    "relation": "on-border-of",
+    "args": [
+     "mount-everest",
+     "nepal",
+     "china"
+    ]
+   }
+  },
+  {
+   "id": "longest-mountain-range-on-land-andes",
+   "atom": {
+    "relation": "longest-mountain-range-on-land",
+    "args": [
+     "andes"
+    ]
+   }
+  },
+  {
+   "id": "highest-waterfall-angel-falls",
+   "atom": {
+    "relation": "highest-waterfall",
+    "args": [
+     "angel-falls"
+    ]
+   }
+  },
+  {
+   "id": "located-in-angel-falls-venezuela",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "angel-falls",
+     "venezuela"
+    ]
+   }
+  },
+  {
+   "id": "deepest-ocean-trench-mariana-trench",
+   "atom": {
+    "relation": "deepest-ocean-trench",
+    "args": [
+     "mariana-trench"
+    ]
+   }
+  },
+  {
+   "id": "located-in-mariana-trench-pacific",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "mariana-trench",
+     "pacific"
+    ]
+   }
+  },
+  {
+   "id": "member-sahara-desert",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sahara",
+     "desert"
+    ]
+   }
+  },
+  {
+   "id": "member-gobi-desert",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "gobi",
+     "desert"
+    ]
+   }
+  },
+  {
+   "id": "member-atacama-desert",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "atacama",
+     "desert"
+    ]
+   }
+  },
+  {
+   "id": "located-in-sahara-africa",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "sahara",
+     "africa"
+    ]
+   }
+  },
+  {
+   "id": "located-in-gobi-asia",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "gobi",
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "located-in-atacama-south-america",
+   "atom": {
+    "relation": "located-in",
+    "args": [
+     "atacama",
+     "south-america"
+    ]
+   }
+  },
+  {
+   "id": "largest-hot-desert-sahara",
+   "atom": {
+    "relation": "largest-hot-desert",
+    "args": [
+     "sahara"
+    ]
+   }
+  },
+  {
+   "id": "largest-continent-asia",
+   "atom": {
+    "relation": "largest-continent",
+    "args": [
+     "asia"
+    ]
+   }
+  },
+  {
+   "id": "smallest-continent-oceania",
+   "atom": {
+    "relation": "smallest-continent",
+    "args": [
+     "oceania"
+    ]
+   }
+  },
+  {
+   "id": "largest-country-by-area-russia",
+   "atom": {
+    "relation": "largest-country-by-area",
+    "args": [
+     "russia"
+    ]
+   }
+  },
+  {
+   "id": "smallest-country-by-area-vatican-city",
+   "atom": {
+    "relation": "smallest-country-by-area",
+    "args": [
+     "vatican-city"
+    ]
+   }
+  },
+  {
+   "id": "smallest-ocean-arctic",
+   "atom": {
+    "relation": "smallest-ocean",
+    "args": [
+     "arctic"
+    ]
+   }
+  },
+  {
+   "id": "second-largest-ocean-atlantic",
+   "atom": {
+    "relation": "second-largest-ocean",
+    "args": [
+     "atlantic"
+    ]
+   }
+  },
+  {
+   "id": "largest-island-greenland",
+   "atom": {
+    "relation": "largest-island",
+    "args": [
+     "greenland"
+    ]
+   }
+  },
+  {
+   "id": "approximate-percent-of-surface-covered-by-water-earth-71",
+   "atom": {
+    "relation": "approximate-percent-of-surface-covered-by-water",
+    "args": [
+     "earth",
+     "71"
+    ]
+   }
+  },
+  {
+   "id": "member-antarctica-polar-region",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "antarctica",
+     "polar-region"
+    ]
+   }
+  },
+  {
+   "id": "latitude-degrees-equator-0",
+   "atom": {
+    "relation": "latitude-degrees",
+    "args": [
+     "equator",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "latitude-degrees-north-pole-90-north",
+   "atom": {
+    "relation": "latitude-degrees",
+    "args": [
+     "north-pole",
+     "90-north"
+    ]
+   }
+  },
+  {
+   "id": "latitude-degrees-south-pole-90-south",
+   "atom": {
+    "relation": "latitude-degrees",
+    "args": [
+     "south-pole",
+     "90-south"
+    ]
+   }
+  },
+  {
+   "id": "longitude-degrees-prime-meridian-0",
+   "atom": {
+    "relation": "longitude-degrees",
+    "args": [
+     "prime-meridian",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "passes-through-prime-meridian-greenwich",
+   "atom": {
+    "relation": "passes-through",
+    "args": [
+     "prime-meridian",
+     "greenwich"
+    ]
+   }
+  },
+  {
+   "id": "divides-equator-northern-and-southern-hemisphere",
+   "atom": {
+    "relation": "divides",
+    "args": [
+     "equator",
+     "northern-and-southern-hemisphere"
+    ]
+   }
+  },
+  {
+   "id": "divides-prime-meridian-eastern-and-western-hemisphere",
+   "atom": {
+    "relation": "divides",
+    "args": [
+     "prime-meridian",
+     "eastern-and-western-hemisphere"
+    ]
+   }
+  },
+  {
+   "id": "member-equator-line-of-latitude",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "equator",
+     "line-of-latitude"
+    ]
+   }
+  },
+  {
+   "id": "member-tropic-of-cancer-line-of-latitude",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tropic-of-cancer",
+     "line-of-latitude"
+    ]
+   }
+  },
+  {
+   "id": "member-tropic-of-capricorn-line-of-latitude",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tropic-of-capricorn",
+     "line-of-latitude"
+    ]
+   }
+  },
+  {
+   "id": "member-arctic-circle-line-of-latitude",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "arctic-circle",
+     "line-of-latitude"
+    ]
+   }
+  },
+  {
+   "id": "member-antarctic-circle-line-of-latitude",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "antarctic-circle",
+     "line-of-latitude"
+    ]
+   }
+  },
+  {
+   "id": "member-northeast-direction",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "northeast",
+     "direction"
+    ]
+   }
+  },
+  {
+   "id": "member-northwest-direction",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "northwest",
+     "direction"
+    ]
+   }
+  },
+  {
+   "id": "member-southeast-direction",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "southeast",
+     "direction"
+    ]
+   }
+  },
+  {
+   "id": "member-southwest-direction",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "southwest",
+     "direction"
+    ]
+   }
+  },
+  {
+   "id": "opposite-northeast-southwest",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "northeast",
+     "southwest"
+    ]
+   }
+  },
+  {
+   "id": "opposite-northwest-southeast",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "northwest",
+     "southeast"
+    ]
+   }
+  },
+  {
+   "id": "compass-bearing-degrees-north-0",
+   "atom": {
+    "relation": "compass-bearing-degrees",
+    "args": [
+     "north",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "compass-bearing-degrees-east-90",
+   "atom": {
+    "relation": "compass-bearing-degrees",
+    "args": [
+     "east",
+     "90"
+    ]
+   }
+  },
+  {
+   "id": "compass-bearing-degrees-south-180",
+   "atom": {
+    "relation": "compass-bearing-degrees",
+    "args": [
+     "south",
+     "180"
+    ]
+   }
+  },
+  {
+   "id": "compass-bearing-degrees-west-270",
+   "atom": {
+    "relation": "compass-bearing-degrees",
+    "args": [
+     "west",
+     "270"
+    ]
+   }
+  },
+  {
+   "id": "usually-at-top-of-map-north",
+   "atom": {
+    "relation": "usually-at-top-of-map",
+    "args": [
+     "north"
     ]
    }
   }

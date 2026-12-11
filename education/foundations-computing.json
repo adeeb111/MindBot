@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-computing",
- "release": "1.0.0",
+ "release": "1.1.0",
  "title": "Hardware, software, data and units",
  "domain": "computing",
  "licence": "CC0-1.0",
@@ -330,6 +330,2475 @@
     ]
    },
    "negative": true
+  },
+  {
+   "id": "unit-size-terabyte-gigabyte-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "terabyte",
+     "gigabyte",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-petabyte-terabyte-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "petabyte",
+     "terabyte",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-mebibyte-kibibyte-1024",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "mebibyte",
+     "kibibyte",
+     "1024"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-gibibyte-mebibyte-1024",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "gibibyte",
+     "mebibyte",
+     "1024"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-tebibyte-gibibyte-1024",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "tebibyte",
+     "gibibyte",
+     "1024"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-nibble-bit-4",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "nibble",
+     "bit",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-byte-nibble-2",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "byte",
+     "nibble",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-kilobit-bit-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "kilobit",
+     "bit",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-megabit-kilobit-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "megabit",
+     "kilobit",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "unit-size-gigabit-megabit-1000",
+   "atom": {
+    "relation": "unit-size",
+    "args": [
+     "gigabit",
+     "megabit",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "number-base-binary-2",
+   "atom": {
+    "relation": "number-base",
+    "args": [
+     "binary",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "number-base-octal-8",
+   "atom": {
+    "relation": "number-base",
+    "args": [
+     "octal",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "number-base-decimal-10",
+   "atom": {
+    "relation": "number-base",
+    "args": [
+     "decimal",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "number-base-hexadecimal-16",
+   "atom": {
+    "relation": "number-base",
+    "args": [
+     "hexadecimal",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-0",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-1",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-2",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-3",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-4",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-5",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-6",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-7",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "7"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-8",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-9",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "9"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-a",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "a"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-b",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "b"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-c",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "c"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-d",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "d"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-e",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "e"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-digit-f",
+   "atom": {
+    "relation": "hexadecimal-digit",
+    "args": [
+     "f"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-0-0",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "0",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-1-1",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "1",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-2-10",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "2",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-3-11",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "3",
+     "11"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-4-100",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "4",
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-5-101",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "5",
+     "101"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-6-110",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "6",
+     "110"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-7-111",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "7",
+     "111"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-8-1000",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "8",
+     "1000"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-9-1001",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "9",
+     "1001"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-10-1010",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "10",
+     "1010"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-11-1011",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "11",
+     "1011"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-12-1100",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "12",
+     "1100"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-13-1101",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "13",
+     "1101"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-14-1110",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "14",
+     "1110"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-15-1111",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "15",
+     "1111"
+    ]
+   }
+  },
+  {
+   "id": "binary-of-16-10000",
+   "atom": {
+    "relation": "binary-of",
+    "args": [
+     "16",
+     "10000"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-10-a",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "10",
+     "a"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-11-b",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "11",
+     "b"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-12-c",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "12",
+     "c"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-13-d",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "13",
+     "d"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-14-e",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "14",
+     "e"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-15-f",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "15",
+     "f"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-16-10",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "16",
+     "10"
+    ]
+   }
+  },
+  {
+   "id": "hexadecimal-of-255-ff",
+   "atom": {
+    "relation": "hexadecimal-of",
+    "args": [
+     "255",
+     "ff"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-0-1",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "0",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-1-2",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "1",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-2-4",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "2",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-3-8",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "3",
+     "8"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-4-16",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "4",
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-5-32",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "5",
+     "32"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-6-64",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "6",
+     "64"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-7-128",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "7",
+     "128"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-8-256",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "8",
+     "256"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-9-512",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "9",
+     "512"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-10-1024",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "10",
+     "1024"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-11-2048",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "11",
+     "2048"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-12-4096",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "12",
+     "4096"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-13-8192",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "13",
+     "8192"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-14-16384",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "14",
+     "16384"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-15-32768",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "15",
+     "32768"
+    ]
+   }
+  },
+  {
+   "id": "power-of-two-16-65536",
+   "atom": {
+    "relation": "power-of-two",
+    "args": [
+     "16",
+     "65536"
+    ]
+   }
+  },
+  {
+   "id": "values-in-one-byte-256",
+   "atom": {
+    "relation": "values-in-one-byte",
+    "args": [
+     "256"
+    ]
+   }
+  },
+  {
+   "id": "largest-unsigned-byte-255",
+   "atom": {
+    "relation": "largest-unsigned-byte",
+    "args": [
+     "255"
+    ]
+   }
+  },
+  {
+   "id": "ascii-code-A-65",
+   "atom": {
+    "relation": "ascii-code",
+    "args": [
+     "A",
+     "65"
+    ]
+   }
+  },
+  {
+   "id": "ascii-code-Z-90",
+   "atom": {
+    "relation": "ascii-code",
+    "args": [
+     "Z",
+     "90"
+    ]
+   }
+  },
+  {
+   "id": "ascii-code-a-97",
+   "atom": {
+    "relation": "ascii-code",
+    "args": [
+     "a",
+     "97"
+    ]
+   }
+  },
+  {
+   "id": "ascii-code-z-122",
+   "atom": {
+    "relation": "ascii-code",
+    "args": [
+     "z",
+     "122"
+    ]
+   }
+  },
+  {
+   "id": "ascii-code-0-48",
+   "atom": {
+    "relation": "ascii-code",
+    "args": [
+     "0",
+     "48"
+    ]
+   }
+  },
+  {
+   "id": "ascii-code-space-32",
+   "atom": {
+    "relation": "ascii-code",
+    "args": [
+     "space",
+     "32"
+    ]
+   }
+  },
+  {
+   "id": "ascii-bits-7",
+   "atom": {
+    "relation": "ascii-bits",
+    "args": [
+     "7"
+    ]
+   }
+  },
+  {
+   "id": "member-ascii-character-encoding",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ascii",
+     "character-encoding"
+    ]
+   }
+  },
+  {
+   "id": "member-utf-8-character-encoding",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "utf-8",
+     "character-encoding"
+    ]
+   }
+  },
+  {
+   "id": "can-encode-all-of-unicode-utf-8",
+   "atom": {
+    "relation": "can-encode-all-of-unicode",
+    "args": [
+     "utf-8"
+    ]
+   }
+  },
+  {
+   "id": "member-and-logic-gate",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "and",
+     "logic-gate"
+    ]
+   }
+  },
+  {
+   "id": "member-or-logic-gate",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "or",
+     "logic-gate"
+    ]
+   }
+  },
+  {
+   "id": "member-not-logic-gate",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "not",
+     "logic-gate"
+    ]
+   }
+  },
+  {
+   "id": "member-nand-logic-gate",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "nand",
+     "logic-gate"
+    ]
+   }
+  },
+  {
+   "id": "member-nor-logic-gate",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "nor",
+     "logic-gate"
+    ]
+   }
+  },
+  {
+   "id": "member-xor-logic-gate",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "xor",
+     "logic-gate"
+    ]
+   }
+  },
+  {
+   "id": "universal-gate-nand",
+   "atom": {
+    "relation": "universal-gate",
+    "args": [
+     "nand"
+    ]
+   }
+  },
+  {
+   "id": "universal-gate-nor",
+   "atom": {
+    "relation": "universal-gate",
+    "args": [
+     "nor"
+    ]
+   }
+  },
+  {
+   "id": "member-gpu-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "gpu",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-motherboard-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "motherboard",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-power-supply-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "power-supply",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-ram-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ram",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-rom-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "rom",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-ssd-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ssd",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "member-hard-disk-drive-hardware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "hard-disk-drive",
+     "hardware"
+    ]
+   }
+  },
+  {
+   "id": "loses-contents-when-off-ram",
+   "atom": {
+    "relation": "loses-contents-when-off",
+    "args": [
+     "ram"
+    ]
+   }
+  },
+  {
+   "id": "loses-contents-when-off-rom",
+   "atom": {
+    "relation": "loses-contents-when-off",
+    "args": [
+     "rom"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "loses-contents-when-off-ssd",
+   "atom": {
+    "relation": "loses-contents-when-off",
+    "args": [
+     "ssd"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "loses-contents-when-off-hard-disk-drive",
+   "atom": {
+    "relation": "loses-contents-when-off",
+    "args": [
+     "hard-disk-drive"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "has-moving-parts-hard-disk-drive",
+   "atom": {
+    "relation": "has-moving-parts",
+    "args": [
+     "hard-disk-drive"
+    ]
+   }
+  },
+  {
+   "id": "has-moving-parts-ssd",
+   "atom": {
+    "relation": "has-moving-parts",
+    "args": [
+     "ssd"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "usually-faster-than-ssd-hard-disk-drive",
+   "atom": {
+    "relation": "usually-faster-than",
+    "args": [
+     "ssd",
+     "hard-disk-drive"
+    ]
+   }
+  },
+  {
+   "id": "usually-faster-than-ram-ssd",
+   "atom": {
+    "relation": "usually-faster-than",
+    "args": [
+     "ram",
+     "ssd"
+    ]
+   }
+  },
+  {
+   "id": "usually-faster-than-cpu-cache-ram",
+   "atom": {
+    "relation": "usually-faster-than",
+    "args": [
+     "cpu-cache",
+     "ram"
+    ]
+   }
+  },
+  {
+   "id": "member-microphone-input-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "microphone",
+     "input-device"
+    ]
+   }
+  },
+  {
+   "id": "member-scanner-input-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "scanner",
+     "input-device"
+    ]
+   }
+  },
+  {
+   "id": "member-webcam-input-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "webcam",
+     "input-device"
+    ]
+   }
+  },
+  {
+   "id": "member-touchscreen-input-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "touchscreen",
+     "input-device"
+    ]
+   }
+  },
+  {
+   "id": "member-speaker-output-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "speaker",
+     "output-device"
+    ]
+   }
+  },
+  {
+   "id": "member-projector-output-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "projector",
+     "output-device"
+    ]
+   }
+  },
+  {
+   "id": "member-headphones-output-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "headphones",
+     "output-device"
+    ]
+   }
+  },
+  {
+   "id": "member-touchscreen-output-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "touchscreen",
+     "output-device"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-cpu-central-processing-unit",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "cpu",
+     "central-processing-unit"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-gpu-graphics-processing-unit",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "gpu",
+     "graphics-processing-unit"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ram-random-access-memory",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ram",
+     "random-access-memory"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-rom-read-only-memory",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "rom",
+     "read-only-memory"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ssd-solid-state-drive",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ssd",
+     "solid-state-drive"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-hdd-hard-disk-drive",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "hdd",
+     "hard-disk-drive"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-usb-universal-serial-bus",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "usb",
+     "universal-serial-bus"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-os-operating-system",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "os",
+     "operating-system"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-url-uniform-resource-locator",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "url",
+     "uniform-resource-locator"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-html-hypertext-markup-language",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "html",
+     "hypertext-markup-language"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-http-hypertext-transfer-protocol",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "http",
+     "hypertext-transfer-protocol"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-https-hypertext-transfer-protocol-secure",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "https",
+     "hypertext-transfer-protocol-secure"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ip-internet-protocol",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ip",
+     "internet-protocol"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-tcp-transmission-control-protocol",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "tcp",
+     "transmission-control-protocol"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-udp-user-datagram-protocol",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "udp",
+     "user-datagram-protocol"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-dns-domain-name-system",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "dns",
+     "domain-name-system"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-lan-local-area-network",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "lan",
+     "local-area-network"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-wan-wide-area-network",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "wan",
+     "wide-area-network"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-pdf-portable-document-format",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "pdf",
+     "portable-document-format"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-csv-comma-separated-values",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "csv",
+     "comma-separated-values"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-json-javascript-object-notation",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "json",
+     "javascript-object-notation"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-xml-extensible-markup-language",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "xml",
+     "extensible-markup-language"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-sql-structured-query-language",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "sql",
+     "structured-query-language"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ai-artificial-intelligence",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ai",
+     "artificial-intelligence"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-api-application-programming-interface",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "api",
+     "application-programming-interface"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-gui-graphical-user-interface",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "gui",
+     "graphical-user-interface"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-cli-command-line-interface",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "cli",
+     "command-line-interface"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-isp-internet-service-provider",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "isp",
+     "internet-service-provider"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-vpn-virtual-private-network",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "vpn",
+     "virtual-private-network"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ftp-file-transfer-protocol",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ftp",
+     "file-transfer-protocol"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-smtp-simple-mail-transfer-protocol",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "smtp",
+     "simple-mail-transfer-protocol"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-dhcp-dynamic-host-configuration-protocol",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "dhcp",
+     "dynamic-host-configuration-protocol"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-nic-network-interface-card",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "nic",
+     "network-interface-card"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ascii-american-standard-code-for-information-inte",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ascii",
+     "american-standard-code-for-information-interchange"
+    ]
+   }
+  },
+  {
+   "id": "default-port-ftp-21",
+   "atom": {
+    "relation": "default-port",
+    "args": [
+     "ftp",
+     "21"
+    ]
+   }
+  },
+  {
+   "id": "default-port-ssh-22",
+   "atom": {
+    "relation": "default-port",
+    "args": [
+     "ssh",
+     "22"
+    ]
+   }
+  },
+  {
+   "id": "default-port-telnet-23",
+   "atom": {
+    "relation": "default-port",
+    "args": [
+     "telnet",
+     "23"
+    ]
+   }
+  },
+  {
+   "id": "default-port-smtp-25",
+   "atom": {
+    "relation": "default-port",
+    "args": [
+     "smtp",
+     "25"
+    ]
+   }
+  },
+  {
+   "id": "default-port-dns-53",
+   "atom": {
+    "relation": "default-port",
+    "args": [
+     "dns",
+     "53"
+    ]
+   }
+  },
+  {
+   "id": "default-port-http-80",
+   "atom": {
+    "relation": "default-port",
+    "args": [
+     "http",
+     "80"
+    ]
+   }
+  },
+  {
+   "id": "default-port-https-443",
+   "atom": {
+    "relation": "default-port",
+    "args": [
+     "https",
+     "443"
+    ]
+   }
+  },
+  {
+   "id": "address-bits-ipv4-32",
+   "atom": {
+    "relation": "address-bits",
+    "args": [
+     "ipv4",
+     "32"
+    ]
+   }
+  },
+  {
+   "id": "address-bits-ipv6-128",
+   "atom": {
+    "relation": "address-bits",
+    "args": [
+     "ipv6",
+     "128"
+    ]
+   }
+  },
+  {
+   "id": "address-bits-mac-address-48",
+   "atom": {
+    "relation": "address-bits",
+    "args": [
+     "mac-address",
+     "48"
+    ]
+   }
+  },
+  {
+   "id": "loopback-address-ipv4-127.0.0.1",
+   "atom": {
+    "relation": "loopback-address",
+    "args": [
+     "ipv4",
+     "127.0.0.1"
+    ]
+   }
+  },
+  {
+   "id": "loopback-address-ipv6-::1",
+   "atom": {
+    "relation": "loopback-address",
+    "args": [
+     "ipv6",
+     "::1"
+    ]
+   }
+  },
+  {
+   "id": "member-10.0.0.0/8-private-ipv4-range",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "10.0.0.0/8",
+     "private-ipv4-range"
+    ]
+   }
+  },
+  {
+   "id": "member-172.16.0.0/12-private-ipv4-range",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "172.16.0.0/12",
+     "private-ipv4-range"
+    ]
+   }
+  },
+  {
+   "id": "member-192.168.0.0/16-private-ipv4-range",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "192.168.0.0/16",
+     "private-ipv4-range"
+    ]
+   }
+  },
+  {
+   "id": "member-router-network-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "router",
+     "network-device"
+    ]
+   }
+  },
+  {
+   "id": "member-switch-network-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "switch",
+     "network-device"
+    ]
+   }
+  },
+  {
+   "id": "member-modem-network-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "modem",
+     "network-device"
+    ]
+   }
+  },
+  {
+   "id": "member-access-point-network-device",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "access-point",
+     "network-device"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-number-physical-1",
+   "atom": {
+    "relation": "osi-layer-number",
+    "args": [
+     "physical",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-number-data-link-2",
+   "atom": {
+    "relation": "osi-layer-number",
+    "args": [
+     "data-link",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-number-network-3",
+   "atom": {
+    "relation": "osi-layer-number",
+    "args": [
+     "network",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-number-transport-4",
+   "atom": {
+    "relation": "osi-layer-number",
+    "args": [
+     "transport",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-number-session-5",
+   "atom": {
+    "relation": "osi-layer-number",
+    "args": [
+     "session",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-number-presentation-6",
+   "atom": {
+    "relation": "osi-layer-number",
+    "args": [
+     "presentation",
+     "6"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-number-application-7",
+   "atom": {
+    "relation": "osi-layer-number",
+    "args": [
+     "application",
+     "7"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-of-ethernet-data-link",
+   "atom": {
+    "relation": "osi-layer-of",
+    "args": [
+     "ethernet",
+     "data-link"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-of-ip-network",
+   "atom": {
+    "relation": "osi-layer-of",
+    "args": [
+     "ip",
+     "network"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-of-tcp-transport",
+   "atom": {
+    "relation": "osi-layer-of",
+    "args": [
+     "tcp",
+     "transport"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-of-udp-transport",
+   "atom": {
+    "relation": "osi-layer-of",
+    "args": [
+     "udp",
+     "transport"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-of-http-application",
+   "atom": {
+    "relation": "osi-layer-of",
+    "args": [
+     "http",
+     "application"
+    ]
+   }
+  },
+  {
+   "id": "osi-layer-of-dns-application",
+   "atom": {
+    "relation": "osi-layer-of",
+    "args": [
+     "dns",
+     "application"
+    ]
+   }
+  },
+  {
+   "id": "connection-oriented-tcp",
+   "atom": {
+    "relation": "connection-oriented",
+    "args": [
+     "tcp"
+    ]
+   }
+  },
+  {
+   "id": "connection-oriented-udp",
+   "atom": {
+    "relation": "connection-oriented",
+    "args": [
+     "udp"
+    ]
+   },
+   "negative": true
+  },
+  {
+   "id": "member-integer-data-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "integer",
+     "data-type"
+    ]
+   }
+  },
+  {
+   "id": "member-float-data-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "float",
+     "data-type"
+    ]
+   }
+  },
+  {
+   "id": "member-string-data-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "string",
+     "data-type"
+    ]
+   }
+  },
+  {
+   "id": "member-boolean-data-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "boolean",
+     "data-type"
+    ]
+   }
+  },
+  {
+   "id": "member-character-data-type",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "character",
+     "data-type"
+    ]
+   }
+  },
+  {
+   "id": "values-of-boolean-true-or-false",
+   "atom": {
+    "relation": "values-of",
+    "args": [
+     "boolean",
+     "true-or-false"
+    ]
+   }
+  },
+  {
+   "id": "member-variable-programming-concept",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "variable",
+     "programming-concept"
+    ]
+   }
+  },
+  {
+   "id": "member-loop-programming-concept",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "loop",
+     "programming-concept"
+    ]
+   }
+  },
+  {
+   "id": "member-function-programming-concept",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "function",
+     "programming-concept"
+    ]
+   }
+  },
+  {
+   "id": "member-condition-programming-concept",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "condition",
+     "programming-concept"
+    ]
+   }
+  },
+  {
+   "id": "member-array-programming-concept",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "array",
+     "programming-concept"
+    ]
+   }
+  },
+  {
+   "id": "member-recursion-programming-concept",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "recursion",
+     "programming-concept"
+    ]
+   }
+  },
+  {
+   "id": "member-array-data-structure",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "array",
+     "data-structure"
+    ]
+   }
+  },
+  {
+   "id": "member-linked-list-data-structure",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "linked-list",
+     "data-structure"
+    ]
+   }
+  },
+  {
+   "id": "member-stack-data-structure",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "stack",
+     "data-structure"
+    ]
+   }
+  },
+  {
+   "id": "member-queue-data-structure",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "queue",
+     "data-structure"
+    ]
+   }
+  },
+  {
+   "id": "member-tree-data-structure",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tree",
+     "data-structure"
+    ]
+   }
+  },
+  {
+   "id": "member-graph-data-structure",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "graph",
+     "data-structure"
+    ]
+   }
+  },
+  {
+   "id": "member-hash-table-data-structure",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "hash-table",
+     "data-structure"
+    ]
+   }
+  },
+  {
+   "id": "order-stack-last-in-first-out",
+   "atom": {
+    "relation": "order",
+    "args": [
+     "stack",
+     "last-in-first-out"
+    ]
+   }
+  },
+  {
+   "id": "order-queue-first-in-first-out",
+   "atom": {
+    "relation": "order",
+    "args": [
+     "queue",
+     "first-in-first-out"
+    ]
+   }
+  },
+  {
+   "id": "member-bubble-sort-sorting-algorithm",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "bubble-sort",
+     "sorting-algorithm"
+    ]
+   }
+  },
+  {
+   "id": "member-insertion-sort-sorting-algorithm",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "insertion-sort",
+     "sorting-algorithm"
+    ]
+   }
+  },
+  {
+   "id": "member-selection-sort-sorting-algorithm",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "selection-sort",
+     "sorting-algorithm"
+    ]
+   }
+  },
+  {
+   "id": "member-merge-sort-sorting-algorithm",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "merge-sort",
+     "sorting-algorithm"
+    ]
+   }
+  },
+  {
+   "id": "member-quicksort-sorting-algorithm",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "quicksort",
+     "sorting-algorithm"
+    ]
+   }
+  },
+  {
+   "id": "worst-case-time-bubble-sort-n-squared",
+   "atom": {
+    "relation": "worst-case-time",
+    "args": [
+     "bubble-sort",
+     "n-squared"
+    ]
+   }
+  },
+  {
+   "id": "worst-case-time-insertion-sort-n-squared",
+   "atom": {
+    "relation": "worst-case-time",
+    "args": [
+     "insertion-sort",
+     "n-squared"
+    ]
+   }
+  },
+  {
+   "id": "worst-case-time-merge-sort-n-log-n",
+   "atom": {
+    "relation": "worst-case-time",
+    "args": [
+     "merge-sort",
+     "n-log-n"
+    ]
+   }
+  },
+  {
+   "id": "worst-case-time-quicksort-n-squared",
+   "atom": {
+    "relation": "worst-case-time",
+    "args": [
+     "quicksort",
+     "n-squared"
+    ]
+   }
+  },
+  {
+   "id": "worst-case-time-linear-search-n",
+   "atom": {
+    "relation": "worst-case-time",
+    "args": [
+     "linear-search",
+     "n"
+    ]
+   }
+  },
+  {
+   "id": "worst-case-time-binary-search-log-n",
+   "atom": {
+    "relation": "worst-case-time",
+    "args": [
+     "binary-search",
+     "log-n"
+    ]
+   }
+  },
+  {
+   "id": "average-case-time-quicksort-n-log-n",
+   "atom": {
+    "relation": "average-case-time",
+    "args": [
+     "quicksort",
+     "n-log-n"
+    ]
+   }
+  },
+  {
+   "id": "needs-sorted-input-binary-search",
+   "atom": {
+    "relation": "needs-sorted-input",
+    "args": [
+     "binary-search"
+    ]
+   }
+  },
+  {
+   "id": "member-compiler-translator",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "compiler",
+     "translator"
+    ]
+   }
+  },
+  {
+   "id": "member-interpreter-translator",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "interpreter",
+     "translator"
+    ]
+   }
+  },
+  {
+   "id": "member-assembler-translator",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "assembler",
+     "translator"
+    ]
+   }
+  },
+  {
+   "id": "translates-compiler-source-code-to-machine-code",
+   "atom": {
+    "relation": "translates",
+    "args": [
+     "compiler",
+     "source-code-to-machine-code"
+    ]
+   }
+  },
+  {
+   "id": "translates-assembler-assembly-language-to-machine-code",
+   "atom": {
+    "relation": "translates",
+    "args": [
+     "assembler",
+     "assembly-language-to-machine-code"
+    ]
+   }
+  },
+  {
+   "id": "member-png-image-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "png",
+     "image-format"
+    ]
+   }
+  },
+  {
+   "id": "member-jpeg-image-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "jpeg",
+     "image-format"
+    ]
+   }
+  },
+  {
+   "id": "member-gif-image-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "gif",
+     "image-format"
+    ]
+   }
+  },
+  {
+   "id": "member-svg-image-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "svg",
+     "image-format"
+    ]
+   }
+  },
+  {
+   "id": "lossless-png",
+   "atom": {
+    "relation": "lossless",
+    "args": [
+     "png"
+    ]
+   }
+  },
+  {
+   "id": "lossy-jpeg",
+   "atom": {
+    "relation": "lossy",
+    "args": [
+     "jpeg"
+    ]
+   }
+  },
+  {
+   "id": "member-svg-vector-image-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "svg",
+     "vector-image-format"
+    ]
+   }
+  },
+  {
+   "id": "member-mp3-audio-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mp3",
+     "audio-format"
+    ]
+   }
+  },
+  {
+   "id": "member-wav-audio-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "wav",
+     "audio-format"
+    ]
+   }
+  },
+  {
+   "id": "member-mp4-video-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "mp4",
+     "video-format"
+    ]
+   }
+  },
+  {
+   "id": "member-zip-archive-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "zip",
+     "archive-format"
+    ]
+   }
+  },
+  {
+   "id": "member-txt-file-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "txt",
+     "file-format"
+    ]
+   }
+  },
+  {
+   "id": "member-xml-file-format",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "xml",
+     "file-format"
+    ]
+   }
+  },
+  {
+   "id": "holds-txt-plain-text",
+   "atom": {
+    "relation": "holds",
+    "args": [
+     "txt",
+     "plain-text"
+    ]
+   }
+  },
+  {
+   "id": "member-virus-malware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "virus",
+     "malware"
+    ]
+   }
+  },
+  {
+   "id": "member-worm-malware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "worm",
+     "malware"
+    ]
+   }
+  },
+  {
+   "id": "member-trojan-malware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "trojan",
+     "malware"
+    ]
+   }
+  },
+  {
+   "id": "member-ransomware-malware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "ransomware",
+     "malware"
+    ]
+   }
+  },
+  {
+   "id": "member-spyware-malware",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "spyware",
+     "malware"
+    ]
+   }
+  },
+  {
+   "id": "encrypts-https-web-traffic",
+   "atom": {
+    "relation": "encrypts",
+    "args": [
+     "https",
+     "web-traffic"
+    ]
+   }
+  },
+  {
+   "id": "member-aes-symmetric-cipher",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "aes",
+     "symmetric-cipher"
+    ]
+   }
+  },
+  {
+   "id": "uses-one-shared-key-symmetric-encryption",
+   "atom": {
+    "relation": "uses-one-shared-key",
+    "args": [
+     "symmetric-encryption"
+    ]
+   }
+  },
+  {
+   "id": "uses-public-and-private-key-asymmetric-encryption",
+   "atom": {
+    "relation": "uses-public-and-private-key",
+    "args": [
+     "asymmetric-encryption"
+    ]
+   }
+  },
+  {
+   "id": "member-sha-256-hash-function",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "sha-256",
+     "hash-function"
+    ]
+   }
+  },
+  {
+   "id": "output-bits-sha-256-256",
+   "atom": {
+    "relation": "output-bits",
+    "args": [
+     "sha-256",
+     "256"
+    ]
+   }
+  },
+  {
+   "id": "one-way-hash-function",
+   "atom": {
+    "relation": "one-way",
+    "args": [
+     "hash-function"
+    ]
+   }
   }
  ]
 }
