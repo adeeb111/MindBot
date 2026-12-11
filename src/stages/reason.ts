@@ -1,18 +1,53 @@
-/* Stage "reason": worked out with the general rules (a place in a place, a part of a part, a kind of a kind) from what
-   you said and MindBot's built-in knowledge (reason.ts over general.ts). */
+/* Stage "reason": worked out with general rules from what you said and MindBot's built-in knowledge (reason.ts over
+   general.ts). Two kinds of rule:
+     hand rules      a place in a place, a part of a part, a kind of a kind (reason.ts GENERIC)
+     compiled rules  found in the packages by the Cognitive Compiler and kept only when they held up on facts held
+                     out and on subjects they were not found in (src/verified-rules.json, built by
+                     scripts/verify-rules.ts and pinned to the packages' digests; a rule that only fits the facts it
+                     came from is never used)
+   "Is every X a Y?" is answered with a counterexample when one is known. Every answer says it was worked out, shows
+   the rule and cites the packages its facts came from. */
 import { followUp, type Reply } from '../chat';
 import type { Stage } from '../runtime';
 import { pack } from './general.ts';
+import type { CompiledRule } from '../reason';
+
+interface RuleFile { packages: Record<string, string>; disjoint: [string, string][]; rules: CompiledRule[] }
+let book: Promise<RuleFile | null> | undefined;
+let override: RuleFile | null | undefined;
+/** The verified rules, read once; with no rules when the packages are not the ones they were verified on. */
+function rules(): Promise<RuleFile | null> {
+  if (override !== undefined) return Promise.resolve(override);
+  return book ??= (async () => {
+    try {
+      const [file, manifest] = await Promise.all([import('../verified-rules.json', { with: { type: 'json' } }), import('../../education/manifest.json', { with: { type: 'json' } })]);
+      const f = file.default as unknown as RuleFile, pins = (manifest.default as unknown as { packages: { id: string; digest: string }[] }).packages;
+      /* a package changed since the rules were checked: none of them is trusted */
+      for (const [id, digest] of Object.entries(f.packages)) if (pins.find(p => p.id === id)?.digest !== digest) return { ...f, rules: [] };
+      return f;
+    } catch { return null; }
+  })();
+}
+/** Tests: answer with these verified rules instead of the file (undefined goes back to the file). */
+export function useRules(file: { packages?: Record<string, string>; disjoint?: [string, string][]; rules: CompiledRule[] } | undefined) {
+  override = file ? { packages: {}, disjoint: [], ...file } : undefined;
+}
 
 export const stage: Stage = {
   id: 'reason',
   async answer({ text, src }) {
-    const [G, R] = await Promise.all([import('../general.ts'), import('../reason.ts')]);
+    const [G, R, book] = await Promise.all([import('../general.ts'), import('../reason.ts'), rules()]);
     const again = src.prev ? followUp(src.prev, text) : null;
-    const why = R.reasonGeneric(again ?? text, await G.background());
+    const known = await G.background();
+    const asked = again ?? text;
+    const why = R.counterOf(asked, known, book?.disjoint ?? []) ?? R.reasonGeneric(asked, known, R.usable(book?.rules ?? []));
     if (!why) return null;
-    src.why?.push('Worked out with general rules (a place in a place, a part of a part, a kind of a kind) from what you said and MindBot\'s built-in knowledge.');
+    const ruled = why.rules?.length ? ` Rule${why.rules.length > 1 ? 's' : ''} used: ${why.rules.join('; ')}.` : '';
+    src.why?.push(`Worked out with general rules from what you said and MindBot's built-in knowledge.${ruled}`);
     if (!why.sources?.length) return { kind: 'say', text: why.text } as Reply;
-    return { kind: 'answer', text: why.text, cites: why.sources.map(t => pack(t)), from: 'files', fixed: [], state: 'verified', checks: [{ label: 'Worked out step by step', ok: true }] } as Reply;
+    return {
+      kind: 'answer', text: why.text, cites: why.sources.map(t => pack(t)), from: 'files', fixed: [], state: why.truth === 'said' ? 'verified' : 'inferred',
+      checks: [{ label: 'Worked out step by step', ok: true }, ...(why.rules ?? []).map(r => ({ label: `Rule: ${r}`, ok: true }))],
+    } as Reply;
   },
 };
