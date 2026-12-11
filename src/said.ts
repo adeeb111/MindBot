@@ -11,11 +11,46 @@
 import { read, store } from './memory';
 import type { Item } from './contracts';
 import { compose } from './compose';
+import { onSpace } from './space';
+import { migrated } from './developmental/migrate.ts';
+import * as Kept from './developmental/paged-store.ts';
 
-const all = (): Item[] => read<Item>('said');
+/* Where they are kept: the one paged store (developmental/paged-store.ts), once what was kept the old way has moved
+   there (developmental/migrate.ts); until then the old key agent.said. Every write goes to both, so the old key still
+   has the latest (up to its 500) for an older release, and nothing is missing while the move is under way. */
+const legacy = (): Item[] => read<Item>('said');
 const keep = (l: Item[]) => store('said', l.slice(-500));
+/** At most this many facts about other people stay in memory for reasoning over them all (the newest); every fact
+ *  about you stays. A question about one thing reads its own page, whatever the size. */
+export const RESIDENT_FACTS = 4096;
+let view: { epoch: string; l: Item[] } | null = null;
+onSpace(() => { view = null; });
+function build(): Item[] {
+  const mine: Item[] = [];
+  let others: Item[] = [];
+  Kept.scan('said', x => {
+    if (x.s === 'you') { mine.push(x); return; }
+    others.push(x);
+    if (others.length > RESIDENT_FACTS * 2) others = others.sort((a, b) => b.at - a.at).slice(0, RESIDENT_FACTS);
+  });
+  others = others.sort((a, b) => b.at - a.at).slice(0, RESIDENT_FACTS);
+  return [...mine, ...others].sort((a, b) => a.at - b.at);
+}
+const all = (): Item[] => {
+  if (!migrated()) return legacy();
+  const e = Kept.epoch('said');
+  if (!view || view.epoch !== e) view = { epoch: e, l: build() };
+  return view.l;
+};
+/* after a write of our own: the view changed the same way, so it need not be read again */
+const touched = (f: (l: Item[]) => Item[]) => { if (view) view = { epoch: Kept.epoch('said'), l: f(view.l) }; };
 export const saidFacts = all;
-export function forgetSaid(id: string) { keep(all().filter(x => x.id !== id)); }
+export function forgetSaid(id: string) {
+  const was = legacy().find(x => x.id === id);
+  keep(legacy().filter(x => x.id !== id));
+  Kept.remove('said', x => x.id === id, was);
+  touched(l => l.filter(x => x.id !== id));
+}
 
 /* words for the same thing, so "internet provider" and "ISP" are one fact */
 const SAME: Record<string, string> = {
@@ -95,7 +130,10 @@ export function tell(f: { s: string; rel: string; o: string; neg?: boolean }, sa
   const many = f.s !== 'you' && !['age', 'married to', 'reports to'].includes(f.rel) && (!/ of$/.test(f.rel) || f.rel === 'part of');
   const item: Item = { id: `said-${Date.now()}-${Math.round(Math.random() * 1e6)}`, s: f.s, rel: f.rel, o: f.o, known: 'said', source: { from: 'you', said: said.slice(0, 200), at: Date.now() }, at: Date.now(), confidence: 1, ...(f.neg ? { negated: true } : {}) };
   const same = (x: Item) => x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && (f.neg || !many || x.o.toLowerCase() === f.o.toLowerCase()) && (!f.neg || x.o.toLowerCase() === f.o.toLowerCase());
-  keep([...all().filter(x => !same(x)), item]);
+  keep([...legacy().filter(x => !same(x)), item]);
+  /* (the facts it replaces are in the same page: one subject, one relation) */
+  Kept.put('said', [item], same);
+  touched(l => [...l.filter(x => !same(x)), item]);
   return item;
 }
 
@@ -104,18 +142,26 @@ export function forgetOf(text: string): number | null {
   const m = /^\s*(?:please\s+)?forget\s+(?:that\s+)?(.+?)\s*[.!]?$/i.exec(text);
   if (!m) return null;
   const f = tellOf(m[1]);
-  const before = all();
-  let left: Item[];
-  if (f) left = before.filter(x => !(x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && x.o.toLowerCase() === f.o.toLowerCase()));
+  let hit: (x: Item) => boolean, where: { s: string; rel: string };
+  if (f) { hit = x => x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && x.o.toLowerCase() === f.o.toLowerCase(); where = f; }
   else {
     const my = /^(?:my|about my)\s+(.+)$/i.exec(m[1]);
     if (!my) return null;
     const rel = relOf(my[1].replace(/^fav(?:ou?rite)?\b/i, 'favourite'));
-    left = before.filter(x => !(x.s === 'you' && (x.rel === rel || x.rel.startsWith(`${rel} `))));
+    hit = x => x.s === 'you' && (x.rel === rel || x.rel.startsWith(`${rel} `));
+    where = { s: 'you', rel };
   }
-  if (left.length === before.length) return null;
-  keep(left);
-  return before.length - left.length;
+  /* forgotten from both: the one store and the old key */
+  const before = legacy(), left = before.filter(x => !hit(x));
+  if (left.length !== before.length) keep(left);
+  /* a fact kept from a note ("remember my sister is Rima") goes with its note, or the note would say it again */
+  const kept = Kept.find('said', where.s, where.rel).filter(hit);
+  const notes = new Set(kept.filter(x => x.id.startsWith('said-life:')).map(x => x.id.slice('said-life:'.length)));
+  if (notes.size) store('life', read<{ q: string }>('life').filter(c => !notes.has(c.q)));
+  Kept.remove('said', hit, where);
+  touched(l => l.filter(x => !hit(x)));
+  const gone = Math.max(kept.length, before.length - left.length);
+  return gone || null;
 }
 
 /** What a question asks about you, from what you said: { rel } of "you", or null when it isn't one. */
@@ -131,11 +177,18 @@ export function askOf(text: string): { s: string; rel: string } | null {
   if (/^where\s+am\s+i\s+from|^where\s+(?:do|did)\s+i\s+come\s+from/i.test(t)) return { s: 'you', rel: 'from' };
   if (/^where\s+do\s+i\s+work|^who\s+do\s+i\s+work\s+for/i.test(t)) return { s: 'you', rel: 'employer' };
   if (/^what(?:'s| is)?\s+(?:do\s+i\s+do\s+for\s+(?:a\s+)?(?:living|work)|my\s+job)$/i.test(t)) return { s: 'you', rel: 'job' };
-  if ((m = /^(?:what|who)(?:'s|s|\s+is|\s+was)\s+my\s+((?:fav(?:ou?rite)?\s+)?[a-z]+(?:\s+[a-z]+){0,2}?)(?:\s+again)?$/i.exec(t)) && !/\bname$/i.test(m[1]) && !PERSON.test(m[1])) return { s: 'you', rel: relOf(m[1].replace(/^fav\b/i, 'favourite').replace(/^favorite\b/i, 'favourite')) };
+  if ((m = /^(?:what|who)(?:'s|s|\s+is|\s+was)\s+my\s+((?:fav(?:ou?rite)?\s+)?[a-z]+(?:\s+[a-z]+){0,2}?)(?:\s+again)?$/i.exec(t)) && !/\bname$/i.test(m[1]) && !PERSON.test(m[1]) && !PERSON.test(m[1].replace(/\s+called$/i, ''))) return { s: 'you', rel: relOf(m[1].replace(/^fav\b/i, 'favourite').replace(/^favorite\b/i, 'favourite')) };
+  /* someone of yours ("who is my sister", "what's my sister's name"): only when you told me who, as a fact kept
+     (a note "remember my sister is Rima" keeps one: developmental/migrate.ts); otherwise the notes answer it */
+  if ((m = /^(?:who(?:'s|s|\s+is)\s+my\s+([a-z]+(?:\s+friend)?)|what(?:'s|s|\s+is)\s+my\s+([a-z]+(?:\s+friend)?)(?:'s\s+name|\s+called)|what\s+is\s+my\s+([a-z]+(?:\s+friend)?)\s+called)(?:\s+again)?$/i.exec(t))) {
+    const rel = (m[1] ?? m[2] ?? m[3]).toLowerCase().replace(/^(?:mum|mom)$/, 'mother').replace(/^dad$/, 'father').replace(/^boss$/, 'manager');
+    if (PERSON.test(rel) && factsOf('you', rel).some(x => !x.negated)) return { s: 'you', rel };
+  }
   return null;
 }
 
-export const factsOf = (s: string, rel: string) => all().filter(x => x.s.toLowerCase() === s.toLowerCase() && x.rel === rel);
+/** The facts of one subject and relation, oldest first (one page of the store read, however many are kept). */
+export const factsOf = (s: string, rel: string) => (migrated() ? Kept.find('said', s, rel) : legacy()).filter(x => x.s.toLowerCase() === s.toLowerCase() && x.rel === rel).sort((a, b) => a.at - b.at);
 
 /** The answer to a question about you from what you said (worded by compose.ts), or how to say it isn't known. */
 export function answerAbout(q: { s: string; rel: string }): { text: string; found: boolean } {

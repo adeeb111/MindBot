@@ -7,6 +7,8 @@
    - A question asked again with nothing found: said once how to teach it, instead of the same "not found". */
 import { session } from './space';
 import { read, store } from './memory';
+import { migrated, taughtItem, itemTaught } from './developmental/migrate.ts';
+import * as Kept from './developmental/paged-store.ts';
 
 export interface Taught { q: string; a: string; at: number }
 
@@ -59,14 +61,28 @@ export function answerTeaching(text: string, prev?: string): { q: string; a: str
   return { q: q.slice(0, 200), a: a.slice(0, 600) };
 }
 
-export const taughtAnswers = (): Taught[] => read<Taught>('answers');
+/* kept in the one store (developmental/paged-store.ts) once the old key agent.answers has moved there, and written to
+   both, so an older release still finds them */
+export const taughtAnswers = (): Taught[] => {
+  if (!migrated()) return read<Taught>('answers');
+  const l: Taught[] = [];
+  Kept.scan('answers', x => { l.push(itemTaught(x)); });
+  return l.sort((a, b) => a.at - b.at);
+};
 /** Keeps it (replacing an answer for the same question). False when the answers are full. */
 export function keepAnswer(q: string, a: string): boolean {
   const l = taughtAnswers().filter(x => !sameQuestion(x.q, q));
-  l.push({ q, a, at: Date.now() });
-  return l.length <= MAX && store('answers', l);
+  if (l.length + 1 > MAX) return false;
+  const t = { q, a, at: Date.now() };
+  if (!store('answers', [...read<Taught>('answers').filter(x => !sameQuestion(x.q, q)), t]) && !migrated()) return false;
+  Kept.remove('answers', x => sameQuestion(x.s, q));
+  Kept.put('answers', [taughtItem(t)]);
+  return true;
 }
-export function forgetAnswer(q: string) { store('answers', taughtAnswers().filter(x => x.q !== q)); }
+export function forgetAnswer(q: string) {
+  store('answers', read<Taught>('answers').filter(x => x.q !== q));
+  Kept.remove('answers', x => x.s === q);
+}
 export const taughtFor = (text: string): Taught | null => taughtAnswers().find(x => sameQuestion(x.q, text)) ?? null;
 /** "say PDFBrick", "tell me about this app": an answer that is the app itself, said from its own description. */
 export const namesApp = (a: string) => /^(?:about\s+)?(?:pdf\s?brick|mindbot|this app|the app|the program)(?:\s+app)?$/i.test(unq(a)) || /^(?:explain|describe|tell (?:me )?about)\s+(?:pdf\s?brick|mindbot|this app|the app)$/i.test(unq(a));
