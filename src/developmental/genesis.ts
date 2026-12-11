@@ -26,7 +26,8 @@ export class Genesis {
     "explicit negative evidence",
     "equality and bounded single-premise substitution",
     "dimensional unit conversion and addition",
-    "ordered time intervals"
+    "ordered time intervals",
+    "Unicode normalization, script detection and script-aware word and sentence segmentation (no vocabulary or grammar)"
   ]);
 
   static convert(quantity: Quantity, target: Unit): Quantity {

@@ -51,7 +51,7 @@ export type Reply = ({
   | { kind: 'noticed'; id: string; rule: import('./notice').Rule; text: string; cites: Cite[]; /** what you said of it: useful, not useful, or its kind muted */ done?: 'useful' | 'dull' | 'muted' }
   | { kind: 'tips' }
   | { kind: 'learned'; seen: number; names: { name: string; files: Cite[] }[]; repeated: { line: string; files: number }[] }
-) & { /** a short line before the reply: a greeting back, or a kind word when the question sounds frustrated */ lead?: string; /** the folder where Ask's words wait to be translated (shown with a button to open it) */ langDir?: string };
+) & { /** a short line before the reply: a greeting back, or a kind word when the question sounds frustrated */ lead?: string; /** up to three short messages to send next with one tap (style.ts: nextSteps) */ next?: string[]; /** the folder where Ask's words wait to be translated (shown with a button to open it) */ langDir?: string };
 export interface Msg { id: string; who: 'me' | 'pb'; at: number; text?: string; reply?: Reply; files?: string[]; /** how the reply was worked out, step by step, and how long it took */ why?: string[]; ms?: number; /** the model that was chosen when it was answered, and whether text sent to it leaves this PC */ via?: { name: string; leaves: boolean }; /** a word this question may teach (asked again in other words): offered, kept only on Yes */ learned?: { term: string; means: string; kept?: boolean; declined?: boolean } }
 
 export interface Sources {
@@ -145,7 +145,25 @@ export function followUp(prev: string, text: string): string | null {
 const LAST_CITES = 'chat.cites', LAST_CALC = 'chat.calc', TOPIC = 'chat.topic';
 const sess = { get: (k: string) => { try { return session.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { session.setItem(k, v); } catch { /* not kept */ } } };
 
-export async function respond(text: string, src: Sources): Promise<Reply> {
+/* The app's files are read once per message and never for longer than this: a file that is still coming down from a
+   cloud folder, a share that went away or a slow disk must not hold the chat. The reply says it went without them. */
+export const FILES_WAIT_MS = 4000;
+const GUARDED = Symbol('guarded');
+function guarded(src: Sources): Sources {
+  if ((src as { [GUARDED]?: true })[GUARDED]) return src;
+  const once = <T>(get: (() => Promise<T>) | undefined, empty: T, what: string): (() => Promise<T>) | undefined => {
+    if (!get) return undefined;
+    let p: Promise<T> | undefined;
+    return () => p ??= new Promise<T>(resolve => {
+      const timer = setTimeout(() => { src.why?.push(`Your ${what} took more than ${FILES_WAIT_MS / 1000} s to load, so this reply was worked out without them.`); resolve(empty); }, FILES_WAIT_MS);
+      Promise.resolve().then(get).then(v => { clearTimeout(timer); resolve(v); }, () => { clearTimeout(timer); resolve(empty); });
+    });
+  };
+  return { ...src, docs: once(() => src.docs(), [] as Doc[], 'files')!, packs: once(src.packs, [] as Doc[], 'packs'), [GUARDED]: true } as Sources;
+}
+
+export async function respond(text: string, given: Sources): Promise<Reply> {
+  const src = guarded(given);
   const r = await respondTo(text, src);
   /* where the last answer came from, for "where did that come from?" (this conversation only) */
   if (src.whole !== false) { const cs = 'cites' in r ? (r as { cites?: Cite[] }).cites : 'files' in r ? (r as { files?: Cite[] }).files : undefined; try { if (cs?.length) session.setItem(LAST_CITES, JSON.stringify(cs.slice(0, 4))); else if (r.kind !== 'say' || !/^From /.test((r as { text: string }).text)) session.removeItem(LAST_CITES); } catch { /* not kept */ } }

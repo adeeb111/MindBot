@@ -60,6 +60,16 @@ export function choose(list: string[], rnd = Math.random): string {
   for (let i = 0; i < ok.length; i++) { r -= w[i]; if (r <= 0) return ok[i]; }
   return ok[ok.length - 1];
 }
+/** Your thumbs up or down on one of Ask's lines: chosen more after up, less after down, never again after two downs. */
+export function rate(line: string, up: boolean) {
+  const s = load(), key = line.trim();
+  if (!key) return;
+  const weights = { ...s.weights, [key]: (s.weights[key] ?? 0) + (up ? 1 : -1) };
+  /* (the 500 most recent ratings are kept) */
+  const keys = Object.keys(weights);
+  for (const k of keys.slice(0, Math.max(0, keys.length - 500))) delete weights[k];
+  save({ ...s, weights });
+}
 /** Ask just said this line (what you say next is your reaction to it). */
 export function said(line: string, now = Date.now()) { const s = load(); save({ ...s, last: { line, at: now } }); }
 
@@ -113,4 +123,18 @@ export function describe(s = load()): string | null {
   if (liked) parts.push(`${liked} line${liked > 1 ? 's' : ''} you liked`);
   if (dropped) parts.push(`${dropped} dropped`);
   return parts.length ? `How I talk with you: ${parts.join(' · ')}.` : null;
+}
+
+/* Next steps under a reply: one to three short messages you can send with one tap, offered only where MindBot can
+   really answer them, so a tap never ends in "I don't know". Picked by rule from the reply, never written by a model. */
+type Shown = { kind: string; text?: string; cites?: unknown[]; steps?: string[]; shown?: number };
+const HELLO = /^\s*(?:hi|hey|hello|hiya|yo|salam\w*|good (?:morning|afternoon|evening)|how are (?:you|u|things))\b/i;
+export function nextSteps(asked: string, reply: Shown): string[] {
+  const out: string[] = [];
+  const text = typeof reply.text === 'string' ? reply.text : '';
+  if (reply.kind === 'steps' && (reply.steps?.length ?? 0) > (reply.shown ?? 0)) out.push('Next');
+  if ((reply.kind === 'answer' || reply.kind === 'files') && reply.cites?.length) out.push('Where did that come from?');
+  if (reply.kind === 'say' && /^(?:Got it|Okay, I'll remember)/.test(text) && /^\s*remember\b/i.test(asked)) out.push('What do you know about me?');
+  if (HELLO.test(asked) || (reply.kind !== 'calc' && /^I don't know\b|^I still can't answer/.test(text))) out.push('What can you do?');
+  return [...new Set(out)].slice(0, 3);
 }

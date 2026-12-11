@@ -1,6 +1,8 @@
 // Experimental V2 vertical slice. No production entrypoint or external I/O.
 import { fields, identifier as token, list, validateAtom as atom, type Atom } from "./mir.ts";
 import { taxonomyProof, verifyTaxonomyProof, type TaxonomyProof } from "./taxonomy.ts";
+import { assessCompetence, atomOf, closeLanguageBook, consolidate, emptyLanguageState, forgetLanguageSource, interpretAll, modelOf,
+ validateLanguageState, validMeaning, validObservation, type LangMeaning, type LanguageObservation, type LanguageState } from "./language.ts";
 export type { Atom } from "./mir.ts";
 export type Rule={premise:Atom;conclusion:Atom;when?:{slot:number;equals:string}};
 export type Lesson={id:string;positive:boolean;before:Atom;after:Atom};
@@ -8,7 +10,7 @@ export type Fact={id:string;source:string;revision:string;atom:Atom;negative:boo
 export type SourceRevision={source:string;revision:string;digest:string};
 export type EvidenceRef={source:string;revision:string;id:string};
 export type CandidateProof={premise:Atom;conclusion:Atom;rule:Rule;evidence:EvidenceRef};
-export type Snapshot={version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>};
+export type Snapshot={version:1;facts:Fact[];lessons:Lesson[];revisions?:SourceRevision[];dependencies?:Record<string,EvidenceRef[]>;language?:LanguageState};
 const revisionKey=(r:Pick<SourceRevision,"source"|"revision">)=>JSON.stringify([r.source,r.revision]);
 const evidenceKey=(r:EvidenceRef)=>JSON.stringify([r.source,r.revision,r.id]);
 function validRevision(r:unknown):r is SourceRevision{
@@ -115,6 +117,7 @@ export class MindBotV2 {
        !parents.every(p=>validRef(p)&&refs.has(evidenceKey(p))))throw Error("Invalid lesson dependencies");
    }
   }
+  if(s.language!==undefined)validateLanguageState(s.language);
   if(new Set(s.facts.map(f=>f.id)).size!==s.facts.length||new Set(s.lessons.map(l=>l.id)).size!==s.lessons.length)throw Error("Duplicate identity");
  }
  private async change(fn:(s:Snapshot)=>void){if(this.busy)throw Error("Busy");this.busy=true;try{const next=copy(this.state);fn(next);this.validate(next);await this.store.save(copy(next));this.state=next;}finally{this.busy=false;}}
@@ -124,6 +127,8 @@ export class MindBotV2 {
  });}
  private removeSource(s:Snapshot,source:string){
   s.facts=s.facts.filter(f=>f.source!==source);
+  /* Language evidence, consolidated words and readings from the source go too; the rest is read again. */
+  if(s.language){forgetLanguageSource(s.language,source);interpretAll(s.language);this.syncLanguageFacts(s);}
   if(!s.dependencies)return;
   const removed=new Set(Object.entries(s.dependencies).filter(([,refs])=>refs.some(r=>r.source===source)).map(([id])=>id));
   s.lessons=s.lessons.filter(l=>!removed.has(l.id));
@@ -145,7 +150,7 @@ export class MindBotV2 {
  }
  async clear(){
   await this.change(s=>{
-   s.facts=[];s.lessons=[];delete s.dependencies;delete s.revisions;
+   s.facts=[];s.lessons=[];delete s.dependencies;delete s.revisions;delete s.language;
   });
   this.gaps.clear();
   this.setMentor();
@@ -212,6 +217,76 @@ export class MindBotV2 {
      r.when?.slot===proof.rule.when?.slot&&r.when?.equals===proof.rule.when?.equals);
   }catch{return false;}
  }
+ // Language (phase 7). Observations are evidence; readings of unlabelled text become ordinary facts over concept
+ // identities, so a statement read in one language answers a question asked in another. Hedged statements stay
+ // in the language layer and are never facts.
+ private syncLanguageFacts(s:Snapshot){
+  const l=s.language;if(!l)return;
+  s.facts=s.facts.filter(f=>!f.id.startsWith("lang-"));
+  const managed=new Map((s.revisions??[]).map(r=>[r.source,r.revision]));
+  for(const d of l.derivations){
+   if(d.modality!=="asserted"||!d.fact||s.facts.length>=8192)continue;
+   if(managed.has(d.source)&&managed.get(d.source)!==d.revision)continue;
+   s.facts.push({id:d.fact,source:d.source,revision:d.revision,atom:copy(d.atom),negative:d.negative});
+  }
+ }
+ private language(s:Snapshot){return s.language??=emptyLanguageState();}
+ async learnLanguage(observations:LanguageObservation[]){
+  if(!list(observations,512)||!observations.every(validObservation))throw Error("Invalid language evidence");
+  await this.change(s=>{
+   const l=this.language(s),ids=new Set(l.observations.map(o=>o.id));
+   const latest=new Map((s.revisions??[]).map(r=>[r.source,r.revision]));
+   for(const o of observations){
+    if(ids.has(o.id))throw Error("Duplicate language evidence");
+    if(latest.has(o.ref.source)&&latest.get(o.ref.source)!==o.ref.revision)throw Error("Evidence outside source revision");
+    ids.add(o.id);
+   }
+   if(l.observations.length+observations.length>6000)throw Error("Language memory full");
+   l.observations.push(...copy(observations));l.clock++;
+   interpretAll(l);this.syncLanguageFacts(s);
+  });
+ }
+ /** A correction: the word means this concept (and, if given, not the one it was read as). */
+ async correctWord(lang:string,form:string,concept:string,ref:{source:string;revision:string;span:string},wrong?:string){
+  const id=(c:string,n:boolean)=>"fix-"+[lang,form,c,String(n),ref.source,ref.revision,ref.span].map(encodeURIComponent).join(".").slice(0,120);
+  const out:LanguageObservation[]=[{id:id(concept,false),kind:"gloss",ref,origin:"correction",lang,form,concept,negative:false}];
+  if(wrong!==undefined)out.push({id:id(wrong,true),kind:"gloss",ref,origin:"correction",lang,form,concept:wrong,negative:true});
+  await this.learnLanguage(out);
+ }
+ /** Keep what is qualified, with its sources, then let go of the source's raw text. */
+ async closeLanguageSource(source:string){
+  if(!token(source))throw Error("Invalid source");
+  await this.change(s=>{const l=this.language(s);consolidate(l);closeLanguageBook(l,source);l.clock++;interpretAll(l);this.syncLanguageFacts(s);});
+ }
+ async consolidateLanguage(){let added=0;await this.change(s=>{added=consolidate(this.language(s));this.language(s).clock++;});return added;}
+ /** For the Language Academy: bounded edits to curricula, practice and review state, validated like any change. */
+ async changeLanguage(fn:(l:LanguageState)=>void){await this.change(s=>{fn(this.language(s));interpretAll(this.language(s));this.syncLanguageFacts(s);});}
+ languageSnapshot():LanguageState{return copy(this.state.language??emptyLanguageState());}
+ read(text:string,lang?:string){
+  if(typeof text!=="string"||!text.length||text.length>1024)throw Error("Invalid text");
+  return modelOf(this.state.language??emptyLanguageState()).parse(text,{...(lang?{lang}:{}),record:false});
+ }
+ say(meaning:LangMeaning,lang:string){
+  if(!validMeaning(meaning))throw Error("Invalid meaning");
+  return modelOf(this.state.language??emptyLanguageState()).realize(meaning,lang);
+ }
+ /** Answer a question asked in any acquired language from evidence learned in any language. */
+ ask(text:string,replyIn?:string){
+  const read=this.read(text);
+  if(read.state!=="parsed")return {state:"not-understood" as const,read};
+  const a=atomOf(read.meaning);
+  if(!a)return {state:"not-understood" as const,read};
+  const report=this.query(a);
+  const lang=replyIn??read.lang;
+  const base:LangMeaning={predicate:read.meaning.predicate,roles:read.meaning.roles,polarity:"positive",modality:"asserted",act:"state"};
+  const hedge=(this.state.language?.derivations??[]).find(d=>d.modality==="possible"&&key(d.atom)===key(a));
+  const meaning:LangMeaning|undefined=report.state==="positive-support"?base:report.state==="negative-support"?{...base,polarity:"negative"}:
+   report.state==="unknown"&&hedge?{...base,modality:"possible",polarity:hedge.negative?"negative":"positive"}:undefined;
+  const reply=meaning?this.say(meaning,lang):undefined;
+  return {state:report.state==="unknown"&&hedge?"possible" as const:report.state,read,report,...(reply?.state==="realized"?{reply:reply.text}:{}),lang};
+ }
+ languageCompetence(lang:string,ocrModels:string[]=[]){return assessCompetence(this.state.language??emptyLanguageState(),lang,ocrModels);}
+ languageGaps(){return copy(this.state.language?.gaps??[]);}
  exportSnapshot():Snapshot{return copy(this.state);}
  nextGap(){return [...this.gaps.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]??null;}
  setMentor(provider?: (a:Atom,signal:AbortSignal)=>Promise<Lesson[]>){
