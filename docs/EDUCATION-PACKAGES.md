@@ -54,25 +54,28 @@ package from plain lists. New rows go after the old ones, so older fact ids stay
 A fact id is made from the fact's words. So a fix to a fact can change its id. Fixes go out as patch releases,
 and the script's header lists what each one changed. The current releases:
 
-- 1.1.1: foundations-maths, foundations-time, foundations-logic, foundations-science, foundations-common-sense.
-- 1.1.0: foundations-geography, foundations-computing.
+- 1.1.2: foundations-maths, foundations-science.
+- 1.1.1: foundations-geography, foundations-time, foundations-logic, foundations-common-sense.
+- 1.1.0: foundations-computing.
 - 1.0.1: foundations-english.
 
-The seven subject packages hold about 2,250 facts in all:
+The seven subject packages hold 2,323 facts in all. Size is the package file on disk:
 
-| Package | Facts | What is in it |
-| --- | --- | --- |
-| foundations-maths | 393 | Odd, even and prime numbers to 100, times tables to 12, squares, roots, cubes, fractions and percents, angles, triangles, quadrilaterals, solids, area and volume formulas, metric and imperial units, Roman numerals, order of operations |
-| foundations-time | 225 | Days and months in order, numbering, quarters, seasons in both hemispheres, units from milliseconds to millennia, leap years, the 12- and 24-hour clock, solstices and equinoxes |
-| foundations-logic | 210 | Truth tables, symbols, equivalences (De Morgan, contrapositive), valid and invalid forms, 21 fallacies and what each does, quantifiers, laws of thought, sets |
-| foundations-science | 450 | Planets and the solar system, states of matter, 22 elements, simple compounds, SI units, forces and energy, light, sound, magnets, cells, the body, kinds of animals, rocks, the water cycle, the air |
-| foundations-geography | 454 | Continents and oceans, 111 countries with their capital and continent, borders, rivers, mountains, deserts, records, latitude and the compass |
-| foundations-computing | 280 | Data units, number bases, character codes, logic gates, hardware, short forms, ports, addresses, OSI layers, data structures, sorting and searching, file formats, security words |
-| foundations-common-sense | 236 | Colours, opposites, what things are for, places, parts, materials, animal sounds and young, the senses, everyday counts, how things behave, manners, family words |
+| Package | Facts | Size | What is in it |
+| --- | --- | --- | --- |
+| foundations-maths | 416 | 57 KB | Odd, even and prime numbers to 100, times tables to 12, squares and roots to 20, cubes, factorials to 6, fractions and percents, angles, triangles, quadrilaterals, solids, area and volume formulas, metric and imperial units, Roman numerals, order of operations |
+| foundations-time | 225 | 33 KB | Days and months in order, numbering, quarters, seasons in both hemispheres, units from milliseconds to millennia, leap years, the 12- and 24-hour clock, solstices and equinoxes |
+| foundations-logic | 210 | 35 KB | Truth tables, symbols, equivalences (De Morgan, contrapositive), valid and invalid forms, 21 fallacies and what each does, quantifiers, laws of thought, sets |
+| foundations-science | 478 | 74 KB | Planets and the solar system, states of matter, 36 elements, simple compounds, SI units, forces and energy, light, sound, magnets, cells, the body, kinds of animals, rocks, the water cycle, the air |
+| foundations-geography | 478 | 69 KB | Continents and oceans, 119 countries with their capital and continent, borders, rivers, mountains, deserts, records, latitude and the compass |
+| foundations-computing | 280 | 41 KB | Data units, number bases, character codes, logic gates, hardware, short forms, ports, addresses, OSI layers, data structures, sorting and searching, file formats, security words |
+| foundations-common-sense | 236 | 33 KB | Colours, opposites, what things are for, places, parts, materials, animal sounds and young, the senses, everyday counts, how things behave, manners, family words |
 
 Countries whose capital or continent is argued over are left out on purpose (for example Israel, Taiwan, Kosovo,
 Bolivia, the Netherlands, South Africa, Sri Lanka and Russia's capital). So are product and company names, apart
 from four operating systems kept from release 1.0.0.
+
+foundations-english is 124 KB on disk. The eight files together are about 466 KB.
 
 ## Conventions
 
@@ -96,9 +99,17 @@ These hold in every package. `tests/education-consistency.test.ts` checks them.
 
 ## Use in Ask
 
-`src/general.ts` loads the seven subject packages (not foundations-english), pinned to the manifest, the first time
-a turn needs general knowledge. It answers only what a package settles and names the package in the answer.
-`scripts/benchmark.ts` reports when this fails to load in plain Node, rather than timing the failure.
+`src/general.ts` answers from the seven subject packages (not foundations-english) the first time a turn needs
+general knowledge. It reads `src/general-index.json` (about 89 KB on disk, about 1 MB in memory), the facts a V2
+mind holds once the pinned packages are installed, made at build time and checked against the manifest's digests.
+Only when the index does not match the pins are the packages installed into a V2 mind instead. After a quiet spell
+(`idle.ts`) the index is let go and read again on the next question. It answers only what a package settles and
+names the package in the answer.
+
+`src/verified-rules.json` holds the rules the Cognitive Compiler finds in the packages that survive counterexamples,
+held-out facts and other subjects (`node scripts/verify-rules.ts`, `--check` to test it is current). It is pinned to
+the package digests too: when a package changes, no rule is trusted until the file is rebuilt. Of 37 rules found,
+11 are kept and 1 is used, and that one (a kind of a kind) is already a hand rule, so it adds no answers yet.
 
 foundations-english (release 1.0.1) has no facts. It holds 384 English lessons: sentences with their meanings,
 built from 6 names, 14 verbs, 20 things, 5 cities, 11 qualities and 6 jobs. They cover statements with an object,
@@ -129,4 +140,10 @@ they were checked by hand, relation by relation, and by the consistency test.
   for native speakers, facts for subject experts), each with its meaning and a digest. `npm run review:import --
   verdicts.json` takes signed verdicts (correct, or wrong with a fix; reviewer, role, date) and records them in
   `education/reviews.json`; malformed, unsigned, stale or future-dated verdicts are refused. A review counts only
-  while the item's digest is unchanged. **No reviews are recorded yet**: the file ships empty.
+  while the item's digest is unchanged. **No reviews are recorded yet**: the file ships empty. Reviews need people:
+  native speakers for the lessons and packs, subject experts for the facts.
+
+```sh
+npm run review:export -- --out review-queue.json
+npm run review:import -- verdicts.json --queue review-queue.json
+```

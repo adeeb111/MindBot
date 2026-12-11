@@ -89,9 +89,23 @@ the caller picks the pack by language code.
 - `copula.marked`: the case an adjective or noun complement takes when a copula word or a modal is said (Arabic
   accusative سعيدا after كان, Russian instrumental врачом after был).
 
-Not done: a locative copula ("I am at home"), tense on word modals, more than one clause, relative clauses, and
-reading a suffix clitic or a suffix name marker beyond a simple ending match. The first engine's `setMorphology`
-adapters do not apply to engine 2 packs.
+- `place`: how "X is in Y" is said, when it is not the usual copula and location role. `lemma` and `forms` give
+  another copula (Spanish and Portuguese estar). `role` gives another way to mark the place (French en). A clause
+  with predicate kind `place` takes its place from the `location` argument (Francia está en Europa, 法国不在亚洲).
+- `genitive`: how a noun takes an owner ("the capital of France"). `prep` goes before the owner (de), `post` after it
+  (Chinese 的, Hindi का/की/के by the gender and number of the head), `case` names the owner's case table (Russian
+  genitive Франции), `before` puts the owner before the head (法国的首都), and `bare` leaves the head without a
+  definite article (Arabic construct عاصمة فرنسا).
+- Noun predicates take `gender` (Sara es una maestra), `definite`, and `of`, an owner said with the pack's
+  `genitive`. A pack without `genitive` refuses a predicate with an owner. A pronoun owner is refused.
+- `joinClauses(pack, first, second, { conj, drop?, subject?, comma? })` in `grammar.ts` says two clauses as one
+  sentence. `drop` leaves out the second subject when it is the first one's (Sara es una maestra y está en Madrid).
+  `subject` puts other words in its place ("Japan is in Asia, and its capital is Tokyo."). `comma` writes a comma
+  before the joining word. Both clauses come from `generate`, so a clause the pack cannot say gives null.
+
+Not done: a locative copula for people ("I am at home"), tense on word modals, clauses joined by because, so or
+when, relative clauses, and reading a suffix clitic or a suffix name marker beyond a simple ending match. Joined
+clauses are said, never read. The first engine's `setMorphology` adapters do not apply to engine 2 packs.
 
 ## The data a pack needs
 
@@ -120,6 +134,8 @@ adapters do not apply to engine 2 packs.
 | `nouns` | `plural` rules by gender, optional `cases`, `irregular`, `pluralGuess`, `names`. |
 | `objectCase` | Optional. The case table a noun object takes. |
 | `beforeVowel` | Optional. Word → its form before a vowel. |
+| `place` | Optional `{ lemma?, forms?, role? }`: the copula and the marking for "X is in Y". |
+| `genitive` | Optional `{ prep?, post?, case?, before?, bare? }`: how a noun takes an owner. |
 | `particles` | Optional. Up to 8 fixed words beside the verb, never read as the main verb. |
 | `adjective` | Optional agreement rules by number and gender. |
 | `nameObject` | Optional `{ word, place }`. |
@@ -133,7 +149,7 @@ alternation, and `*`, `+`, `?` only after a letter or a class. Words are at most
 ## Spanish limits
 
 - Only yo, tú, third person singular and third person plural forms. No vosotros or usted.
-- The copula is ser. Estar is not modelled.
+- The copula is ser. Estar is used only for a place (Francia está en Europa), not for states (está cansada).
 - About 38 irregular and stem-changing verbs are listed. A stem-changing verb not on the list gets regular forms.
 - A learned form like vive could be vivir or viver. The reader tries -er before -ir, so future and infinitive forms
   of a new -ir verb can come out wrong until a form with its own ending is taught.
@@ -176,7 +192,8 @@ alternation, and `*`, `+`, `?` only after a letter or a class. Words are at most
 ## Portuguese limits
 
 - Brazilian written forms. No tu, nós or vocês. The listener is você.
-- Estar is an ordinary verb, not a copula, so "Sara está cansada" is not read or said.
+- Estar is used only for a place (Sara está em Lisboa). For states it is an ordinary verb, so "Sara está cansada"
+  is not read or said.
 - The future is the simple future (comerá). Vai comer is not modelled. The imperfect is used only for the copula.
 - Me and te go before the verb, and after a modal before the infinitive (pode me ver). O, a and lhe are not made.
 - About 40 irregular verbs are listed. Another irregular verb gets regular forms.
@@ -240,6 +257,35 @@ alternation, and `*`, `+`, `?` only after a letter or a class. Words are at most
 - Measure words, demonstratives and 们 are not modelled.
 - Reading needs words as a segmenter gives them. Content words split apart are not joined again, and a content word
   that starts or ends with a closed-class character (会议, 现在) can be misread.
+
+## Use in Ask
+
+The language stage (`src/stages/language.ts`) uses the nine engine 2 packs inside Ask. It reads four question
+shapes: the capital of a country, where a place is, whether X is a Y, and whether X is in Y. A small word list per
+language (`src/stages/words/<code>.json`, 38 names and 4 kinds each) turns names into the education packages' ids.
+The answer comes from the general or reason stage and is said back in the question's language, with its source in
+that language. A word missing from the list gives the English answer with a note. A question it cannot read keeps
+the old reply. Nothing else in a pack is used by Ask yet.
+
+Rough spots a native speaker should check first (some are pinned as they are in `tests/language-stage.test.ts`):
+
+- Spanish: names are said bare, so a country that needs an article loses it (la capital de Reino Unido, for del
+  Reino Unido).
+- French: the owner takes no article and no contraction (la capitale de France, for de la France; de Le Caire, for
+  du Caire). Every place takes en, which is right for feminine countries and continents (en Europe) and wrong for
+  masculine or plural countries (au Japon, aux États-Unis) and cities (à Paris).
+- Portuguese: no contraction with a country's article (a capital de Brasil, where Portuguese writes do Brasil).
+  Em is used for every place.
+- Russian: no dash in a noun sentence (Париж столица Франции, usually written Париж — столица Франции). Names
+  outside the word list keep their form in the genitive.
+- Hindi and Urdu: a noun predicate has no एक / ایک (भारत देश है). का, की, के follow the head's gender as the pack
+  guesses it.
+- Chinese: joined clauses use a comma with no conjunction (日本是国家，在亚洲); a speaker should say whether this
+  reads well.
+- Arabic: the construct is made with no case endings and no check of definiteness on the owner. Not covered by a
+  test sentence in Ask.
+- Bengali: the genitive is a case ending (বাংলাদেশের). Place sentences and their negative with নেই are not covered by
+  a test sentence in Ask.
 
 ## How to add a language
 
