@@ -1,4 +1,61 @@
-# MindBot V2 SDK
+# MindBot SDK
+
+There are two ways in. Ask, the chat inside each app, uses `createMindBot` from `src/index.ts`. The V2 research SDK
+in `src/sdk/mind.ts` opens a learning mind on the app's own store.
+
+## Ask: createMindBot
+
+```ts
+import { createMindBot } from "./src/index.ts";
+const bot = createMindBot({ host, space: "myapp" });
+const reply = await bot.respond("what is the rent?", { docs, attached: [], model: false });
+```
+
+Each MindBot has its own host and its own namespace. Turns run one at a time across every MindBot on the page.
+
+### Options
+
+| Option | What it does | Example |
+| --- | --- | --- |
+| `host` | What only the app has (see Host below). Every part is optional. | `{ host: { about: "PDFBrick" } }` |
+| `space` | The namespace for everything it keeps. Default `mindbot`. | `{ space: "pdfbrick" }` |
+| `research` | The V2 engine for `/study` and, with `conversation: true`, for turns the old path leaves unanswered. | `{ research: { curriculum: "field-guide", conversation: true } }` |
+| `indexing` | Limits for indexing the app's files (7 days between full indexes unless set). | `{ indexing: { maxFilesPerPass: 50 } }` |
+| `idleMs` | Quiet time before what it built to answer is let go. 5 minutes by default, 0 keeps it. One setting for the page. | `{ idleMs: 120_000 }` |
+| `mentor` | Teachers for the mentor desk. Remote teachers are refused unless `allowRemote`. `agreement` is how many must agree (default 1). | `{ mentor: { teachers: [myTeacher], agreement: 2 } }` |
+
+### Methods
+
+| Method | What it does | Example |
+| --- | --- | --- |
+| `respond(text, src)` | Answers one turn. Never throws: a failure gives a plain "something went wrong" reply. | `await bot.respond("where is Japan?", src)` |
+| `feedback(reply, up)` | Your thumbs up or down on a reply, by its text. | `await bot.feedback(reply.text, true)` |
+| `forget()` | Forgets everything kept in this namespace. | `await bot.forget()` |
+| `index(job, { manual? })` | One gentle pass over the files the app offers. Background passes run only when `host.backgroundIndexing` is true. | `await bot.index(job, { manual: true })` |
+| `indexing()` | Where indexing stands: last full index, next allowed, today's use, a pause. | `bot.indexing().lastFull` |
+| `study({ slices?, sample?, now? })` | Idle study of the curriculum built from the education packages. At most 8 slices a call. Waits while a turn is waiting or `host.busy()` is true. | `await bot.study({ slices: 2 })` |
+| `curriculum({ now? })` | Items studied, what is next, what is due, levels per subject, words kept, claims. | `(await bot.curriculum()).next` |
+| `claim({ atom, negative?, source })` | Queues a claim for the mentor desk. It is never answered as fact until enough teachers agree. | `await bot.claim({ atom: { relation: "capital-of", args: ["ottawa", "canada"] }, source: "notes.txt" })` |
+
+Also exported: `respond` (one turn without an instance), `setHost`, `host`, `DEFAULT_INDEX_POLICY`,
+`isPlaceholderName`, and the types `Host`, `Reply`, `Sources`, `Doc`, `Passage`, `Item`, `Source`, `Frame`,
+`Evidence`, `Gap` and the indexing types.
+
+### Host
+
+All parts are optional; without one, that kind of question is not taken. The newer hooks:
+
+| Hook | What it does | Example |
+| --- | --- | --- |
+| `busy()` | True while the app is busy. Indexing and study wait. A hook that throws counts as busy. | `busy: () => exporting` |
+| `isLocal(path)` | The app's own check that a file is on this device (true), is not (false), or unknown (undefined). Must not open the file. | `isLocal: p => files.onDisk(p)` |
+| `backgroundIndexing` | Lets indexing run in the background, still gently. Off unless true. | `backgroundIndexing: true` |
+| `procedures()` | The app's procedures, for "how do I …?". Planned to the goal and told, never run from chat. | `procedures: () => [{ title: "export a report", procedure }]` |
+
+The older hooks (`about`, `help`, `aboutApp`, `askApp`, `understand`, `textUnits`, `books`, `calculate`,
+`hiddenPages` and others) are listed with comments in `src/host.ts`.
+
+## V2 research SDK
 
 Apps use one import: `src/sdk/mind.ts`. Version `2.0.0`.
 
@@ -9,7 +66,7 @@ const mind = await MindBot.open(appStore);
 
 A full example that runs: `node examples/sdk-quickstart.ts`.
 
-## What's in it
+### What's in it
 
 | Group | Use it for |
 | --- | --- |
@@ -24,7 +81,7 @@ A full example that runs: `node examples/sdk-quickstart.ts`.
 | `procedures` | Plan and run host tools with permission and outcome checks |
 | `mentor` | Optional teachers with costs, agreement and local-only mode |
 
-## Promises
+### Promises
 
 - The list of names is fixed by `tests/sdk-surface` in `tests/phase5-procedures-mentor-sdk.test.ts`. Removing or
   changing a name means a new major version.
@@ -36,4 +93,4 @@ A full example that runs: `node examples/sdk-quickstart.ts`.
 
 ## Not done here
 
-Putting the SDK inside PDFBrick and the other apps has to happen in those repos.
+Putting either way in inside PDFBrick and the other apps has to happen in those repos.

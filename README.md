@@ -29,7 +29,13 @@ flowchart LR
 - **Memory:** what you tell it ("I prefer short answers", "John manages Sarah"), kept as yours, shown and removable.
 - **Learning from your PC:** facts, links, dates and amounts in your files, kept up to date as files change.
 - **Reasoning:** totals, comparisons, before and after, who is above whom, what changed and why it might have.
-- **Its own sentences:** built from what it knows, not picked from a list of canned replies.
+- **Your documents:** plain sentences in the files you add ("Kanata is in Ottawa"), each answer citing the document,
+  and disagreements between documents shown.
+- **Built-in knowledge:** 2,323 facts in seven subject packages (capitals, planets, units, logic, computing).
+- **How-to steps:** the app's own procedures planned and told, never run from chat.
+- **Other languages:** capital and place questions in nine languages, answered back in that language.
+- **Its own sentences:** built from what it knows, not picked from a list of canned replies, two facts joined in one
+  ("Japan is in Asia, and its capital is Tokyo.").
 - **Knowing its limits:** "I only know that John manages Sarah, who manages David. You haven't said John manages
   David directly."
 
@@ -63,17 +69,22 @@ The code started from PDFBrick's Ask, exported at PDFBrick `ebdbfe4`. App-only p
 (`src/host.ts`). See [CLAUDE.md](CLAUDE.md).
 
 What is in the repo now:
-- Ask: conversation, memory, understanding and reasoning. 460 tests in all, and two academies with open and sealed
-  question sets.
-- Built-in knowledge: eight CC0 education packages in `education/` (about 2,250 facts and 384 English lessons).
-  Ask answers from the seven fact packages and names the package. See
-  [docs/EDUCATION-PACKAGES.md](docs/EDUCATION-PACKAGES.md).
+- Ask: conversation, memory, understanding and reasoning, then one runtime of stages (scholar, procedures,
+  language, general, reason) for what the old path can't answer. See "How a turn is answered today" in
+  [docs/THEORY.md](docs/THEORY.md). Two academies with open and sealed question sets.
+- Memory: what you tell it, kept in one paged store with where each item came from. Tested to 100,000 facts with
+  little held in memory.
+- Built-in knowledge: eight CC0 education packages in `education/` (2,323 facts and 384 English lessons), and an
+  idle-time curriculum with spaced review and a mentor desk. See [docs/EDUCATION-PACKAGES.md](docs/EDUCATION-PACKAGES.md).
 - Grammar packs for ten languages, as data: English, Spanish, Hindi, French, Portuguese, Russian, Arabic, Bengali,
   Urdu and Chinese. No native speaker has checked them yet. See [docs/GRAMMAR-PACKS.md](docs/GRAMMAR-PACKS.md).
-- The V2 learning engine in `src/developmental/`, its SDK, and examiner tools for exams kept outside the repo.
-- Timings from `npm run benchmark` in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- Light by design: a test keeps MindBot's own added memory under 30 MB while answering, and what it built is let go
+  after a quiet spell. Timings in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- The V2 learning engine in `src/developmental/`, the SDK ([docs/SDK.md](docs/SDK.md)), and examiner tools for exams
+  kept outside the repo.
 
-Not done: a run on a real low-end PC, use inside PDFBrick and the other apps, and exams held outside this repo.
+Not done: a run on a real low-end PC, use inside PDFBrick and the other apps, exams held outside this repo, and
+review of the packs and facts by native speakers and subject experts.
 See [docs/V2-IMPLEMENTATION-TRACKER.md](docs/V2-IMPLEMENTATION-TRACKER.md) and
 **[docs/THEORY.md](docs/THEORY.md)** for how and why it works.
 

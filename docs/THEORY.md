@@ -64,6 +64,41 @@ flowchart TB
   - It doesn't run constantly.
 - **Conversation only reads memory.** That's why a reply takes milliseconds even with years of files.
 
+### How a turn is answered today
+
+The diagram above is the design. In the code, a turn goes through one runtime:
+
+```text
+message (first 4,000 characters)
+  │
+  ▼
+chat.ts, the old path: what you said, sums and dates, your files, the app's own knowledge
+  │ answered? ──yes──▶ reply
+  │ nothing, every file arrived, none still being read
+  ▼
+runtime.ts: stages in order, each loaded the first time a turn reaches it
+  ├─ scholar     plain sentences of your own documents, cited; disagreements shown
+  ├─ procedures  the steps of one of the app's procedures (host.procedures), told, never run
+  ├─ language    a question in one of the nine other languages, answered below and said back in it
+  ├─ general     the education packages, through the slim index (general.ts)
+  └─ reason      hand rules and verified compiled rules over that and what you said;
+                 "is every X a Y?" answered with a counterexample when one is known
+  │ answered? ──yes──▶ reply with its source
+  │ nothing
+  ▼
+"I don't know", or how to teach it if the same question comes again
+```
+
+- A stage that fails is skipped and the next one is tried. The host always gets a reply, never a throw.
+- A stage answers only what it can back with a source, and says where it came from.
+- With `research.conversation`, a turn the old path leaves unanswered goes to the V2 research dialogue first
+  (`src/index.ts`).
+- Scholar reads each document once per revision, and at most a few new ones per turn. Nothing is read while the app
+  is busy. Documents with words aimed at AI tools, or PDFs with text a reader can't see, teach nothing.
+- The background indexer (`restraint.ts`) does not feed scholar yet. Scholar reads only the documents the turn is
+  given.
+- After a quiet spell (5 minutes unless the app sets `idleMs`), what was built to answer is let go (`idle.ts`).
+
 ## 4. Memory
 
 Everything MindBot knows is an **item** with the same envelope:
@@ -246,6 +281,10 @@ These are targets to measure against, not results.
 | Structured reasoning | 10–200 ms |
 | Extra memory | 10–30 MB, not counting your file index |
 | Idle CPU | about 0 |
+
+`tests/memory-budget.test.ts` holds one of these: MindBot's own added memory while it answers ordinary and general
+knowledge turns stays under 30 MB, and about 5 MB once a quiet spell has let its things go. Measured numbers are in
+docs/PERFORMANCE.md.
 
 ## 14. Proving it before building it big
 
