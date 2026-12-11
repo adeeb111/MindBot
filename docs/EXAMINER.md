@@ -3,6 +3,11 @@
 The sealed sets in `tests/academy` and `tests/convo` sit in this repository. Anyone working here, person or agent, can
 read them. They are sealed by rule only.
 
+**Status (11 December 2026): no independent sealed result exists yet.** No examiner key has been made on a second
+machine or account, `keys/trusted.json` holds no examiner key, `exams/` holds no record, and no sealed corpus written
+by someone else has been run. Every score in this repository (Ask Academy, Conversation Academy) comes from sets kept
+in the repository.
+
 The examiner fixes that. Its key and its questions live on a second account or machine. This repository holds only
 the examiner's public key and the signed results.
 
@@ -172,6 +177,47 @@ node scripts/exam.ts verify exams/COMMIT.json
 ```
 
 It prints `OK`, the commit, the score, the bundle digest and the time. A changed record prints `FAILED`.
+
+## Dry run on one machine (not qualification)
+
+On 11 December 2026 the whole pipeline was run once on the development machine, as the same user, to find what breaks.
+It used a throwaway key and three made-up demo questions, both in a fresh `/tmp` folder (mode 700) outside the
+repository, deleted afterwards. Neither was committed. The score means nothing: the questions were written by the same
+agent that works on the code, the candidate ran as the same user, and the network was not cut.
+
+```sh
+D=$(mktemp -d /tmp/mbexam.XXXX) && chmod 700 "$D"
+git clone -q . "$D/candidate" && git -C "$D/candidate" checkout -q COMMIT && (cd "$D/candidate" && npm ci)
+node scripts/exam.ts keygen --out "$D/examiner.key"
+export MINDBOT_EXAMINER_KEY="$D/examiner.key"
+node scripts/exam.ts seal --in "$D/questions.json" --out "$D/sealed.json"
+node scripts/exam.ts run --candidate "$D/candidate" --commit COMMIT --bundle "$D/sealed.json" --out "$D/record.json"
+node scripts/exam.ts verify "$D/record.json" --public-key PUBLIC_KEY_HEX
+rm -rf "$D"
+```
+
+What it showed:
+
+- keygen, seal, run and verify all worked end to end. The record verified (`OK`); the same record with its score
+  changed printed `FAILED`. A key copied into the repository was refused by the custody check.
+- The candidate needs its own `npm ci` (it loads `src/` through esbuild). Without it the run stops with
+  `Cannot find module 'esbuild'`. Step 5 already does this.
+- `seal` refuses an item whose `expect` has only `excludes`: give `includes` or `exact` with it.
+- The candidate crashed on a question line with no `docs` (the examiner always sends `docs`, so a real run was not
+  affected). `scripts/exam-candidate.ts` now treats missing `docs` as none.
+
+## What only the owner can do
+
+These need a second machine or account and people other than the agents working here. Until they are done, say
+"no independent sealed result":
+
+1. On the second machine or account: make the key there (step 2) and keep it there. Never copy it to this machine.
+2. Put only its public key in `keys/trusted.json` (step 3).
+3. Get the questions written by someone who has not read this repository's tests, and keep them only on that machine
+   (step 4). Shred the plain file after sealing.
+4. Pick a commit, freeze it (a fresh clone at that full hash, owned by `mbcand`), cut its network, and run (step 5).
+5. Publish the signed record under `exams/` (step 6). Anyone can then verify it here (step 7).
+6. Make a new bundle after any run you do not trust, and never tune the code to what a run got wrong.
 
 ## What this protects against
 

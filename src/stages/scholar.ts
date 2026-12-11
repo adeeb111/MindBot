@@ -43,6 +43,15 @@ const order: string[] = [];
 let idle: ReturnType<typeof setTimeout> | undefined;
 const drop = () => { lib = undefined; findings = undefined; refused.clear(); order.length = 0; if (idle) clearTimeout(idle); idle = undefined; };
 onSpace(drop);
+/** Forgets one document: its claims, its place in the order, and that it was refused (forget.ts). Whether it was kept. */
+export function forgetDoc(path: string): boolean {
+  const had = !!lib?.revisionOf(path) || refused.has(path);
+  lib?.forget(path); refused.delete(path); findings = undefined;
+  const i = order.indexOf(path); if (i >= 0) order.splice(i, 1);
+  return had;
+}
+/** Forgets every document read ("forget my files"). */
+export const forgetDocs = () => drop();
 /* the app's quiet spell, and the end of a learning pass (modes.ts), let it go too */
 onIdle(drop);
 const touch = () => {

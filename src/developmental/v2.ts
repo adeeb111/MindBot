@@ -676,12 +676,15 @@ export class MindBotV2 {
    if (seen.has(identity)) continue;
    seen.add(identity);
    const args = fact.atom.args;
+   /* each experience keeps the fact it was read from: Growth is a view over this memory, and its proofs point back
+      into it (growth.evidence) */
+   const ref = { source: fact.source, revision: fact.revision, id: fact.id };
    if (fact.atom.relation === "dialogue-feedback" && args.length === 2 &&
        ["acknowledge","clarify","answer","close"].includes(args[1])) {
-    growth.observe({kind:"feedback",context:args[0],act:args[1] as Act,reward:fact.negative ? -1 : 1});
+    growth.observe({kind:"feedback",context:args[0],act:args[1] as Act,reward:fact.negative ? -1 : 1},ref);
    } else if (fact.atom.relation === "language-example" && args.length === 4) {
-    if (fact.negative) growth.observe({kind:"reject",text:args[0]});
-    else growth.observe({kind:"language",example:{text:args[0],relation:args[1],subject:args[2],object:args[3]}});
+    if (fact.negative) growth.observe({kind:"reject",text:args[0]},ref);
+    else growth.observe({kind:"language",example:{text:args[0],relation:args[1],subject:args[2],object:args[3]}},ref);
    }
   }
   growth.sleep(1000);
@@ -979,6 +982,12 @@ export class MindBotV2 {
  languageCompetence(lang:string,ocrModels:string[]=[]){return assessCompetence(this.state.language??emptyLanguageState(),lang,ocrModels,{budget:this.languageBudget()});}
  languageGaps(){return copy(this.state.language?.gaps??[]);}
  exportSnapshot():Snapshot{return copy(this.state);}
+ /** The revisions ever written for a source, oldest first (a forgotten source keeps its history, so none is reused). */
+ revisionsOf(source:string):string[]{return (this.state.revisions??[]).filter(r=>r.source===source).map(r=>r.revision);}
+ /** Whether anything is known from a source now: facts, meanings, clauses or language evidence. */
+ holds(source:string):boolean{const s=this.state;return s.facts.some(f=>f.source===source)||!!s.meanings?.some(m=>m.source===source)||!!s.clauses?.some(c=>c.source===source)||!!s.language?.observations.some(o=>o.ref.source===source);}
+ /** Whether a source was forgotten (and stays forgotten until studied again on purpose). */
+ forgotten(source:string):boolean{return !!this.state.forgotten?.includes(source);}
  private rankedGaps(pending: ReadonlyMap<string, number>) {
   const counts = new Map((this.state.studyGaps ?? []).map(gap => [key(gap.question), gap.count]));
   for (const [id, count] of pending) counts.set(id, Math.min(1000, (counts.get(id) ?? 0) + count));

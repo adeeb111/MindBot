@@ -12,7 +12,7 @@ function db(): Promise<IDBDatabase | null> {
     if (typeof indexedDB === 'undefined') { res(null); return; }
     let r: IDBOpenDBRequest; try { r = indexedDB.open(DB(), 1); } catch { res(null); return; }
     r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
-    r.onsuccess = () => { const d = r.result; d.onclose = () => { opening = null; }; res(d); };
+    r.onsuccess = () => { const d = r.result; d.onclose = () => { opening = null; }; /* a forget deleting the database is not held up by this connection */ d.onversionchange = () => { d.close(); opening = null; }; res(d); };
     r.onerror = () => { opening = null; res(null); };
   });
 }

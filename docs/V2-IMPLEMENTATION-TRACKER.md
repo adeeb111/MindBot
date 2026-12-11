@@ -285,3 +285,44 @@ or on a low-end PC.
 | Memory | `paged-store.ts` and `migrate.ts`: said, answers, life, glossary and pins in one paged store of contract Items with provenance. Migration is lazy, idempotent and keeps the old keys. Tested to 100,000 facts with under 1 MB of the store resident. `idleMs` and `idle.ts` let go of built tables after a quiet spell; `tests/memory-budget.test.ts` keeps MindBot's own memory under 30 MB while answering. | The V2 engine's snapshot (`v2.ts`, `space-store.ts`) keeps its old limits beside the paged store. Browser localStorage limits mean a large memory needs a host store. Working state (used, thread, flows, lessons) stays in its old keys. |
 | Reasoning | `reasonGeneric` with hand rules, and `counterOf` for "is every X a Y?" with a counterexample. `scripts/verify-rules.ts` builds `src/verified-rules.json`: rules kept only after closed-world counterexamples, held-out precision and generalization to other subjects, pinned to package digests. | Compiled rules add no new answers yet on the real packages: of 37 found, 11 are kept and 1 is used, and that one (a kind of a kind) is already a hand rule. Generalization is checked only across these seven packages. |
 | Conversation | Joined two-fact answers in English and the nine other languages. Follow-ups like "and Japan?" in the general stage. | Original, coherent answers of more than two clauses are not built. The conversation module is not in Ask. |
+
+## Unify round: one forget, Growth on MIR evidence, examiner dry run (11 December 2026, branch work/unify)
+
+An outside review said (1) V1 and V2 still coexist and Lab, Growth and Scholar are not on the MIR contract, (7) there
+are two storage paths and forget is not uniform, and (2) there is no independent sealed qualification. Checked against
+the code:
+
+| Claim | Found | Now |
+| --- | --- | --- |
+| (1) V2 is opt-in; the chat routes only taxonomy questions to it | Partly out of date. Every Ask turn reaches `runtime.ts` (scholar, procedures, language, general, reason) when the old path has nothing. The V2 engine itself (MIR snapshot) is still used in the chat only with `createMindBot({ research })`. | Unchanged: making the engine the default would change answers. |
+| (1) Growth and Lab not on MIR | Partly. `v2.experience(scope)` already builds Growth (and the Lab inside it) from MIR facts alone, but its proofs were journal numbers that pointed nowhere. Neither is reached by `respond`. | Each experience keeps the MIR fact it came from; `growth.evidence(proof)` returns those references (also through a snapshot); forgetting a source in the engine removes its part of the view (`tests/growth-mir.test.ts`). Growth keeps nothing of its own in production. |
+| (1) Scholar not on MIR | True. `paragraphs.ts` keeps `ProseClaim`s in RAM, one revision per document, let go when idle. | Unchanged. Moving it into the engine would make every turn open the engine and would change answers; it now forgets per document with everything else. |
+| (7) Two storage paths | True, and more than two: memory.ts budget parts (used, thread, flows, lessons stay there as working state; said, answers, life, glossary, pins also in the paged store), the paged store, the V2 snapshot (space-store or SQLite), IndexedDB caches built from files (knowledge.ts, graph.ts, vocab.ts), file facts in RAM (store.ts), the scholar library in RAM, curriculum progress and claims (`curriculum.v1`), the indexing record. | Still separate stores; forgetting is now one path over all of them (below). |
+| (7) Forget not uniform | True. `bot.forget` cleared the keys but not what modules held in memory (file facts, knowledge and graph caches, ranking votes) until the namespace changed. "Forget my files" called only the host's `forgetFiles`: nothing in MindBot was forgotten, and `Indexer.forget` (documented for it) was never called. No way to forget one document from MindBot's stores. Claims read in a document outlived it. "Forget what I told you about Sam" was not understood. | `src/forget.ts`: `forgetSource` (file facts, scholar, knowledge, graph, V2 facts, meanings, language evidence with a tombstone, claims and the accepted set written again), `forgetFiles` (each document, then every file cache, word meanings and the indexing record), `forgetEverything` (all keys, session, IndexedDB, the engine, and `space.ts letGo()` for what modules hold in memory), `forgetAbout` (stated facts naming someone, and their notes). Each step runs even when another fails; nothing throws into the host; idempotent. Wired into `bot.forget`, the new `bot.forgetSource(path)`, and `respond` ("forget my files" with or without the host's folders; "forget what I told you about Sam / my car"). `tests/forget-unified.test.ts`. |
+| (2) No independent sealed qualification | True. | Dry run of keygen, seal, run, verify with a throwaway key and demo questions under `/tmp` (deleted, not committed): record verified, a changed record failed, a key inside the repo was refused. Not qualification. docs/EXAMINER.md lists what only the owner can do on a second machine. No independent sealed result exists. |
+
+Also fixed: the mentor desk wrote its accepted claims as revision `r<count>`, so once the accepted set stayed at its cap
+(512), or shrank and grew back, the engine refused the write ("Source revision already used") and no claim could be
+promoted again. Revisions now carry the content digest and never repeat (`curriculum.ts promoteAccepted`). An open
+IndexedDB connection no longer holds up the database delete in a forget (`askdb.ts`).
+
+SDK additions (additive): `MindBot.forgetSource(path): Promise<Forgotten>`, type `Forgotten`; `MindBotV2.holds`,
+`forgotten`, `revisionsOf`; `Growth.observe(event, ref?)`, `Growth.evidence(ids)`, type `ExperienceRef`;
+`forgetFile` (store.ts), `forgetDoc`/`forgetDocs` (stages/scholar.ts), `forgetKnowFrom`, `forgetGraphFrom`,
+`forgetVocab`, `forgetClaimsFrom` (curriculum.ts), `letGo` (space.ts).
+
+Still not done, and why:
+- One store. The paged store (what you said) and the V2 snapshot (what the engine studied) are still two. Stated facts
+  reach the engine only through `research.conversation`. Merging needs the engine on every turn, against the 30 MB
+  answering budget.
+- knowledge.ts and graph.ts keep their own shapes (`Fact3`, `Graph`), built by the host; they are not contract Items.
+- Word meanings learned from files (vocab.ts) are learned across all files together: one document can't be taken out
+  on its own, only all of them ("forget my files").
+- A document forgotten with `forgetSource` while the app still offers it is read again on the next turn that is given
+  it. The host should stop offering it (or call it when the document is removed).
+- Scholar, Lab and Growth are not on MIR as stores (above). Lab and Growth are not reached by Ask.
+- Qualification needs the owner's second machine or account, a key made there, and questions written by someone
+  outside this repository (docs/EXAMINER.md).
+
+Measured after this round: Ask Academy open 180, sealed 106; Conversation Academy open 52/52, sealed 45/52 (45 before this
+round); all unchanged.

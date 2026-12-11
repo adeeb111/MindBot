@@ -6,7 +6,7 @@
    is being answered waits its turn, so "and the deposit?" always follows the answer it refers to. */
 import { respond as respondOnce, type Reply, type Sources } from './chat';
 import { setHost, type Host } from './host';
-import { setSpace, setStore, local, session, type KeptStore } from './space';
+import { setSpace, setStore, type KeptStore } from './space';
 import { touch, setQuiet } from './idle';
 import { beginTurn, beginLearning, modeInfo, type ModeInfo } from './modes';
 import { nextSteps, rate } from './style';
@@ -18,13 +18,19 @@ import type { SliceReport, CurriculumProgress } from './developmental/curriculum
 import type { Teacher } from './developmental/mentor';
 import type { Atom } from './developmental/mir';
 import { localIn } from './space';
+import { forgetEverything, forgetFiles as forgetFilesHere, forgetSource as forgetOne, type Forgotten, type Reach } from './forget';
 
 export interface MindBot {
   respond(text: string, src: Sources): Promise<Reply>;
   /** your thumbs up (true) or down (false) on a reply it gave, by the reply's text */
   feedback(reply: string, up: boolean): Promise<void>;
-  /** forgets everything this MindBot kept (its namespace only) */
+  /** forgets everything this MindBot kept (its namespace only): every key, the research engine, IndexedDB, and what
+   *  it holds in memory (forget.ts forgetEverything) */
   forget(): Promise<void>;
+  /** Forgets one document from every store that learned from it: file facts, the scholar's reading, what was learned
+   *  across files, the research engine (with a tombstone) and claims read in it (forget.ts forgetSource). For a
+   *  document removed or replaced in the app. Never throws; idempotent. */
+  forgetSource(path: string): Promise<Forgotten>;
   /** One gentle index pass over the files the app offers (developmental/restraint.ts). Never throws. Background
    *  passes run only when host.backgroundIndexing is true, and not within the cooldown after a full index; manual
    *  (the person asked, "check my files") skips both. */
@@ -164,20 +170,39 @@ export function createMindBot(o: {
     feedback: (reply, up) => inTurn(host, space, o.store, async () => { try { rate(reply, up); } catch { /* not kept */ } }),
     /* each part is forgotten even when another part fails (a research refresh that throws, no storage in Node) */
     forget: () => inTurn(host, space, o.store, async () => {
-      const step = async (f: () => unknown) => { try { await f(); } catch { /* the rest still goes */ } };
-      await step(() => research?.refresh?.());
-      if (research?.engine || made) await step(async () => (await engine()).clear());
-      await step(() => dialogue?.reset());
-      await step(() => local.clear());
-      await step(() => session.clear());
-      /* (a made engine keeps its memory in the namespace just cleared: it reads it again, empty, so it may save) */
-      if (made && !research?.engine) await made.then(m => m.open()).catch(() => undefined);
-      await step(() => indexing().forget());
-      await step(() => indexedDB.deleteDatabase(`${space}-ask`));
+      await forgetEverything({
+        space, indexing,
+        before: [() => research?.refresh?.(), async () => { if (research?.engine || made) await (await engine()).clear(); }, () => dialogue?.reset()],
+        /* (a made engine keeps its memory in the namespace just cleared: it reads it again, empty, so it may save) */
+        after: [async () => { if (made && !research?.engine) await made.then(m => m.open()).catch(() => undefined); }],
+      });
+    }),
+    forgetSource: path => inTurn(host, space, o.store, async () => {
+      try { return await forgetOne(path, reach()); } catch { return { files: false, scholar: false, knowledge: false, graph: false, engine: false, claims: 0, failed: ['forget'] }; }
     }),
   };
+  /* what forgetting a document reaches that only this MindBot knows (forget.ts): its engine, opened for the call and
+     let go after when the app gave none; where its curriculum is kept; its indexing record */
+  function reach(): Reach {
+    return {
+      kept, indexing,
+      engine: async () => {
+        try { const mind = await engine(); if (!research) made = undefined; return mind; } catch { return null; }
+      },
+    };
+  }
   async function answer(text: string, src: Sources): Promise<Reply> {
     const explicit = text.startsWith('/study ');
+    /* "forget my files": the app lets its folders go, and MindBot forgets what it learned from every file it was
+       given, in every store (forget.ts) */
+    const given = src.forgetFiles;
+    src = { ...src, forgetFiles: async () => {
+      /* (the documents are listed before the app lets its folders go, while it still offers them) */
+      const paths = (await src.docs().catch(() => [])).map(d => d.path).filter(p => !p.startsWith('pack:'));
+      const n = given ? await given() : 0;
+      const here = await forgetFilesHere(paths, reach()).catch(() => 0);
+      return n || here;
+    } };
     if (!research || (!explicit && !research.conversation)) {
       dialogue?.reset();
       return respondOnce(text, src);
@@ -238,6 +263,7 @@ function withNext(text: string, reply: Reply): Reply {
 export { respondOnce as respond, type Reply, type Sources };
 export { BUDGET_MB, type Mode, type ModeInfo } from './modes';
 export type { KeptStore } from './space';
+export type { Forgotten } from './forget';
 export { setHost, host, type Host } from './host';
 export type { Doc, Passage } from './find';
 export type { Item, Source, Frame, Evidence, Gap, Scope, Interval } from './contracts';
