@@ -7,8 +7,10 @@
 import { respond as respondOnce, type Reply, type Sources } from './chat';
 import { setHost, type Host } from './host';
 import { setSpace, setStore, type KeptStore } from './space';
-import { touch, setQuiet } from './idle';
-import { beginTurn, beginLearning, modeInfo, type ModeInfo } from './modes';
+import { setQuiet, quietMs, release, Quiet } from './idle';
+import { ModeState, Governor, type Mode, type ModeInfo, type MemoryInfo } from './modes';
+import { ramUsed, freeRam, capRam } from './find';
+import type { FolderIndex } from './folder-index.ts';
 import { nextSteps, rate } from './style';
 import type { ResearchDialogue } from './developmental/dialogue';
 import type { MindBotV2 } from './developmental/v2';
@@ -76,6 +78,9 @@ export interface MindBot {
   /** The operating mode MindBot is in (modes.ts: dormant, normal, learning, deep-study) and that mode's budget for
    *  its own added memory, in megabytes. Read-only. */
   mode(): ModeInfo;
+  /** This MindBot's memory governor (modes.ts Governor): its estimate of MindBot's own memory against the current
+   *  mode's ceiling, and what it shed the last time it went over. Read-only. */
+  memory(): MemoryInfo;
 }
 
 /* what a turn says when something inside it failed */
@@ -84,10 +89,10 @@ const FAILED = 'Something went wrong while answering that. Try again, or ask it 
 let line: Promise<unknown> = Promise.resolve();
 /* turns being answered or waiting: indexing steps back while there are any */
 let turns = 0;
-function inTurn<T>(host: Host, space: string, store: KeptStore | undefined, work: () => Promise<T>): Promise<T> {
+function inTurn<T>(host: Host, space: string, store: KeptStore | undefined, work: () => Promise<T>, own?: { begin(): void; done(): void }): Promise<T> {
   turns++;
-  beginTurn();
-  const turn = line.then(() => { setHost(host); setStore(store); setSpace(space); return work(); }).finally(() => { turns--; touch(); });
+  own?.begin();
+  const turn = line.then(() => { setHost(host); setStore(store); setSpace(space); return work(); }).finally(() => { turns--; own?.done(); });
   line = turn.catch(() => undefined);
   return turn;
 }
@@ -101,7 +106,7 @@ export function createMindBot(o: {
   /** limits for indexing (developmental/restraint.ts DEFAULT_INDEX_POLICY: 7 days between full indexes, small caps) */
   indexing?: Partial<IndexPolicy>;
   /** After this many milliseconds with no turn, what MindBot built to answer (general knowledge, word tables) is let
-   *  go and built again when next needed (idle.ts). 5 minutes unless set; 0 keeps it. One setting for the page. */
+   *  go and built again when next needed (idle.ts). 5 minutes unless set; 0 keeps it. Each MindBot has its own. */
   idleMs?: number;
   /** Teachers for the mentor desk. The education packages are always a local teacher. A remote teacher is refused
    *  unless `allowRemote` is true. `agreement`: teachers that must agree before a claim is promoted (default 1). */
@@ -119,8 +124,53 @@ export function createMindBot(o: {
    *  true, one whose content changed since it was forgotten is learned again (off unless set: only relearn() brings
    *  a forgotten document back). */
   lifecycle?: { relearnChanged?: boolean };
+  /** The folder index on disk (folder-index.ts FolderIndex): questions search it, loading only the files that may
+   *  answer, unless a message's Sources give their own `index`. Its working set counts towards this MindBot's memory,
+   *  and the governor sheds it first. */
+  folder?: FolderIndex;
+  /** The memory governor (modes.ts): ceilings by mode in MB (BUDGET_MB unless set), and whether to count the heap
+   *  grown since this MindBot was made (Node only; off unless true, since in a host with more than MindBot in it the
+   *  heap is not MindBot's alone). */
+  memory?: { budgets?: Partial<Record<Mode, number>>; heap?: boolean };
+  /** Study on its own while the app is idle: after this MindBot's quiet spell and `afterMs` more (5 minutes unless
+   *  set) with no turn, one study slice at a time, `gapMs` apart (5 s), within the learning ceiling, never during a
+   *  turn and stepping back as soon as one comes; it stops when a slice has nothing to do, until the next turn. One
+   *  unref'd timer at most; no polling. On unless false. */
+  autoStudy?: boolean | { afterMs?: number; gapMs?: number };
 } = {}): MindBot {
   if (o.idleMs !== undefined) setQuiet(o.idleMs);
+  /* this MindBot's own mode, quiet spell and memory governor (modes.ts, idle.ts) */
+  const modes = new ModeState(o.memory?.budgets);
+  const gov = new Governor(modes, { heap: o.memory?.heap === true });
+  const folder = o.folder;
+  if (folder) gov.add({ name: 'folder', bytes: () => folder.workingBytes(), shed: () => folder.shed() });
+  gov.add({ name: 'pieces', bytes: () => { const r = ramUsed(); return r.pieces + r.meaning; }, shed: () => freeRam() });
+  /* general knowledge, word tables, the scholar's library, compiled rules: built again when next needed */
+  gov.add({ name: 'knowledge', bytes: () => 0, shed: () => release() });
+  const auto = o.autoStudy === false ? null : { afterMs: (typeof o.autoStudy === 'object' ? o.autoStudy.afterMs : undefined) ?? 5 * 60_000, gapMs: (typeof o.autoStudy === 'object' ? o.autoStudy.gapMs : undefined) ?? 5_000 };
+  let studyTimer: ReturnType<typeof setTimeout> | undefined, autoRunning = false;
+  const quiet = new Quiet(o.idleMs ?? quietMs(), () => { modes.quiet(); });
+  const stopStudy = () => { if (studyTimer !== undefined) { clearTimeout(studyTimer); studyTimer = undefined; } };
+  const scheduleStudy = (ms: number) => {
+    if (!auto) return;
+    stopStudy();
+    studyTimer = setTimeout(() => { studyTimer = undefined; void autoSlice(); }, Math.max(0, ms));
+    (studyTimer as { unref?: () => void }).unref?.();
+  };
+  const own = {
+    begin: () => {
+      stopStudy();
+      modes.beginTurn();
+      /* the caches of passages and meaning numbers fit inside the normal ceiling (they are only for speed) */
+      const cap = modes.budgets.normal * 1048576;
+      capRam(Math.floor(cap * 0.4), Math.floor(cap * 0.2));
+    },
+    done: () => {
+      quiet.touch();
+      void gov.check();
+      scheduleStudy((quiet.ms > 0 ? quiet.ms : 0) + (auto?.afterMs ?? 0));
+    },
+  };
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
   const research = o.research;
   let dialogue: ResearchDialogue | undefined;
@@ -185,16 +235,18 @@ export function createMindBot(o: {
     const mind = await engine();
     try { return await work(mind); } finally { if (!research) made = undefined; }
   };
-  return {
+  const api: MindBot = {
     study: async so => {
       const out: SliceReport[] = [];
       const deep = so?.deep === true;
       let end: (() => void) | undefined;
       const slices = Math.max(1, Math.min(deep ? 32 : 8, Math.floor(so?.slices ?? 1)));
+      /* the governor refuses a heavier mode while what is held already passes its ceiling (after shedding) */
+      if (!gov.allows(deep ? 'deep-study' : 'learning')) { await gov.check(); if (!gov.allows(deep ? 'deep-study' : 'learning')) return [{ ran: false, reviewed: 0, waited: 'memory' }]; }
       /* what the background indexer read is learned first, in this pass, on the turn line, never during a turn */
       if (queued.length && idle() && (!so?.sample || mayStudy(so.sample).ok)) await onLine(async () => {
         if (!idle()) return;
-        end ??= beginLearning(deep, turns, hostBusy()) ?? undefined;
+        end ??= modes.beginLearning(deep, turns, hostBusy()) ?? undefined;
         const ledger = await ledgerOf();
         const docs = queued.splice(0, queued.length).filter(d => !ledger.refused(d.path));
         try { await (await import('./stages/scholar-learned.ts')).learnQueued(kept, docs, idle); } catch { /* read in a turn instead */ }
@@ -211,7 +263,7 @@ export function createMindBot(o: {
         const limits = (typeof o.isolate === 'object' ? o.isolate.limits : undefined) ?? { maxYoungGenerationSizeMb: 2 };
         const reports = await onLine(async () => {
           if (!idle()) return [{ ran: false, reviewed: 0, waited: 'busy' }] as SliceReport[];
-          end ??= beginLearning(deep, turns, hostBusy()) ?? undefined;
+          end ??= modes.beginLearning(deep, turns, hostBusy()) ?? undefined;
           return await W.studyInWorker({ entry, limits, idle, store: () => o.store ?? (globalThis as { localStorage: Storage }).localStorage,
             job: { space, slices, deep, now: so?.now, allowRemote: o.mentor?.allowRemote === true, agreement: o.mentor?.agreement } }).catch(() => null);
         });
@@ -225,7 +277,7 @@ export function createMindBot(o: {
           try {
             if (!idle()) return { ran: false, reviewed: 0, waited: 'busy' } as SliceReport;
             /* learning (or deep study) starts here, on the turn line with no turn waiting, and ends after the call */
-            end ??= beginLearning(deep, turns, hostBusy()) ?? undefined;
+            end ??= modes.beginLearning(deep, turns, hostBusy()) ?? undefined;
             const C = await import('./developmental/curriculum.ts');
             return await withMind(mind => C.studySlice({ mind, packages: C.educationPackages, kept, idle, now: so?.now,
               teachers: o.mentor?.teachers, allowRemote: o.mentor?.allowRemote === true, agreement: o.mentor?.agreement }));
@@ -233,6 +285,8 @@ export function createMindBot(o: {
         });
         out.push(r);
         if (!r.ran || r.waited) break;
+        /* past the learning ceiling after shedding: the pass stops here, the next resumes */
+        if ((await gov.check()).length && !gov.allows(deep ? 'deep-study' : 'learning')) { out.push({ ran: false, reviewed: 0, waited: 'memory' }); break; }
       }
       /* what the pass loaded is let go, and MindBot is dormant again */
       end?.();
@@ -248,10 +302,11 @@ export function createMindBot(o: {
     index: async (job, io) => {
       /* a pass that starts while nothing else runs is learning; one that starts during a conversation steps back on
          its own (restraint.ts) and changes no mode */
-      const end = beginLearning(false, turns, hostBusy());
+      const end = gov.allows('learning') ? modes.beginLearning(false, turns, hostBusy()) : null;
       try { return await indexing().run(lived(job), io); } finally { end?.(); }
     },
-    mode: () => modeInfo(),
+    mode: () => modes.info(),
+    memory: () => gov.info(),
     sources: () => { try { return ledgerNow?.list() ?? []; } catch { return []; } },
     status: () => {
       const all = (() => { try { return ledgerNow?.list() ?? []; } catch { return []; } })();
@@ -262,21 +317,22 @@ export function createMindBot(o: {
     },
     relearn: pathOrFolder => inTurn(host, space, o.store, async () => {
       try { if (typeof pathOrFolder !== 'string' || !pathOrFolder) return 0; await (await F()).finishForgets(await reach()); return (await ledgerOf()).relearn(pathOrFolder); } catch { return 0; }
-    }),
+    }, own),
     forgetFolder: folder => inTurn(host, space, o.store, async () => {
       try { return await (await F()).forgetFolder(folder, await reach()); } catch { return 0; }
-    }),
+    }, own),
     indexing: () => indexing().info(),
     /* MindBot is a side feature: whatever goes wrong inside a turn, the host gets a reply, never a throw */
     respond: (text, src) => inTurn(host, space, o.store, async () => {
       try {
         /* forgets a failure left under way are finished first (lifecycle.ts) */
         if (hasLedger() && (await ledgerOf()).pending().length) await (await F()).finishForgets(await reach());
-        const reply = await answer(text, admitted(src));
+        const s0 = admitted(src);
+        const reply = await answer(text, folder && !s0.index ? { ...s0, index: folder } : s0);
         return withNext(text, await disclosed(reply));
       } catch { return { kind: 'none', text: FAILED } as Reply; }
-    }),
-    feedback: (reply, up) => inTurn(host, space, o.store, async () => { try { rate(reply, up); } catch { /* not kept */ } }),
+    }, own),
+    feedback: (reply, up) => inTurn(host, space, o.store, async () => { try { rate(reply, up); } catch { /* not kept */ } }, own),
     /* each part is forgotten even when another part fails (a research refresh that throws, no storage in Node) */
     forget: () => inTurn(host, space, o.store, async () => {
       await (await F()).forgetEverything({
@@ -290,6 +346,17 @@ export function createMindBot(o: {
       try { return await (await F()).forgetSource(path, await reach()); } catch { return { files: false, scholar: false, knowledge: false, graph: false, engine: false, claims: 0, failed: ['forget'] }; }
     }),
   };
+  /* idle study (autoStudy): one slice when the timer fires, if no turn runs or waits, the host is not busy and the
+     learning ceiling holds; the next only when that one studied something */
+  async function autoSlice() {
+    if (!auto || autoRunning || turns > 0 || hostBusy() || !gov.allows('learning')) return;
+    autoRunning = true;
+    let r: SliceReport[] = [];
+    try { r = await api.study({ slices: 1 }); } catch { r = []; } finally { autoRunning = false; }
+    if (r[0]?.ran && !r[0].waited && turns === 0) scheduleStudy(auto.gapMs);
+  }
+  scheduleStudy((quiet.ms > 0 ? quiet.ms : 0) + (auto?.afterMs ?? 0));
+  return api;
   /* what forgetting a document reaches that only this MindBot knows (forget.ts): its engine, opened for the call and
      let go after when the app gave none; where its curriculum is kept; its indexing record */
   async function reach(): Promise<Reach> {
@@ -471,3 +538,5 @@ export type { Doc, Passage } from './find';
 export type { Item, Source, Frame, Evidence, Gap, Scope, Interval } from './contracts';
 export { parseScope, scopeString, parseInterval, validInterval, intervalOf } from './developmental/scope-time.ts';
 export { DEFAULT_INDEX_POLICY, isPlaceholderName, type IndexJob, type IndexEntry, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
+export { type MemoryInfo } from './modes';
+export type { PageStore, FolderStats } from './folder-index.ts';

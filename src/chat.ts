@@ -7,7 +7,7 @@ import { lifeLine } from './graph';
 import { understand, labelOf } from './understand';
 import { propose } from './agent';
 import { BRICK_PHRASES, TARGET_WORDS, KIND_WORDS, STAMPS, tokens } from './words';
-import { NEAR_LINE, NEAR_SURE, retrieve, answer, quoteAnswer, headingsApart, intent, filesAbout, subjectOf, terms, type Doc, type Passage } from './find';
+import { NEAR_LINE, NEAR_SURE, retrieve, answer, quoteAnswer, headingsApart, intent, filesAbout, subjectOf, terms, useCorpus, type Doc, type Passage, type Corpus } from './find';
 import { aimedAtAI, hiddenPages } from './hidden';
 import { aboutApp, askApp, type Knows } from './app-knows';
 import type { AskBook, BookReply } from './book-ask';
@@ -58,6 +58,10 @@ export interface Msg { id: string; who: 'me' | 'pb'; at: number; text?: string; 
 export interface Sources {
   /** The indexed files (Your files ▸ Folders). */
   docs(): Promise<Doc[]>;
+  /** The folder index on disk (folder-index.ts FolderIndex), beside or instead of docs(): a question loads only the
+   *  files that may answer it (and every file only for a question about all of them, such as a sum of invoices),
+   *  scored as if every file were loaded. */
+  index?: { around(question: string, o?: { files?: number }): Promise<{ docs: Doc[]; corpus: Corpus | null }>; all(): Promise<Doc[]> };
   /** Files given with this message, if any. */
   attached: { name: string; bytes: Uint8Array }[];
   kinds?: Partial<Record<Kind, number>>;
@@ -153,8 +157,22 @@ const GUARDED = Symbol('guarded');
 const LATE = Symbol('late');
 /* Files, packs and the app's own data share one wait per message: whatever has not arrived after FILES_WAIT_MS counts
    as empty, so a slow or stuck source (a cloud placeholder, a sleeping drive) can delay a reply by 4 s at most. */
-function guarded(src: Sources): Sources {
+function guarded(src: Sources, text = ''): Sources {
   if ((src as { [GUARDED]?: true })[GUARDED]) return src;
+  /* with a folder index on disk: the files the question may be about, loaded for this turn, with the index's figures
+     (find.ts useCorpus) so they score as among every file; a question about all of them loads all of them */
+  const ix = src.index;
+  if (ix) {
+    const given = src.docs;
+    src = { ...src, docs: async () => {
+      const mine = await given().catch(() => [] as Doc[]);
+      const now = src.now ?? new Date();
+      if (sidesOf(text) || planOf(text, [], now) || askOf(text, [], now)) return [...mine, ...await ix.all()];
+      const { docs, corpus } = await ix.around(text);
+      useCorpus(corpus);
+      return [...mine, ...docs];
+    } };
+  }
   const until = Date.now() + FILES_WAIT_MS;
   const out = { ...src, [GUARDED]: true } as Sources & { [LATE]?: boolean };
   const once = <T>(get: (() => Promise<T>) | undefined, empty: T, what: string): (() => Promise<T>) | undefined => {
@@ -180,7 +198,11 @@ function guarded(src: Sources): Sources {
    cost the square of the text's length) */
 const MAX_TEXT = 4000;
 export async function respond(text: string, given: Sources): Promise<Reply> {
-  const src = guarded(given);
+  useCorpus(null);
+  try { return await respondGuarded(text, given); } finally { useCorpus(null); }
+}
+async function respondGuarded(text: string, given: Sources): Promise<Reply> {
+  const src = guarded(given, typeof text === 'string' ? text.slice(0, MAX_TEXT) : '');
   if (typeof text !== 'string') text = String(text ?? '');
   if (text.length > MAX_TEXT) { text = text.slice(0, MAX_TEXT); src.why?.push(`Your message is long, so only its first ${numText(MAX_TEXT, 'en-US')} characters were read.`); }
   let r = await respondTo(text, src);
