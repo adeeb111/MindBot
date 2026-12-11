@@ -13,6 +13,9 @@ import type { Item } from './contracts';
 import { compose } from './compose';
 import { factsFor } from './store';
 import { path, reach, type Truth } from './rules';
+import { deduce, type Rule as GenericRule, type Proof } from './developmental/reasoning';
+import { slug, phrase, type Background } from './general';
+import type { Atom } from './developmental/mir';
 
 const NAME = '\\p{Lu}[\\p{L}\'-]*';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -130,7 +133,113 @@ export function reasonOf(text: string): { text: string; using: Item[]; truth?: T
     return { text: `${yes ? 'Yes' : 'No'}: ${a} is ${x} and ${b} is ${y}.`, using: [] };
   }
   if ((m = rx(`how\\s+old\\s+is\\s+${N}`).exec(t))) { const x = age(m[1]); return { text: x === null ? `You haven't told me ${m[1]}'s age.` : `${m[1]} is ${x}.`, using: [] }; }
+  /* none of the rules above: the general ones, over what you said alone (chat.ts adds MindBot's own knowledge) */
+  return reasonGeneric(t);
+}
+
+// ---------------------------------------------------------------- general rules (developmental/reasoning.ts)
+
+/* A few rules that hold of anything, declared once: being in a place carries up to where that place is, a part of a
+   part is a part of the whole, a member of a kind is a member of every kind it belongs to. Each conclusion is worked
+   out from the facts each time it is asked, never stored, and only a proof counts (no guesses). A package's denial
+   ("a whale is not a fish") blocks a conclusion that would contradict it. */
+const v = (relation: string, ...args: string[]): Atom => ({ relation, args });
+const GENERIC: GenericRule[] = [
+  { id: 'capital-is-in', if: [v('capital-of', '?x', '?y')], then: v('located-in', '?x', '?y') },
+  { id: 'in-is-in', if: [v('located-in', '?x', '?y'), v('located-in', '?y', '?z')], then: v('located-in', '?x', '?z') },
+  { id: 'part-of-part', if: [v('part-of', '?x', '?y'), v('part-of', '?y', '?z')], then: v('part-of', '?x', '?z') },
+  { id: 'member-of-kind', if: [v('member', '?x', '?c'), v('subclass', '?c', '?d')], then: v('member', '?x', '?d'), unless: [v('not-member', '?x', '?d')] },
+  { id: 'kind-of-kind', if: [v('subclass', '?c', '?d'), v('subclass', '?d', '?e')], then: v('subclass', '?c', '?e'), unless: [v('not-subclass', '?c', '?e')] },
+  { id: 'lives-in-where', if: [v('lives-in', '?p', '?x'), v('located-in', '?x', '?y')], then: v('lives-in', '?p', '?y') },
+  { id: 'from-where', if: [v('comes-from', '?p', '?x'), v('located-in', '?x', '?y')], then: v('comes-from', '?p', '?y') },
+];
+const FOLLOWS = new Set(GENERIC.flatMap(r => r.if.map(a => a.relation)));
+/** At most this many facts go into one proof search, found by following links out from what was asked about. */
+const REACH = { facts: 240, depth: 8 };
+
+const pkey = (a: Atom) => `${a.relation}(${a.args.join(',')})`;
+/** the steps of a proof, the facts it rests on, in order */
+const leaves = (p: Proof): Atom[] => (p.given ? [p.fact] : p.from.flatMap(leaves));
+
+/** What you said, in the shape the general rules read: "Router A is part of Rack B", "I live in Ottawa". */
+function saidAtoms(): { atom: Atom; shown: Record<string, string> }[] {
+  const out: { atom: Atom; shown: Record<string, string> }[] = [];
+  for (const f of saidFacts()) {
+    if (f.negated) continue;
+    const rel = f.rel === 'part of' ? 'part-of' : f.s === 'you' && f.rel === 'home' ? 'lives-in' : f.s === 'you' && f.rel === 'from' ? 'comes-from' : null;
+    if (!rel) continue;
+    const s = f.s === 'you' ? 'you' : slug(f.s), o = slug(f.o);
+    if (s && o) out.push({ atom: v(rel, s, o), shown: { [s]: f.s, [o]: f.o } });
+  }
+  return out;
+}
+
+/** The questions the general rules answer: the fact asked about, and the names as typed. */
+function goalOf(t: string): { goals: Atom[]; x: string; y: string } | null {
+  const q = t.trim().replace(/[’`]/g, '\'').replace(/[?!.]+\s*$/, '');
+  const NAME = "([\\p{L}\\p{N}][\\p{L}\\p{N} .'-]{0,48}?)";
+  const rx = (s: string) => new RegExp(`^${s}$`, 'iu');
+  let m: RegExpExecArray | null;
+  if ((m = rx(`(?:do\\s+i|i)\\s+live\\s+in\\s+${NAME}`).exec(q)) || (m = rx(`is\\s+my\\s+(?:home|house|place)\\s+in\\s+${NAME}`).exec(q))) return { goals: [v('lives-in', 'you', slug(m[1]))], x: 'you', y: m[1] };
+  if ((m = rx(`(?:am\\s+i|do\\s+i\\s+come)\\s+from\\s+${NAME}`).exec(q))) return { goals: [v('comes-from', 'you', slug(m[1]))], x: 'you', y: m[1] };
+  if ((m = rx(`is\\s+${NAME}\\s+(?:a\\s+)?part\\s+of\\s+${NAME}`).exec(q))) return { goals: [v('part-of', slug(m[1]), slug(m[2]))], x: m[1], y: m[2] };
+  if ((m = rx(`is\\s+${NAME}\\s+(?:located\\s+|found\\s+)?in\\s+${NAME}`).exec(q))) return { goals: [v('located-in', slug(m[1]), slug(m[2]))], x: m[1], y: m[2] };
+  if ((m = rx(`is\\s+${NAME}\\s+(?:a|an)\\s+(?:kind\\s+of\\s+|type\\s+of\\s+)?${NAME}`).exec(q))) return { goals: [v('member', slug(m[1]), slug(m[2])), v('subclass', slug(m[1]), slug(m[2]))], x: m[1], y: m[2] };
   return null;
+}
+
+/** An answer worked out with the general rules from what you said and, when given, MindBot's own knowledge
+ *  (general.ts background). Only a conclusion that takes at least one rule is given: a fact said or known as it is
+ *  is answered elsewhere. Null when the facts don't prove it (never a "no" from silence). Bounded: the facts are only
+ *  those reached from what was asked about, and the proof search has its own step budget. */
+export function reasonGeneric(text: string, known: Background = []): { text: string; using: Item[]; truth: Truth; sources?: string[] } | null {
+  try {
+    const goal = goalOf(text);
+    if (!goal) return null;
+    const said = saidAtoms();
+    if (!said.length && !known.length) return null;
+    /* every fact by the thing it is about, with where it came from */
+    const by = new Map<string, { atom: Atom; from: string; cap: boolean }[]>();
+    const put = (atom: Atom, from: string, cap: boolean) => { const l = by.get(atom.args[0]); if (l) l.push({ atom, from, cap }); else by.set(atom.args[0], [{ atom, from, cap }]); };
+    const names: Record<string, string> = {};
+    for (const s of said) { put(s.atom, '', true); Object.assign(names, s.shown); }
+    for (const k of known) if (FOLLOWS.has(k.atom.relation) || k.negative) put(k.negative ? v(`not-${k.atom.relation}`, ...k.atom.args) : k.atom, k.from, k.cap);
+    /* only what is linked to the thing asked about */
+    const start = goal.goals[0].args[0], chosen: { atom: Atom; from: string; cap: boolean }[] = [];
+    let frontier = [start];
+    const seen = new Set(frontier);
+    for (let d = 0; d < REACH.depth && frontier.length && chosen.length < REACH.facts; d++) {
+      const next: string[] = [];
+      for (const e of frontier) for (const f of by.get(e) ?? []) {
+        if (chosen.length >= REACH.facts) break;
+        chosen.push(f);
+        const o = f.atom.args[1];
+        if (o !== undefined && !f.atom.relation.startsWith('not-') && !seen.has(o)) { seen.add(o); next.push(o); }
+      }
+      frontier = next;
+    }
+    if (!chosen.length) return null;
+    const { proofs } = deduce(chosen.map(c => c.atom), GENERIC);
+    const proof = goal.goals.map(g => proofs.get(pkey(g))).find(p => p && !p.given);
+    if (!proof) return null;
+    const steps = leaves(proof);
+    const whence = (a: Atom) => chosen.find(c => pkey(c.atom) === pkey(a));
+    /* names as you typed them, or as the facts give them */
+    const typedX = goal.x.replace(/^(?:a|an|the)\s+/i, ''), typedY = goal.y.replace(/^(?:a|an|the)\s+/i, '');
+    const given = (a: Atom) => {
+      const g: Record<string, string> = {};
+      for (const id of a.args) if (names[id]) g[id] = names[id];
+      if (a.args[0] === slug(goal.x) && goal.x !== 'you' && !names[a.args[0]]) g[a.args[0]] = a.relation === 'member' ? goal.x : typedX;
+      if (a.args[1] === slug(goal.y) && a.relation !== 'member' && a.relation !== 'subclass' && !names[a.args[1]]) g[a.args[1]] = typedY;
+      return g;
+    };
+    const say = (a: Atom) => phrase(a, false, !!whence(a)?.cap, given(a));
+    const head = say(proof.fact);
+    const froms = [...new Set(steps.map(a => whence(a)?.from ?? ''))];
+    const credit = froms.includes('') && froms.length > 1 ? `what you told me and MindBot's built-in knowledge: ${froms.filter(Boolean).join(', ')}` : froms.includes('') ? 'what you told me' : `MindBot's built-in knowledge: ${froms.join(', ')}`;
+    const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+    return { text: `Yes. ${cap(head)}: ${steps.map(say).join(', and ')}. Worked out from ${credit}.`, using: [], truth: 'inferred', sources: froms.filter(Boolean) };
+  } catch { return null; }
 }
 
 // ---------------------------------------------------------------- numbers in words, dates, and amounts in files

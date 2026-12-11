@@ -180,6 +180,15 @@ export async function respond(text: string, given: Sources): Promise<Reply> {
   let r = await respondTo(text, src);
   /* files that did not arrive in time are not "no folders": say they were slow */
   if ((src as { [LATE]?: boolean })[LATE] && r.kind === 'none' && r.text === NO_INDEX) r = { ...r, text: 'Your files are taking too long to load, so I answered without them. Ask again in a moment.' };
+  /* nothing found the old way: what MindBot knows itself (general.ts), then the general rules over that and what you
+     said (reason.ts). Files always come first, so only when they had nothing, they all arrived and none is still being
+     read. Loaded on first use; it never throws. */
+  let general = false;
+  if (r.kind === 'none' && !(src as { [LATE]?: boolean })[LATE] && !src.preparing?.()) {
+    const g = await generalReply(text, src);
+    if (g) { r = g; general = true; }
+  }
+  if (src.whole !== false && !general) { try { session.removeItem(ASKED); } catch { /* not kept */ } }
   /* where the last answer came from, for "where did that come from?" (this conversation only) */
   if (src.whole !== false) { const cs = 'cites' in r ? (r as { cites?: Cite[] }).cites : 'files' in r ? (r as { files?: Cite[] }).files : undefined; try { if (cs?.length) session.setItem(LAST_CITES, JSON.stringify(cs.slice(0, 4))); else if (r.kind !== 'say' || !/^From /.test((r as { text: string }).text)) session.removeItem(LAST_CITES); } catch { /* not kept */ } }
   /* the same question again with nothing found: said once how to teach it, instead of the same "not found" */
@@ -195,6 +204,32 @@ export async function respond(text: string, given: Sources): Promise<Reply> {
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
   return r;
 }
+/* the kind of question MindBot's own knowledge answered last, so "and Japan?" after "what is the capital of France?"
+   is the same question about Japan (this conversation only) */
+const ASKED = 'chat.asked';
+/** An answer from MindBot's built-in knowledge (general.ts), or one worked out from it with the general rules
+ *  (reason.ts), or null. Each names the package it came from, as a source, so "where did that come from?" names it. */
+async function generalReply(text: string, src: Sources): Promise<Reply | null> {
+  try {
+    const G = await import('./general');
+    const asked = src.prev ? JSON.parse(sess.get(ASKED) ?? 'null') as import('./general').Asked | null : null;
+    const again = src.prev ? followUp(src.prev, text) : null;
+    const hit = await G.askGeneral(text, asked) ?? (again ? await G.askGeneral(again) : null);
+    const pack = (title: string, id = ''): Cite => ({ path: `pack:education:${id || title.toLowerCase().replace(/[^a-z]+/g, '-')}`, name: title, where: 'MindBot\'s built-in knowledge' });
+    if (hit) {
+      src.why?.push(`Nothing in your files or what you said answers this; answered from MindBot's built-in knowledge (${hit.package.title}).`);
+      if (src.whole !== false) { if (hit.asked) sess.set(ASKED, JSON.stringify(hit.asked)); else try { session.removeItem(ASKED); } catch { /* not kept */ } }
+      return { kind: 'answer', text: hit.text, cites: [pack(hit.package.title, hit.package.id)], from: 'files', fixed: [], state: 'verified', checks: [{ label: 'From MindBot\'s built-in knowledge', ok: true }] } as Reply;
+    }
+    const R = await import('./reason');
+    const why = R.reasonGeneric(again ?? text, await G.background());
+    if (!why) return null;
+    src.why?.push('Worked out with general rules (a place in a place, a part of a part, a kind of a kind) from what you said and MindBot\'s built-in knowledge.');
+    if (!why.sources?.length) return { kind: 'say', text: why.text };
+    return { kind: 'answer', text: why.text, cites: why.sources.map(t => pack(t)), from: 'files', fixed: [], state: 'verified', checks: [{ label: 'Worked out step by step', ok: true }] } as Reply;
+  } catch { return null; }
+}
+
 async function respondTo(text: string, src: Sources): Promise<Reply> {
   const [T, V, H] = await Promise.all([import('./talk'), import('./voice'), import('./habits')]);
   const note = (x: string) => { src.why?.push(x); };
