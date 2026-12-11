@@ -49,7 +49,7 @@ const KIN = 'sister|brother|wife|husband|partner|son|daughter|mum|mom|mother|dad
 const NAME = "\\p{Lu}[\\p{L}'-]+(?:\\s+\\p{Lu}[\\p{L}'-]+)?";
 const kin = (w: string) => w.toLowerCase().replace(/^(?:mum|mom)$/, 'mother').replace(/^dad$/, 'father').replace(/^boss$/, 'manager').replace(/^neighbor$/, 'neighbour');
 export function personOf(text: string): { s: string; rel: string; o: string } | null {
-  const t = text.trim().replace(/[’`]/g, '\'').replace(/[.!]+$/, '');
+  const t = text.trim().replace(/[\u2019`]/g, '\'').replace(/[.!]+$/, '');
   let m = new RegExp(`^my\\s+(${KIN})(?:'s\\s+name\\s+is|\\s+is\\s+called|\\s+is\\s+named|\\s+is)\\s+(${NAME})$`, 'iu').exec(t);
   if (m) return { s: 'you', rel: kin(m[1]), o: m[2] };
   m = new RegExp(`^(${NAME})\\s+is\\s+my\\s+(${KIN})$`, 'iu').exec(t);

@@ -22,16 +22,17 @@ const key = (s: string) => s.toLowerCase().replace(/\d+/g, '#').replace(/[^\p{L}
 let last: { sig: string; out: Learned } | null = null;
 
 /** What the files indexed now teach (worked out once per set of files: the same files give it back at once). */
-export function learnedFrom(docs: Doc[]): Learned {
+export function learnedFrom(docs: Doc[], o: { /** false: only the repeated lines (what boilerplate() needs), not the names */ names?: boolean } = {}): Learned {
+  const withNames = o.names !== false;
   const own = docs.filter(d => !d.path.startsWith('pack:') && !d.path.startsWith('pin:')).slice(0, 5000);
   let h = 0x811c9dc5;
   for (const d of own) { const s = `${d.path}\u0000${d.modified ?? ''}\u0000${d.rev ?? ''}|`; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); }
-  const sig = `${own.length}:${h >>> 0}`;
+  const sig = `${own.length}:${h >>> 0}${withNames ? '' : ':lines'}`;
   if (last?.sig === sig) return last.out;
   const names = new Map<string, { name: string; files: Map<string, string> }>();
   const lines = new Map<string, { line: string; files: Set<string> }>();
   for (const d of own) {
-    try {
+    if (withNames) try {
       for (const p of factsOf(d).parties) {
         const k = sameName(p);
         if (k.length < 3) continue;

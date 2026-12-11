@@ -26,7 +26,7 @@ const EXAMPLES: Record<Act, string[]> = {
 /** The line the fixed patterns in talk.ts understand, for the kinds they already answer. */
 export const CANON: Partial<Record<Act, string>> = { thanks: 'thanks', greet: 'hello', how: 'how are you', bye: 'bye', joke: 'tell me a joke', praise: 'good job', who: 'who are you', sorry: 'sorry', bored: 'bored', frust: 'ugh' };
 
-const words = (s: string) => s.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+const words = (s: string) => s.toLowerCase().replace(/[\u2019']/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
 const grams = (s: string) => { const x = ` ${words(s).join(' ')} `, out = new Set<string>(); for (let i = 0; i + 3 <= x.length; i++) out.add(x.slice(i, i + 3)); return out; };
 /* (the shared count is the same whichever set is walked, so the smaller one is) */
 const dice = <T,>(a: Set<T>, b: Set<T>) => { if (!a.size || !b.size) return 0; const [s, l] = a.size <= b.size ? [a, b] : [b, a]; let n = 0; for (const x of s) if (l.has(x)) n++; return (2 * n) / (a.size + b.size); };
@@ -55,6 +55,6 @@ export function intentOf(text: string, near = 0.72): { act: Act; score: number }
 
 /** "thanks! now what's the total?": the thanks, and the question after it to answer. */
 export function thanksFirst(text: string): { rest: string } | null {
-  const m = /^\s*(?:thanks?(?: you)?(?: so much| a lot)?|thx|ty|cheers|appreciate it|great|perfect|nice|awesome|cool)(?:\s+for\s+(?:that|this|it|the help|everything|your help))?\s*[,.!;:–—-]+\s*(?:now|and|also|next|then|ok|so)?\s*[,]?\s*(.{4,})$/i.exec(text);
+  const m = /^\s*(?:thanks?(?: you)?(?: so much| a lot)?|thx|ty|cheers|appreciate it|great|perfect|nice|awesome|cool)(?:\s+for\s+(?:that|this|it|the help|everything|your help))?\s*[,.!;:\u2013\u2014-]+\s*(?:now|and|also|next|then|ok|so)?\s*[,]?\s*(.{4,})$/i.exec(text);
   return m ? { rest: m[1] } : null;
 }

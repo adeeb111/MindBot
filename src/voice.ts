@@ -79,9 +79,9 @@ const WISH = [
   new RegExp(`^\\s*(?:please\\s+)?(?<v>wish me|remind me|tell me|say)\\b\\s*(?<a>.*?)\\s*,?\\s+on\\s+(?<d>${DATE})\\s*(?<once>${ONCE})?\\s*[.!]?$`, 'is'),
   new RegExp(`^\\s*(?:please\\s+)?(?<v>remind me)\\s+(?:on\\s+)?(?<d>${DATE})\\s*,?\\s*(?:to\\s+|that\\s+)?(?<a>.*?)\\s*(?<once>${ONCE})?\\s*[.!]?$`, 'is'),
 ];
-const MOMENT_SAY = /^\s*(?:from now on,?\s*)?(?:whenever|when|if|once)\s+(?<m>.+?)\s*[,:]?\s+(?:say|tell me|show|write|greet me with|reply|answer)\s+['"“]?(?<a>.+?)['"”]?\s*$/is;
-const SAID_SAY = /^\s*(?:from now on,?\s*)?(?:whenever|when|if)\s+i\s+(?:say|write|type)\s+['"“]?(?<w>[^'"”,]+?)['"”]?\s*,?\s+(?:you\s+)?(?:say|reply|answer|respond)(?:\s+with)?\s+['"“]?(?<a>.+?)['"”]?\s*$/is;
-const INSTEAD = /^\s*(?:(?:no,?\s*)?say it like|next time,? say|say|reply|instead,? say)\s+['"“](?<a>.+?)['"”]\s*(?:instead|next time|from now on)?\s*[.!]?$|^\s*(?:next time|from now on),?\s+say\s+['"“]?(?<b>.+?)['"”]?\s*$/is;
+const MOMENT_SAY = /^\s*(?:from now on,?\s*)?(?:whenever|when|if|once)\s+(?<m>.+?)\s*[,:]?\s+(?:say|tell me|show|write|greet me with|reply|answer)\s+['"\u201c]?(?<a>.+?)['"\u201d]?\s*$/is;
+const SAID_SAY = /^\s*(?:from now on,?\s*)?(?:whenever|when|if)\s+i\s+(?:say|write|type)\s+['"\u201c]?(?<w>[^'"\u201d,]+?)['"\u201d]?\s*,?\s+(?:you\s+)?(?:say|reply|answer|respond)(?:\s+with)?\s+['"\u201c]?(?<a>.+?)['"\u201d]?\s*$/is;
+const INSTEAD = /^\s*(?:(?:no,?\s*)?say it like|next time,? say|say|reply|instead,? say)\s+['"\u201c](?<a>.+?)['"\u201d]\s*(?:instead|next time|from now on)?\s*[.!]?$|^\s*(?:next time|from now on),?\s+say\s+['"\u201c]?(?<b>.+?)['"\u201d]?\s*$/is;
 const NAME = /^\s*(?:please\s+)?(?:call me|my name is|i'?m called|you can call me)\s+(?<n>[\p{L}][\p{L}' .-]{0,30}?)\s*[.!]?$/iu;
 const TOLD = /^\s*what\s+(?:have\s+you\s+been\s+told|did\s+i\s+tell\s+you|do\s+you\s+know\s+about\s+me|do\s+you\s+remember\s+about\s+me|have\s+i\s+told\s+you)\s*\??$/i;
 const QUIET = /^\s*(?:please\s+)?(?:no (?:more )?(?:jokes|small talk|chit ?chat)|stop (?:the )?(?:jokes|small talk|chatting)|less talk(?:ing)?|just the facts|talk less|facts only)\s*(?:please|from now on)?\s*[.!]?$/i;
@@ -105,7 +105,7 @@ export type Instruction =
   | { kind: 'name'; name: string } | { kind: 'line'; key: string; words: string } | { kind: 'wish'; md: string; what: string; how: 'wish' | 'remind' | 'say'; once: boolean }
   | { kind: 'told' } | { kind: 'talk'; on: boolean } | { kind: 'forget'; q: string } | { kind: 'fact'; text: string } | { kind: 'every'; every: Every };
 
-/** What a message asks of Ask's voice, or null. `lastKey` is the moment Ask last spoke for ("say it like … instead"). */
+/** What a message asks of Ask's voice, or null. `lastKey` is the moment Ask last spoke for ("say it like ... instead"). */
 export function instruction(text: string, lastKey?: string, mdOf?: (s: string) => string | null): Instruction | null {
   const t = text.trim();
   if (!t || t.length > 300) return null;
@@ -134,7 +134,7 @@ export function instruction(text: string, lastKey?: string, mdOf?: (s: string) =
     const md = mdOf(m.groups!.d);
     if (!md) continue;
     const v = m.groups!.v.toLowerCase();
-    let what = (m.groups!.a ?? '').trim().replace(/^["'“”,.: ]+|["'“”,.: ]+$/g, '').replace(/^(?:me\s+)?(?:a\s+)?/i, '');
+    let what = (m.groups!.a ?? '').trim().replace(/^["'\u201c\u201d,.: ]+|["'\u201c\u201d,.: ]+$/g, '').replace(/^(?:me\s+)?(?:a\s+)?/i, '');
     const how = v.startsWith('remind') ? 'remind' : (v === 'say' || v === 'tell me') && what ? 'say' : 'wish';
     if (how === 'wish' && what && !/^(?:happy|a happy|merry|eid|good luck|luck|well|congrat|best wishes|shubho|ramadan)/i.test(what)) what = '';
     /* a reminder is for that day only, a wish comes back every year, unless you say otherwise */
@@ -175,11 +175,11 @@ export function told(sayDate: (md: string) => string): { label: string; q: strin
     else if (c.q.startsWith('every ')) { const e = everyOf(c); if (e) out.push({ label: `Remind me ${ruleSay(e.rule)} at ${e.at}: ${e.what}`, q: c.q }); }
     else if (c.q === 'talk' && c.a === 'off') out.push({ label: 'No small talk', q: c.q });
     else if (c.q === 'birthday') out.push({ label: `Your birthday · ${sayDate(c.a)}`, q: c.q });
-    else if (c.q.startsWith('line said:')) out.push({ label: `When you say “${c.q.slice(10)}”: “${c.a}”`, q: c.q });
-    else if (c.q.startsWith('line ')) out.push({ label: `When ${MOMENT_NAME[c.q.slice(5)] ?? c.q.slice(5).replace(/_/g, ' ')}: “${c.a}”`, q: c.q });
+    else if (c.q.startsWith('line said:')) out.push({ label: `When you say \u201c${c.q.slice(10)}\u201d: \u201c${c.a}\u201d`, q: c.q });
+    else if (c.q.startsWith('line ')) out.push({ label: `When ${MOMENT_NAME[c.q.slice(5)] ?? c.q.slice(5).replace(/_/g, ' ')}: \u201c${c.a}\u201d`, q: c.q });
     else if (c.q.startsWith('wish ')) {
       const [how, ...w] = c.a.split('|'), what = w.join('|'), when = `${sayDate(c.q.slice(5))}${c.year ? `, ${c.year} only` : ', every year'}`;
-      out.push({ label: `${how === 'remind' ? (what ? `Remind me: ${what}` : 'Remind me') : how === 'say' ? `Say “${what}”` : what ? `Wish me ${what}` : 'Wish me'} · ${when}`, q: c.q });
+      out.push({ label: `${how === 'remind' ? (what ? `Remind me: ${what}` : 'Remind me') : how === 'say' ? `Say \u201c${what}\u201d` : what ? `Wish me ${what}` : 'Wish me'} · ${when}`, q: c.q });
     }
   }
   return out;

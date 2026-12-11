@@ -1,7 +1,7 @@
 /* General knowledge: what MindBot knows before you tell it anything, from the education packages it comes with
-   (education/*.json: capitals, planets, months, what CPU stands for…). Used only when nothing else answers a turn:
-     "what is the capital of France?"   Paris is the capital of France. From MindBot's built-in knowledge: …
-     "is 9 a prime number?"             No. 9 is not a prime number. From MindBot's built-in knowledge: …
+   (education/*.json: capitals, planets, months, what CPU stands for...). Used only when nothing else answers a turn:
+     "what is the capital of France?"   Paris is the capital of France. From MindBot's built-in knowledge: ...
+     "is 9 a prime number?"             No. 9 is not a prime number. From MindBot's built-in knowledge: ...
      "what is the capital of Atlantis?" (nothing: the turn keeps its old reply)
    It answers only what a package settles (the V2 report is positive-support, or negative-support for a yes or no),
    and every answer names the package it came from. Files you added always come first: chat.ts asks here only when
@@ -128,8 +128,8 @@ function general(): Promise<General | null> {
 
 // ---------------------------------------------------------------------------------------------- names and phrases
 
-/** A name as the packages write it: "the United States" → "united-states", "Washington DC" → "washington-dc". */
-export const slug = (s: string) => s.trim().toLowerCase().replace(/[’']/g, '').replace(/^(?:a|an|the)\s+/, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+/** A name as the packages write it: "the United States" -> "united-states", "Washington DC" -> "washington-dc". */
+export const slug = (s: string) => s.trim().toLowerCase().replace(/[\u2019']/g, '').replace(/^(?:a|an|the)\s+/, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 const SPECIAL: Record<string, string> = { dc: 'DC', uk: 'UK', usa: 'USA', nacl: 'NaCl' };
 const SMALL = new Set(['of', 'and', 'the', 'in', 'on']);
 /** A package's name for something, said in words; `cap` for names of places, months, days and planets. */
@@ -144,8 +144,8 @@ const NUMBER_KIND: Record<string, string> = { prime: 'prime number', odd: 'odd n
 /** "a planet", "an odd number" */
 export const kind = (c: string) => { const w = NUMBER_KIND[c] ?? shown(c); return `${article(w)} ${w}`; };
 const upFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** A name as the person typed it, with capitals for places, months and days when they typed none ("france" →
- *  "France", "the united states" → "the United States"). */
+/** A name as the person typed it, with capitals for places, months and days when they typed none ("france" ->
+ *  "France", "the united states" -> "the United States"). */
 const asTyped = (typed: string, cap: boolean) => !cap || /\p{Lu}/u.test(typed) ? typed
   : typed.split(' ').map(w => (SMALL.has(w) ? w : upFirst(w))).join(' ');
 
@@ -228,12 +228,12 @@ const WORDINGS: Wording[] = [
   { rel: 'used-for', find: 1, forms: ['what is {x} used for', 'what do (?:you|we|people) use {x} for', 'what is {x} for'] },
   { rel: ['member', 'subclass'], forms: ['is {x} (?:a|an) {y}', 'is {x} {y}', 'are {x} {y}'] },
 ];
-const SLOT = "[\\p{L}\\p{N}][\\p{L}\\p{N} .'’-]{0,48}?";
+const SLOT = "[\\p{L}\\p{N}][\\p{L}\\p{N} .'\u2019-]{0,48}?";
 const COMPILED = WORDINGS.map(w => ({ w, rx: w.forms.map(f => new RegExp(`^${f.replace('{x}', `(?<x>${SLOT})`).replace('{y}', `(?<y>${SLOT})`)}$`, 'iu')) }));
 
-/** The question in a plain form: "What's the capital of France?" → "what is the capital of france". */
+/** The question in a plain form: "What's the capital of France?" -> "what is the capital of france". */
 function plainQuestion(text: string): string {
-  return text.trim().replace(/[’`]/g, '\'').replace(/[?!.]+\s*$/, '')
+  return text.trim().replace(/[\u2019`]/g, '\'').replace(/[?!.]+\s*$/, '')
     .replace(/^(?:so|and|ok|okay|hey|um+|hmm+|please|quick question)\b[,\s]*/i, '')
     .replace(/^(?:(?:do|would)\s+you\s+know|can\s+you\s+tell\s+me|could\s+you\s+tell\s+me|tell\s+me|i\s+wonder)\s+/i, '')
     .replace(/\bwhat(?:'s|s)\b/gi, 'what is').replace(/\s+/g, ' ').replace(/(\p{L})'s\b/gu, '$1s').trim();
@@ -334,7 +334,7 @@ export async function askGeneral(text: string, asked?: Asked | null): Promise<(G
     /* a question is short: a long text is never read here (and every pattern below stays cheap on 200 characters) */
     const head = text.trim();
     if (head.length > 200) return null;
-    const more = asked ? /^\s*(?:and|what about|how about|and what about)\s+(?:for\s+)?([\p{L}\p{N}][\p{L}\p{N} .'’-]{0,44}?)[\s?!.]*$/iu.exec(head) : null;
+    const more = asked ? /^\s*(?:and|what about|how about|and what about)\s+(?:for\s+)?([\p{L}\p{N}][\p{L}\p{N} .'\u2019-]{0,44}?)[\s?!.]*$/iu.exec(head) : null;
     const q = plainQuestion(head);
     if (!q || q.split(' ').length > 14) return null;
     /* only questions: a statement is never answered from a package */

@@ -4,8 +4,8 @@
 // question is a lookup. Ask uses the facts to check answers: a number in an answer must be the value of the field asked
 // about, not any number that happens to be in the file (the rent is not the deposit).
 
-/** A value as a document states it. `cur` is the currency as written: a code (CAD, USD, EUR…) or a sign ($, €, £, ৳,
- *  ₹); a bare "$" says only "some dollar", so it matches CAD or USD but CAD never matches USD. */
+/** A value as a document states it. `cur` is the currency as written: a code (CAD, USD, EUR...) or a sign ($, \u20ac, £, \u09f3,
+ *  \u20b9); a bare "$" says only "some dollar", so it matches CAD or USD but CAD never matches USD. */
 import { Capped } from './memory';
 export type Value =
   | { kind: 'money'; n: number; cur: string }
@@ -29,15 +29,15 @@ export interface Fact {
 // ---- numbers
 
 const DIGITS = /[0-9]/;
-/** A number as a document writes it, with its sign: "1,234.56", "1.234,56", "1 234,56", "1'234.56", "-200", "−200",
+/** A number as a document writes it, with its sign: "1,234.56", "1.234,56", "1 234,56", "1'234.56", "-200", "\u2212200",
  *  "(200.00)" (an accountant's minus). Null when it is not one number. */
 export function readNumber(raw: string): number | null {
-  let s = raw.trim().replace(/[−‒–]/g, '-');
+  let s = raw.trim().replace(/[\u2212\u2012\u2013]/g, '-');
   let neg = false;
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1).trim(); }
   if (s.startsWith('-')) { neg = !neg; s = s.slice(1).trim(); }
   if (s.endsWith('-')) { neg = !neg; s = s.slice(0, -1).trim(); }
-  s = s.replace(/[\s  ']/g, '');
+  s = s.replace(/[\s \u202f']/g, '');
   if (!s || !DIGITS.test(s) || /[^0-9.,]/.test(s)) return null;
   let n: number;
   const lastDot = s.lastIndexOf('.'), lastComma = s.lastIndexOf(',');
@@ -56,12 +56,12 @@ export function readNumber(raw: string): number | null {
 }
 
 const CODES = 'USD|CAD|EUR|GBP|BDT|INR|AUD|NZD|JPY|CNY|CHF|SEK|NOK|DKK|PKR|AED|SAR|SGD|HKD|MXN|BRL|ZAR';
-const SIGN_CUR = String.raw`US\$|C\$|CA\$|A\$|NZ\$|HK\$|S\$|R\$|[$€£৳₹¥]|Tk\.?|Rs\.?`;
+const SIGN_CUR = String.raw`US\$|C\$|CA\$|A\$|NZ\$|HK\$|S\$|R\$|[$\u20ac£\u09f3\u20b9¥]|Tk\.?|Rs\.?`;
 /* (a space groups thousands only between groups of three: "1 234,56", never "20, 1") */
-const NUM = String.raw`\(?[-−]?\s?(?:\d{1,3}(?:[ \u00a0\u202f']\d{3})+(?:[.,]\d+)?|\d[\d,.]*\d|\d)(?:\)|-)?`;
+const NUM = String.raw`\(?[-\u2212]?\s?(?:\d{1,3}(?:[ \u00a0\u202f']\d{3})+(?:[.,]\d+)?|\d[\d,.]*\d|\d)(?:\)|-)?`;
 /* a figure, a currency before or after it, and a minus or brackets around either */
-const MONEY = new RegExp(String.raw`(\(?[-−]?\s?)(${SIGN_CUR}|\b(?:${CODES})\b)\s?(${NUM})|(${NUM})\s?(${SIGN_CUR}|\b(?:${CODES})\b)`, 'gi');
-const CUR_NAME: Record<string, string> = { 'us$': 'USD', 'c$': 'CAD', 'ca$': 'CAD', 'a$': 'AUD', 'nz$': 'NZD', 'hk$': 'HKD', 's$': 'SGD', 'r$': 'BRL', tk: 'BDT', 'tk.': 'BDT', '৳': 'BDT', rs: 'INR', 'rs.': 'INR', '₹': 'INR', '€': 'EUR', '£': 'GBP', '¥': '¥' };
+const MONEY = new RegExp(String.raw`(\(?[-\u2212]?\s?)(${SIGN_CUR}|\b(?:${CODES})\b)\s?(${NUM})|(${NUM})\s?(${SIGN_CUR}|\b(?:${CODES})\b)`, 'gi');
+const CUR_NAME: Record<string, string> = { 'us$': 'USD', 'c$': 'CAD', 'ca$': 'CAD', 'a$': 'AUD', 'nz$': 'NZD', 'hk$': 'HKD', 's$': 'SGD', 'r$': 'BRL', tk: 'BDT', 'tk.': 'BDT', '\u09f3': 'BDT', rs: 'INR', 'rs.': 'INR', '\u20b9': 'INR', '\u20ac': 'EUR', '£': 'GBP', '¥': '¥' };
 const curOf = (c: string) => { const k = c.toLowerCase(); return CUR_NAME[k] ?? (/^[a-z]{3}$/i.test(c) ? c.toUpperCase() : c); };
 
 /** The amounts of money in a text, with sign and currency, and where each is. */
@@ -70,9 +70,9 @@ export function moneyIn(text: string): { n: number; cur: string; raw: string; at
   for (const m of text.matchAll(MONEY)) {
     const lead = m[1] ?? '', cur = curOf(m[2] ?? m[5]), fig = (m[3] ?? m[4]).trim();
     /* "-$200", "($200.00)", "$-200", "200.00-": the sign may be on either side of the currency */
-    const neg = /[-−]/.test(lead) || (/\(/.test(lead) && /\)\s*$/.test(fig));
+    const neg = /[-\u2212]/.test(lead) || (/\(/.test(lead) && /\)\s*$/.test(fig));
     let figure = fig.replace(/^\(|\)$/g, '');
-    /* "1.234 €" or "EUR 1.234": a currency says a dot of three digits groups thousands */
+    /* "1.234 \u20ac" or "EUR 1.234": a currency says a dot of three digits groups thousands */
     if (/^\d{1,3}\.\d{3}$/.test(figure)) figure = figure.replace('.', '');
     const v = readNumber(figure);
     if (v === null) continue;
@@ -85,7 +85,7 @@ export function moneyIn(text: string): { n: number; cur: string; raw: string; at
 /** The plain numbers in a text that are not money, dates or parts of names ("INV-10", "Q3"), with their sign. */
 export function numbersIn(text: string): { n: number; raw: string; at: number }[] {
   const money = moneyIn(text), out: { n: number; raw: string; at: number }[] = [];
-  for (const m of text.matchAll(/(?<![\p{L}\d/.-])\(?[-−]?\d[\d,.  ']*\d?\)?(?![\p{L}\d/-])/gu)) {
+  for (const m of text.matchAll(/(?<![\p{L}\d/.-])\(?[-\u2212]?\d[\d,. \u202f']*\d?\)?(?![\p{L}\d/-])/gu)) {
     const at = m.index!, end = at + m[0].length;
     if (money.some(x => at < x.end && end > x.at)) continue;
     const raw = m[0].replace(/[.,]+$/, ''), v = readNumber(raw);
@@ -105,7 +105,7 @@ export function fieldWords(s: string): string[] {
 /** Words that say how a value relates ("rent is $1,500", "terminates on June 30"), between a label and its value. */
 const LINK = String.raw`\s*(?:[:=\t|]|\s-\s|\s{2,}|\s+(?:is|are|was|were|of|shall be|will be|amounts? to|comes? to|totals?|equals?|on|by|until|due)\b)\s*`;
 const VERB = String.raw`(?:ends?|ended|expires?|expired|starts?|started|begins?|began|terminates?|terminated|dated|signed|effective|costs?|owes?|owed|paid|pays)`;
-const LABEL = String.raw`((?:[\p{L}][\p{L}\p{N}'’&/.-]*\s+){0,4}[\p{L}][\p{L}\p{N}'’&/.-]*)`;
+const LABEL = String.raw`((?:[\p{L}][\p{L}\p{N}'\u2019&/.-]*\s+){0,4}[\p{L}][\p{L}\p{N}'\u2019&/.-]*)`;
 
 /** Splits text into lines and sentences: a label and its value are in one of them. */
 function piecesOf(text: string): { s: string; at: number }[] {
@@ -150,10 +150,10 @@ export function factsIn(text: string, now = Date.now()): Fact[] {
 // ---- tables
 
 /* a value token: an amount with or without its currency, a plain number, a percentage */
-const VALUE_TOKEN = /^[(−-]?(?:US\$|C\$|CA\$|[$€£৳₹¥])?[(−-]?\d[\d,.']*\)?%?-?$/;
+const VALUE_TOKEN = /^[(\u2212-]?(?:US\$|C\$|CA\$|[$\u20ac£\u09f3\u20b9¥])?[(\u2212-]?\d[\d,.']*\)?%?-?$/;
 const CODE_TOKEN = new RegExp(`^(?:${CODES})$`, 'i');
 /** The cells of tables in text whose line breaks are gone, as PDF pages are indexed: a heading row, then rows of a label
- *  and the same number of values ("Description Current YTD Gross pay $3,200 $64,000 Income tax $650 $13,000…"). Each
+ *  and the same number of values ("Description Current YTD Gross pay $3,200 $64,000 Income tax $650 $13,000..."). Each
  *  cell becomes a fact: field = row label + column heading ("income tax ytd"). Rows need the same count of values (2 or
  *  more), at least two rows, and labels of 1 to 5 words. */
 const HEAD_WORDS = /\b(unit (?:price|cost|rate)|line total|list price|ext(?:ended)?\.? (?:price|amount)|year to date|this period|hourly rate|tax amount|net amount|total amount)\b/gi;
@@ -395,7 +395,7 @@ export function claimsHold(answer: string, cited: string[]): { ok: boolean; why?
   const sents = cited.flatMap(t => t.split(/(?<=[.!?;])\s+|\n+/)).map(s => ({ s, w: new Set(claimWords(s)), neg: NEG.test(s) }));
   if (!sents.length) return { ok: true };
   const all = new Set(sents.flatMap(x => [...x.w]));
-  for (const c of answer.replace(/["“][^"”]*["”]/g, ' ').split(/(?<=[.!?;])\s+|\n+/)) {
+  for (const c of answer.replace(/["\u201c][^"\u201d]*["\u201d]/g, ' ').split(/(?<=[.!?;])\s+|\n+/)) {
     const w = [...new Set(claimWords(c))];
     if (!w.length) continue;
     const near = sents.map(x => ({ x, n: w.filter(y => x.w.has(y)).length })).sort((a, b) => b.n - a.n)[0];
@@ -434,9 +434,9 @@ export function linesAddUp(text: string): { lines: LineItem[]; sum: number; stat
   const sum = Math.round(lines.reduce((n, l) => n + l.amount, 0) * 100) / 100;
   const bad = lines.find(l => !l.ok);
   if (bad) return { lines, sum, ok: false, verified: 'failed', why: `${bad.item}: ${bad.qty} × ${bad.price.toFixed(2)} is ${(Math.round(bad.qty * bad.price * 100) / 100).toFixed(2)}, not ${bad.amount.toFixed(2)}` };
-  const sub = /\bsub[\s-]?total\b\s*[:\-]?\s*(?:[A-Z]{3}\s?|[A-Z]{1,2}\$|[$€£৳₹])?\s*([\d.,' ]+\d)/i.exec(text);
+  const sub = /\bsub[\s-]?total\b\s*[:\-]?\s*(?:[A-Z]{3}\s?|[A-Z]{1,2}\$|[$\u20ac£\u09f3\u20b9])?\s*([\d.,' ]+\d)/i.exec(text);
   const tax = /\b(tax|hst|gst|pst|vat|qst|shipping|discount|freight)\b/i.test(text);
-  const tot = !tax ? /\b(?:grand total|invoice total|total amount|total)\b\s*[:\-]?\s*(?:[A-Z]{3}\s?|[A-Z]{1,2}\$|[$€£৳₹])?\s*([\d.,' ]+\d)/i.exec(text.replace(/\bsub[\s-]?total\b/gi, '')) : null;
+  const tot = !tax ? /\b(?:grand total|invoice total|total amount|total)\b\s*[:\-]?\s*(?:[A-Z]{3}\s?|[A-Z]{1,2}\$|[$\u20ac£\u09f3\u20b9])?\s*([\d.,' ]+\d)/i.exec(text.replace(/\bsub[\s-]?total\b/gi, '')) : null;
   const stated = sub ? readNumber(sub[1].trim()) : tot ? readNumber(tot[1].trim()) : null;
   if (stated === null) return { lines, sum, ok: true, verified: 'partial', why: 'each line checks, but the invoice states no subtotal or total to check their sum against' };
   const ok = Math.abs(stated - sum) < 0.01;

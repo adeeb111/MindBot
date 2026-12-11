@@ -272,6 +272,54 @@ what stays between questions (+15.6 MB) is within it. Most of it is V8's heap gr
 garbage and the C allocator keeping what SQLite and the compiler freed; the file text itself is a few hundred KB. A
 question about every file (a sum of all invoices) still loads every file for that turn.
 
+## Fitting the folder in the budget
+
+Measured on 11 December 2026 as above (`tests/memory-folder.test.ts`, `tests/memory-folder-fit.test.ts`; MB of own
+memory over Node alone, between questions / highest while answering; medians of three runs, on the same machine,
+before and after in the same session).
+
+| Folder | Before | After |
+| --- | --- | --- |
+| Empty | +10.4 / +18.2 | +10.6 / +18.3 |
+| 200 files | +20.3 / +46.4 | +12.8 to 13.2 / +35.9 to 36.0 |
+| 1,000 files | +19.6 / +49.1 | +13.6 to 14.4 / +35.5 to 37.8 |
+
+The 200-file folder no longer costs more than the 1,000-file one. Answers are the same (every fact found, the search
+over the index still scores exactly as over every file, `tests/folder-index.test.ts`).
+
+What a question held, profiled (V8's sampling heap profiler with collected objects kept, `--trace-opt`,
+`--trace-zone-stats`): 159 MB allocated over the measured turns at 1,000 files, now 76 MB.
+
+- **Each file loaded for a turn was cut into pieces again on every search of the turn** (a turn searches twice or
+  three times). Its pieces are now kept for the turn and let go with it (`find.ts`, `useCorpus`).
+- **Reading the words of a text** made a match object per word and ran four or five expressions over each word.
+  `terms` now splits the text and checks endings by hand, with the same words out (checked against the old one over
+  every text of the repository); `stem` likewise.
+- **The repeated-lines check** (footers, `habits.ts`) also worked out every name in every file loaded, for each turn;
+  it now works out only the lines it needs (`learnedFrom(docs, { names: false })`).
+- **Postings were read with two strings made per posting**; they are now read digit by digit. The best files are
+  chosen from each file's best piece instead of sorting every piece (`folder-index.ts` `postingRows`, `bestFiles`).
+- **The optimizing compiler's memory.** V8 compiles a hot loop together with the whole function around it: the
+  folder index's question (43 ms of compiling) and `retrieve` (32 ms) each took up to 8 MB of compiler memory, which
+  the C allocator then keeps. Their hot loops are now functions of their own (`postingRows`, `scoreRows`,
+  `bestFiles`, `scoreChunks`); the largest compiler memory at once fell from 12.3 MB to 4.8 MB.
+
+**The quiet-spell check had about 65 KB to spare** (heap after a quiet spell, `memory-budget.test.ts`, limit 6 MB).
+What stays is mostly code: 3.2 MB of compiled functions and 2 MB of the modules' own source text, which V8 keeps. A
+source file with even one letter past Latin-1 (a curly quote, an ellipsis, a currency sign, a name in its own script)
+is kept at two bytes a letter, so a 30 KB module cost 60 KB. Those letters are now written as `\u` escapes in strings
+and expressions, and as plain ASCII in comments, in the 23 modules loaded by ordinary turns (code unchanged: each
+file's minified output compared before and after). Spare now: about 340 KB. Left as it was: the chat module (one
+such letter in a line another change owns), `store.ts` and `knowledge.ts` (another round's), about 120 KB more.
+
+Not reached: 30 MB while answering (now about 36) and 12 MB between questions (now about 13 to 14). With V8 held to
+a 1 MB young generation and no optimizing compiler (`--max-semi-space-size=1 --no-opt`, for measuring only) the same
+turns peak at +22 MB for 1,000 files and +13 MB for an empty folder. The rest is V8's: its young generation grows to
+16 MB while MindBot's modules load (the empty folder grows it too) and a turn's garbage then touches all of it, and
+what the optimizing compiler freed stays with the C allocator. Neither is set by MindBot's code; a host can set
+them (`--max-semi-space-size`), and in a host that already runs, its young generation is already grown and shared.
+`tests/memory-folder-fit.test.ts` holds 40 MB while answering and 16 MB between questions, and the goal stays 30 / 12.
+
 ## What this does and doesn't show
 
 - It imitates a small laptop by limiting cores and memory. It is not a run on a real 4 GB dual-core machine, which is

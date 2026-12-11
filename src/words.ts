@@ -65,7 +65,7 @@ export const VOCAB: Set<string> = (() => {
 
 /** Plain form of a word: lower case, accents off, a plural or verb ending taken off when the rest is a known word. */
 export function plain(w: string): string {
-  w = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  w = w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (VOCAB.has(w) || GLUE.has(w)) return w;
   for (const [end, put] of [['ies', 'y'], ['es', ''], ['s', ''], ['ing', ''], ['ing', 'e'], ['ed', ''], ['ed', 'e'], ['er', ''], ['ly', '']] as const)
     if (w.endsWith(end) && w.length - end.length >= 3 && VOCAB.has(w.slice(0, -end.length) + put)) return w.slice(0, -end.length) + put;
@@ -88,7 +88,7 @@ export interface Token { said: string; word: string; fixed: boolean }
 /** A request as words, each corrected to the closest known word when it is not one (and close enough). */
 export function tokens(text: string): Token[] {
   const out: Token[] = [];
-  for (const raw of text.replace(/[“”"]/g, ' " ').split(/[^\p{L}\p{N}/"'-]+/u).filter(Boolean)) {
+  for (const raw of text.replace(/[\u201c\u201d"]/g, ' " ').split(/[^\p{L}\p{N}/"'-]+/u).filter(Boolean)) {
     const said = raw.replace(/^'+|'+$/g, '');
     if (!said) continue;
     const p = plain(said.replace(/'/g, ''));

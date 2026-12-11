@@ -41,7 +41,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 
 /** An answer reasoned from what you said, or null when the question isn't one it can reason about. */
 export function reasonOf(text: string): { text: string; using: Item[]; truth?: Truth } | null {
-  const t = text.trim().replace(/[’`]/g, '\'').replace(/\?+\s*$/, '').trimEnd();
+  const t = text.trim().replace(/[\u2019`]/g, '\'').replace(/\?+\s*$/, '').trimEnd();
   let m: RegExpExecArray | null;
   const N = `(${NAME})`;
   const rx = (s: string) => new RegExp(`^${s}$`, 'iu');
@@ -116,7 +116,7 @@ export function reasonOf(text: string): { text: string; using: Item[]; truth?: T
   }
   if ((m = rx(`(?:can|does)\\s+${PART}\\s+(?:reach|connect\\s+to|get\\s+to)\\s+${PART}`).exec(t)) || (m = rx(`is\\s+there\\s+a\\s+(?:path|route|link)\\s+(?:from|between)\\s+${PART}\\s+(?:to|and)\\s+${PART}`).exec(t))) {
     const links = people('connects to').map(f => [f.s, f.o] as [string, string]), p = reach(links, m[1], m[2]);
-    return p ? { text: p.length === 2 ? `Yes, they're connected directly.` : `Yes, through ${list(p.slice(1, -1))}: ${p.join(' → ')}.`, using: [], truth: p.length === 2 ? 'said' : 'inferred' } : { text: `Not through any link you've told me.`, using: [], truth: 'unknown' };
+    return p ? { text: p.length === 2 ? `Yes, they're connected directly.` : `Yes, through ${list(p.slice(1, -1))}: ${p.join(' \u2192 ')}.`, using: [], truth: p.length === 2 ? 'said' : 'inferred' } : { text: `Not through any link you've told me.`, using: [], truth: 'unknown' };
   }
   /* who is older, X or Y / is X older than Y / how old is X */
   const age = (p: string) => { const f = people('age').filter(x => same(x.s, p)).at(-1); return f ? Number(f.o) : null; };
@@ -223,7 +223,7 @@ function saidAtoms(): { atom: Atom; shown: Record<string, string> }[] {
 
 /** The questions the general rules answer: the fact asked about, and the names as typed. */
 function goalOf(t: string): { goals: Atom[]; x: string; y: string } | null {
-  const q = t.trim().replace(/[’`]/g, '\'').replace(/[?!.]+\s*$/, '');
+  const q = t.trim().replace(/[\u2019`]/g, '\'').replace(/[?!.]+\s*$/, '');
   const NAME = "([\\p{L}\\p{N}][\\p{L}\\p{N} .'-]{0,48}?)";
   const rx = (s: string) => new RegExp(`^${s}$`, 'iu');
   let m: RegExpExecArray | null;
@@ -303,7 +303,7 @@ export function reasonGeneric(text: string, known: Background = [], compiled: re
    X is a Y (the subclass facts and rules); otherwise null: what isn't known isn't answered. */
 export function counterOf(text: string, known: Background, disjoint: readonly (readonly [string, string])[] = []): { text: string; using: Item[]; truth: Truth; sources: string[]; rules: string[] } | null {
   try {
-    const q = text.trim().replace(/[’`]/g, '\'').replace(/[?!.]+\s*$/, '');
+    const q = text.trim().replace(/[\u2019`]/g, '\'').replace(/[?!.]+\s*$/, '');
     if (q.length > 200) return null;
     const m = /^(?:is|are)\s+(?:every|each|all(?:\s+the)?)\s+(.+)$/iu.exec(q) ?? /^is\s+there\s+(?:a|an|any)\s+(.+?)\s+that\s+is\s+not\s+(.+)$/iu.exec(q);
     if (!m) return null;
@@ -379,7 +379,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? numText(n, 'en-US') : numText(
 /** "I had 5 apples and ate 2, how many are left?", "if I have 10 dollars and spend 4, how much is left?",
  *  "I have 3 books and buy 2 more, how many do I have?": one taking away or adding, worked out and shown. */
 export function wordProblem(text: string): string | null {
-  const t = text.trim().replace(/[’`]/g, '\'');
+  const t = text.trim().replace(/[\u2019`]/g, '\'');
   const m = /^(?:if\s+)?i\s+(?:had|have|got)\s+(\$?\s*[\d.]+|\w+)\s+([a-z]+)\s*,?\s+(?:and\s+(?:then\s+)?|then\s+)?(?:i\s+)?([a-z]+(?:\s+away)?)\s+(\$?\s*[\d.]+|\w+)(?:\s+(?:more|of\s+them|of\s+those))?\s*,?\s+(?:how\s+(?:many|much)\b.*|what(?:'s|\s+is)\s+left.*)$/i.exec(t);
   if (!m) return null;
   const a = numOf(m[1].replace(/[$\s]/g, '')), b = numOf(m[4].replace(/[$\s]/g, '')), what = m[2].toLowerCase(), verb = m[3].toLowerCase();
@@ -390,7 +390,7 @@ export function wordProblem(text: string): string | null {
   const r = take ? a - b : a + b, money = /^(?:dollars?|bucks|euros?|pounds?|taka)$/.test(what) || /\$/.test(m[1]);
   const cash = (n: number) => `$${numText(n, 'en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
   const shown = money ? cash(r) : `${fmt(r)} ${r === 1 ? what.replace(/s$/, '') : what}`;
-  return `${shown}${take ? ' left' : ' in all'} (${money ? cash(a) : fmt(a)} ${take ? '−' : '+'} ${money ? cash(b) : fmt(b)}).`;
+  return `${shown}${take ? ' left' : ' in all'} (${money ? cash(a) : fmt(a)} ${take ? '\u2212' : '+'} ${money ? cash(b) : fmt(b)}).`;
 }
 
 const HOLIDAY: Record<string, [number, number]> = { christmas: [12, 25], xmas: [12, 25], 'christmas day': [12, 25], 'new year': [1, 1], "new year's": [1, 1], "new year's day": [1, 1], 'new years': [1, 1], halloween: [10, 31], "valentine's day": [2, 14], valentines: [2, 14], "valentine's": [2, 14], 'canada day': [7, 1], 'boxing day': [12, 26], "new year's eve": [12, 31], 'new years eve': [12, 31] };
@@ -419,12 +419,12 @@ export function daysUntil(text: string, now: Date): string | null {
 }
 
 interface FileLine { name: string; path: string; where: string; text: string }
-/** The amount the files give for a thing ("rent" → "The monthly rent is $1,600." → 1600), from the store (store.ts),
+/** The amount the files give for a thing ("rent" -> "The monthly rent is $1,600." -> 1600), from the store (store.ts),
  *  with the line it came from. */
 function amountOf(thing: string): { v: number; cur: string; at: FileLine } | null {
   const w = thing.replace(/^(?:the|my|our)\s+/i, '').trim();
   for (const f of factsFor(w)) {
-    const m = /([$€£৳₹¥])\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/.exec(f.o);
+    const m = /([$\u20ac£\u09f3\u20b9¥])\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/.exec(f.o);
     if (m && f.source.from === 'file') return { v: Number(m[2].replace(/,/g, '')), cur: m[1], at: { name: f.file, path: f.source.path, where: f.source.where, text: f.evidence } };
   }
   return null;
@@ -433,7 +433,7 @@ function amountOf(thing: string): { v: number; cur: string; at: FileLine } | nul
 /** Sums and comparisons of amounts named in your files: "the rent plus the deposit", "which is more, the rent or
  *  the deposit?", "is the deposit bigger than the rent?". Each amount is the file's own, with where it is. */
 export function fileMath(text: string): { text: string; cites: FileLine[] } | null {
-  const t = text.trim().replace(/[’`]/g, '\'').replace(/\?+\s*$/, '').trimEnd();
+  const t = text.trim().replace(/[\u2019`]/g, '\'').replace(/\?+\s*$/, '').trimEnd();
   let m: RegExpExecArray | null, op: '+' | '-' | 'cmp' | 'cmp-big' | 'cmp-small' | null = null, a = '', b = '';
   if ((m = /^(?:what(?:'s|\s+is)\s+|how\s+much\s+is\s+)?(?:the\s+)?(.+?)\s+(?:plus|and|\+)\s+(?:the\s+)?(.+?)(?:\s+(?:together|combined|in\s+total|altogether))?$/i.exec(t)) && /plus|\+|together|combined|total|altogether/i.test(t)) { op = '+'; [a, b] = [m[1], m[2]]; }
   else if ((m = /^(?:what(?:'s|\s+is)\s+)?(?:the\s+)?(?:difference\s+between\s+)?(?:the\s+)?(.+?)\s+(?:minus|and|-)\s+(?:the\s+)?(.+)$/i.exec(t)) && /minus|difference/i.test(t)) { op = '-'; [a, b] = [m[1], m[2]]; }
@@ -463,7 +463,7 @@ export function paidOf(text: string, lines: FileLine[]): { text: string; cites: 
   const files = [...new Set(lines.filter(l => re.test(l.text) || re.test(l.name)).map(l => l.path))];
   if (!files.length) return null;
   const inFiles = lines.filter(l => files.includes(l.path));
-  const paid = inFiles.find(l => /\b(?:paid(?:\s+in\s+full)?|payment\s+received|receipt|balance(?:\s+due)?:?\s*[$€£]?\s*0(?:\.00)?\b)/i.test(l.text) && !/\bun-?paid\b|amount\s+due|to\s+be\s+paid/i.test(l.text));
+  const paid = inFiles.find(l => /\b(?:paid(?:\s+in\s+full)?|payment\s+received|receipt|balance(?:\s+due)?:?\s*[$\u20ac£]?\s*0(?:\.00)?\b)/i.test(l.text) && !/\bun-?paid\b|amount\s+due|to\s+be\s+paid/i.test(l.text));
   if (paid) return { text: `Yes: ${paid.name} says "${paid.text}".`, cites: [paid] };
   const due = inFiles.find(l => /amount\s+due|balance\s+due|total\s+due|due\s+date/i.test(l.text)) ?? inFiles[0];
   return { text: `Nothing in your files shows a payment. ${due.name} only shows the bill: "${due.text}". A bill isn't a payment.`, cites: [due] };

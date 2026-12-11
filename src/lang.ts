@@ -73,12 +73,13 @@ export const tr = (en: string) => packs.get(language())?.lines[en] ?? en;
 export const nameOf = (code: string) => packs.get(code)?.language ?? code;
 export const has = (code: string) => packs.has(code);
 
-/* the language of a message, by its letters: only the scripts that say which language they are */
+/* the language of a message, by its letters: only the scripts that say which language they are (each name in its own
+   letters, written as \u escapes: a source file with one letter past Latin-1 is kept in memory at two bytes a letter) */
 const SCRIPTS: [RegExp, string, string][] = [
-  [/[ঀ-৿]/u, 'bn', 'বাংলা'], [/[؀-ۿ]/u, 'ar', 'العربية'], [/[ऀ-ॿ]/u, 'hi', 'हिन्दी'],
-  [/[぀-ヿ]/u, 'ja', '日本語'], [/[가-힯]/u, 'ko', '한국어'], [/[一-鿿]/u, 'zh', '中文'],
-  [/[Ѐ-ӿ]/u, 'ru', 'русский'], [/[֐-׿]/u, 'he', 'עברית'], [/[฀-๿]/u, 'th', 'ไทย'],
-  [/[஀-௿]/u, 'ta', 'தமிழ்'], [/[Ͱ-Ͽ]/u, 'el', 'Ελληνικά'], [/[਀-੿]/u, 'pa', 'ਪੰਜਾਬੀ'],
+  [/[\u0980-\u09ff]/u, 'bn', '\u09ac\u09be\u0982\u09b2\u09be'], [/[\u0600-\u06ff]/u, 'ar', '\u0627\u0644\u0639\u0631\u0628\u064a\u0629'], [/[\u0900-\u097f]/u, 'hi', '\u0939\u093f\u0928\u094d\u0926\u0940'],
+  [/[\u3040-\u30ff]/u, 'ja', '\u65e5\u672c\u8a9e'], [/[\uac00-\ud7af]/u, 'ko', '\ud55c\uad6d\uc5b4'], [/[\u4e00-\u9fff]/u, 'zh', '\u4e2d\u6587'],
+  [/[\u0400-\u04ff]/u, 'ru', '\u0440\u0443\u0441\u0441\u043a\u0438\u0439'], [/[\u0590-\u05ff]/u, 'he', '\u05e2\u05d1\u05e8\u05d9\u05ea'], [/[\u0e00-\u0e7f]/u, 'th', '\u0e44\u0e17\u0e22'],
+  [/[\u0b80-\u0bff]/u, 'ta', '\u0ba4\u0bae\u0bbf\u0bb4\u0bcd'], [/[\u0370-\u03ff]/u, 'el', '\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac'], [/[\u0a00-\u0a7f]/u, 'pa', '\u0a2a\u0a70\u0a1c\u0a3e\u0a2c\u0a40'],
 ];
 /** The language a message is written in, when its letters say so (most of its letters in that script). */
 export function scriptOf(text: string): { code: string; name: string } | null {

@@ -83,6 +83,86 @@ function parseVocab(s: string | null): Vocab {
 const vocabText = (v: Vocab) => { const out: string[] = []; for (const [w, e] of v) out.push(`${w}\t${e.df}\t${e.segs.join(',')}`); return out.join('\n'); };
 const vocabCost = (v: Vocab) => { let n = 64; for (const w of v.keys()) n += w.length * 2 + 120; return n; };
 
+/* The rows of the postings of a question's words: one per piece, its key (file × 2^20 + its place; the file's name
+   NAME_PIECE) and, in one flat array, the counts of the words (column per word) and the piece's length (last column).
+   Read digit by digit: no string per posting. (Kept apart from the question's other work, so what the engine compiles
+   for a hot loop stays small.) */
+function postingRows(raws: string[], rawWord: number[], L: number): { keys: number[]; tfs: Float64Array } {
+  const row = new Map<number, number>(), keys: number[] = [];
+  let tfs = new Float64Array(256 * L);
+  for (let r = 0; r < raws.length; r++) {
+    const raw = raws[r], wi = rawWord[r], n = raw.length;
+    let i = 0;
+    while (i < n) {
+      let file = 0, piece = 0, count = 0, len = 0, c = raw.charCodeAt(i);
+      while (i < n && c !== 46) { file = file * 10 + c - 48; c = raw.charCodeAt(++i); }
+      c = raw.charCodeAt(++i);
+      if (c === 110) { piece = NAME_PIECE; c = raw.charCodeAt(++i); } else while (i < n && c !== 46) { piece = piece * 10 + c - 48; c = raw.charCodeAt(++i); }
+      c = raw.charCodeAt(++i);
+      while (i < n && c !== 46) { count = count * 10 + c - 48; c = raw.charCodeAt(++i); }
+      c = raw.charCodeAt(++i);
+      while (i < n && c !== 32) { len = len * 10 + c - 48; c = raw.charCodeAt(++i); }
+      i++;
+      const key = file * 1048576 + piece;
+      let k = row.get(key);
+      if (k === undefined) {
+        k = keys.length; keys.push(key); row.set(key, k);
+        if ((k + 1) * L > tfs.length) { const t = new Float64Array(tfs.length * 2); t.set(tfs); tfs = t; }
+        tfs[k * L + L - 1] = len;
+      }
+      tfs[k * L + wi] = count;
+    }
+  }
+  return { keys, tfs };
+}
+
+/* The files whose name holds a word of the question as asked. */
+function namedFiles(keys: number[], tfs: Float64Array, L: number, qsAt: number[]): Set<number> {
+  const named = new Set<number>();
+  for (let k = 0; k < keys.length; k++) {
+    if (keys[k] % 1048576 !== NAME_PIECE) continue;
+    for (const i of qsAt) if (tfs[k * L + i] > 0) { named.add(Math.floor(keys[k] / 1048576)); break; }
+  }
+  return named;
+}
+
+/* Each piece scored as the search scores it (find.ts retrieve): BM25 over the question's word groups, and how sure
+   (the share of the question's weight it holds, in tenths). */
+function scoreRows(keys: number[], tfs: Float64Array, L: number, G: number[][], idfs: number[], lws: number[], kin: boolean[], heldOf: number[], total: number, avg: number, named: Set<number>): { sure: Float64Array; score: Float64Array } {
+  const n = keys.length, sure = new Float64Array(n), score = new Float64Array(n);
+  for (let k = 0; k < n; k++) {
+    let sc = 0, held = 0;
+    const base = k * L, plen = tfs[base + L - 1];
+    for (let gi = 0; gi < G.length; gi++) {
+      let best = 0, bestI = -1;
+      const g = G[gi];
+      for (let j = 0; j < g.length; j++) { const i = g[j], f = tfs[base + i]; if (!f) continue; const v = idfs[i] * lws[i] * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * plen / avg)); if (v > best) { best = v; bestI = i; } }
+      if (best) { sc += best; held += heldOf[gi] * (kin[bestI] ? lws[bestI] : 1); }
+    }
+    sure[k] = Math.round(Math.min(1, held / total) * 10);
+    score[k] = sc * (named.has(Math.floor(keys[k] / 1048576)) ? 1.6 : 1);
+  }
+  return { sure, score };
+}
+
+/* The best `want` files by their best piece (surest, then highest score, then first indexed), and the best 6 pieces of
+   each (not its name), as a sort of every piece would give them, without sorting every piece. */
+function bestFiles(keys: number[], sure: Float64Array, score: Float64Array, want: number): { ids: number[]; need: Map<number, Set<number>> } {
+  const before = (a: number, b: number) => sure[b] - sure[a] || score[b] - score[a] || keys[a] - keys[b];
+  const top = new Map<number, number>();
+  for (let k = 0; k < keys.length; k++) { const id = Math.floor(keys[k] / 1048576), t = top.get(id); if (t === undefined || before(k, t) < 0) top.set(id, k); }
+  const ids = [...top.values()].sort(before).slice(0, want).map(k => Math.floor(keys[k] / 1048576));
+  const chosen = new Map<number, number[]>(ids.map(id => [id, []]));
+  for (let k = 0; k < keys.length; k++) chosen.get(Math.floor(keys[k] / 1048576))?.push(k);
+  const need = new Map<number, Set<number>>();
+  for (const [id, ks] of chosen) {
+    const s = new Set<number>();
+    for (const k of ks.sort(before)) { const pi = keys[k] % 1048576; if (pi !== NAME_PIECE) s.add(pi); if (s.size >= 6) break; }
+    need.set(id, s);
+  }
+  return { ids, need };
+}
+
 /** The folder index. Every call is safe to make at any time: calls run one after another. Writes are kept in memory
  *  and flushed together (when more than `flushBytes` wait, on flush(), and before a search sees them it reads them
  *  from memory), so a crash loses at most the files added since the last flush, never half a file. */
@@ -247,57 +327,15 @@ export class FolderIndex {
         if (!e) continue;
         for (const s of e.segs) { const raw = await this.read(`fx.s:${w}:${s}`); if (raw) { raws.push(raw); rawWord.push(at.get(w)!); } }
       }
-      const row = new Map<number, number>(), keys: number[] = [];
-      let tfs = new Float64Array(256 * L);
-      for (let r = 0; r < raws.length; r++) {
-        const raw = raws[r], wi = rawWord[r];
-        let i = 0;
-        while (i < raw.length) {
-          let j = raw.indexOf(' ', i); if (j < 0) j = raw.length;
-          const d1 = raw.indexOf('.', i), d2 = raw.indexOf('.', d1 + 1), d3 = raw.indexOf('.', d2 + 1);
-          const key = Number(raw.slice(i, d1)) * 1048576 + (raw.charCodeAt(d1 + 1) === 110 ? NAME_PIECE : Number(raw.slice(d1 + 1, d2)));
-          let k = row.get(key);
-          if (k === undefined) {
-            k = keys.length; keys.push(key); row.set(key, k);
-            if ((k + 1) * L > tfs.length) { const t = new Float64Array(tfs.length * 2); t.set(tfs); tfs = t; }
-            tfs[k * L + L - 1] = Number(raw.slice(d3 + 1, j));
-          }
-          tfs[k * L + wi] = Number(raw.slice(d2 + 1, d3));
-          i = j + 1;
-        }
-      }
+      const { keys, tfs } = postingRows(raws, rawWord, L);
       raws.length = 0;
       const G = groups.map(g => g.map(w => at.get(w)!)), idfs = W.map(idf), lws = W.map(w => lw.get(w) ?? 1), kin = W.map(w => lw.has(w));
       const heldOf = G.map(g => Math.max(...g.filter(i => !kin[i]).map(i => idfs[i]), 0));
       const qsAt = qs.map(q => at.get(q)).filter((i): i is number => i !== undefined);
       /* a question that names the file favours it, as the search does (its name is a piece of its own) */
-      const named = new Set<number>();
-      for (let k = 0; k < keys.length; k++) if (keys[k] % 1048576 === NAME_PIECE && qsAt.some(i => tfs[k * L + i] > 0)) named.add(Math.floor(keys[k] / 1048576));
-      const n = keys.length, sure = new Float64Array(n), score = new Float64Array(n);
-      for (let k = 0; k < n; k++) {
-        let sc = 0, held = 0;
-        const base = k * L, plen = tfs[base + L - 1];
-        for (let gi = 0; gi < G.length; gi++) {
-          let best = 0, bestI = -1;
-          for (const i of G[gi]) { const f = tfs[base + i]; if (!f) continue; const v = idfs[i] * lws[i] * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * plen / avg)); if (v > best) { best = v; bestI = i; } }
-          if (best) { sc += best; held += heldOf[gi] * (kin[bestI] ? lws[bestI] : 1); }
-        }
-        sure[k] = Math.round(Math.min(1, held / total) * 10);
-        score[k] = sc * (named.has(Math.floor(keys[k] / 1048576)) ? 1.6 : 1);
-      }
-      const order = Array.from({ length: n }, (_, k) => k).sort((a, b) => sure[b] - sure[a] || score[b] - score[a] || keys[a] - keys[b]);
-      const want = o.files ?? 18, ids: number[] = [], seen = new Set<number>();
-      for (const k of order) { const id = Math.floor(keys[k] / 1048576); if (seen.has(id)) continue; seen.add(id); ids.push(id); if (ids.length >= want) break; }
-      /* the best pieces of each file chosen (the search shows at most 4 of one file), so a file of more than one
-         page is loaded only in the pages that hold them */
-      const need = new Map<number, Set<number>>();
-      for (const k of order) {
-        const id = Math.floor(keys[k] / 1048576);
-        if (!seen.has(id)) continue;
-        let s = need.get(id); if (!s) need.set(id, s = new Set());
-        const pi = keys[k] % 1048576;
-        if (s.size < 6 && pi !== NAME_PIECE) s.add(pi);
-      }
+      const named = namedFiles(keys, tfs, L, qsAt);
+      const { sure, score } = scoreRows(keys, tfs, L, G, idfs, lws, kin, heldOf, total, avg, named);
+      const { ids, need } = bestFiles(keys, sure, score, o.files ?? 18);
       /* (loaded in the order they were indexed, as the search over every file meets them, so ties fall the same way) */
       ids.sort((a, b) => a - b);
       const docs: Doc[] = [];

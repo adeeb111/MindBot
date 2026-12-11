@@ -24,7 +24,7 @@ const isCJK = (cp: number) => (cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3400 &&
 /** Text to word-piece ids: cleaned, lower case and without accents (as the model was made), split at spaces and
  *  punctuation, each word into the longest pieces the model knows. Unknown words are left out. */
 export function pieces(t: Tok, text: string, most = 512): number[] {
-  let s = text.replace(/[\u0000�]|[\p{Cc}]/gu, c => (/\s/.test(c) ? ' ' : ''));
+  let s = text.replace(/[\u0000\ufffd]|[\p{Cc}]/gu, c => (/\s/.test(c) ? ' ' : ''));
   s = [...s].map(c => (isCJK(c.codePointAt(0)!) ? ` ${c} ` : c)).join('');
   if (t.lower) s = s.toLowerCase();
   if (t.accents) s = s.normalize('NFD').replace(/\p{Mn}/gu, '');

@@ -22,7 +22,7 @@ const SIGNS: [Kind, RegExp[]][] = [
   ['cv', [/\bcurriculum vitae\b/g, /\bresume\b|\brésumé\b/g, /\bwork experience\b/g, /\beducation\b/g, /\bskills\b/g, /\breferences\b/g]],
   ['statement', [/\bstatement\b/g, /\bopening balance\b/g, /\bclosing balance\b/g, /\baccount (number|no)\b/g, /\btransactions?\b/g]],
   ['report', [/\breport\b/g, /\bexecutive summary\b/g, /\bintroduction\b/g, /\bconclusions?\b/g, /\bfindings\b/g, /\brecommendations\b/g]],
-  ['form', [/\bplease (fill|complete|print)\b/g, /\bapplication form\b/g, /\bsignature\s*[:_]/g, /\bdate of birth\b/g, /☐|□|\[ \]/g]],
+  ['form', [/\bplease (fill|complete|print)\b/g, /\bapplication form\b/g, /\bsignature\s*[:_]/g, /\bdate of birth\b/g, /\u2610|\u25a1|\[ \]/g]],
   ['letter', [/^dear\b/gm, /\bdear (sir|madam|mr|ms|mrs|dr)\b/g, /\bsincerely\b/g, /\b(kind |best )?regards\b/g, /\byours (truly|faithfully)\b/g]],
 ];
 const KIND_WORDS: [Kind, RegExp][] = [
@@ -31,7 +31,7 @@ const KIND_WORDS: [Kind, RegExp][] = [
 ];
 
 /* (a currency named by its code stays that currency: CAD 1,000 and USD 500 are never one total; a bare "$" is kept as "$") */
-const CUR: [RegExp, string][] = [[/\bcad\b|c\$|ca\$/i, 'CA$'], [/\busd\b|us\$/i, 'US$'], [/\baud\b|a\$/i, 'AU$'], [/\$/, '$'], [/€|eur/i, '€'], [/£|gbp/i, '£'], [/৳|bdt|tk\.?/i, '৳'], [/₹|inr|rs\.?/i, '₹']];
+const CUR: [RegExp, string][] = [[/\bcad\b|c\$|ca\$/i, 'CA$'], [/\busd\b|us\$/i, 'US$'], [/\baud\b|a\$/i, 'AU$'], [/\$/, '$'], [/\u20ac|eur/i, '\u20ac'], [/£|gbp/i, '£'], [/\u09f3|bdt|tk\.?/i, '\u09f3'], [/\u20b9|inr|rs\.?/i, '\u20b9']];
 /** What an amount is worth, however it is grouped: 1,234.50, 1,23,456.00, 1 234,50, 1.234,56. */
 export function money(s: string): number {
   const x = s.replace(/[\s']/g, '');
@@ -48,13 +48,13 @@ function totalOf(d: Doc): { total?: Amount; owed?: Amount } {
   let billed: { rank: number; a: Amount } | undefined, owed: { rank: number; a: Amount } | undefined;
   for (const u of d.units.slice(0, 4)) {
     const text = u.text.slice(0, 12_000);
-    for (const m of text.matchAll(/(?<!\bsub[\s-]?)\b(amount due|balance due|total due|grand total|total amount|invoice total|amount payable|total)\b\s*(?:\([^)]{0,12}\))?\s*[:\-–]?\s*((?:[A-Z]{3}|US\$|C\$|[$€£৳₹]|Tk\.?|Rs\.?)?\s*)(\d[\d.,]*(?: \d{3})*(?:[.,]\d{1,2})?)\s*((?:[A-Z]{3}\b)?)/gi)) {
+    for (const m of text.matchAll(/(?<!\bsub[\s-]?)\b(amount due|balance due|total due|grand total|total amount|invoice total|amount payable|total)\b\s*(?:\([^)]{0,12}\))?\s*[:\-\u2013]?\s*((?:[A-Z]{3}|US\$|C\$|[$\u20ac£\u09f3\u20b9]|Tk\.?|Rs\.?)?\s*)(\d[\d.,]*(?: \d{3})*(?:[.,]\d{1,2})?)\s*((?:[A-Z]{3}\b)?)/gi)) {
       const rank = TOTAL_LABELS.indexOf(m[1].toLowerCase()), figure = m[3].replace(/[.,]+$/, ''), value = money(figure);
       /* (an explicit zero is kept: "Balance due: 0.00" says nothing is owed) */
       if (Number.isNaN(value) || !/\d/.test(figure)) continue;
       const curText = `${m[2]}${m[4]}`;
       /* a bare "Total 2" is a column's heading and the row after it, not an amount */
-      if (!curText.trim() && !/[.,]\d{2}$/.test(figure) && !/[:\-–]\s*\d/.test(m[0])) continue;
+      if (!curText.trim() && !/[.,]\d{2}$/.test(figure) && !/[:\-\u2013]\s*\d/.test(m[0])) continue;
       const currency = CUR.find(([r]) => r.test(curText))?.[1] ?? (/\$/.test(text) ? '$' : '');
       /* of two with the same label the last is the whole (page totals come before it) */
       const a = { value, currency, where: u.where, page: u.page };
@@ -71,7 +71,7 @@ const SUFFIX = /\b(Ltd|Limited|Inc|Incorporated|Corp|Corporation|LLC|LLP|GmbH|pl
 function partiesOf(d: Doc): string[] {
   const out = new Set<string>();
   const text = d.units.slice(0, 3).map(u => u.text.slice(0, 8000)).join('\n');
-  for (const m of text.matchAll(/\b((?:[A-Z][A-Za-z0-9&'’.-]*\s+){0,4}[A-Z][A-Za-z0-9&'’.-]*)\s+(Ltd|Limited|Inc|Incorporated|Corp|Corporation|LLC|LLP|GmbH|plc|PLC|Co|Company|Group|Pvt)\b\.?/g)) out.add(`${m[1]} ${m[2]}`.trim());
+  for (const m of text.matchAll(/\b((?:[A-Z][A-Za-z0-9&'\u2019.-]*\s+){0,4}[A-Z][A-Za-z0-9&'\u2019.-]*)\s+(Ltd|Limited|Inc|Incorporated|Corp|Corporation|LLC|LLP|GmbH|plc|PLC|Co|Company|Group|Pvt)\b\.?/g)) out.add(`${m[1]} ${m[2]}`.trim());
   for (const m of text.matchAll(/\b(?:bill(?:ed)? to|sold to|ship to|from|vendor|supplier|client|customer|payee|landlord|tenant|employer|employee|attn|attention|contact|prepared (?:by|for)|signed by|submitted by|approved by|project|account holder|patient|doctor|physician)\s*[:\-]\s*([A-Z][^\n,.;:]{1,60})/gi)) out.add(m[1].trim());
   for (const m of text.matchAll(/\bbetween\s+([A-Z][^,;()\n]{1,60}?)\s+(?:\([^)]*\)\s*)?and\s+([A-Z][^,;()\n.]{1,60})/g)) { out.add(m[1].trim()); out.add(m[2].trim()); }
   return [...out].filter(p => p.length >= 3 && !/^(the|this|our|your|page|date|total|invoice)\b/i.test(p)).slice(0, 12);
@@ -162,8 +162,8 @@ export function askOf(text: string, docs: Doc[], now = new Date(), /** words tha
     if ((plainQ.includes(` ${k} `) || (first.length >= 4 && plainQ.includes(` ${first} `))) && (!party || k.length > sameName(party).length)) party = p;
   }
   const span = whenSaid(text, now), num = (x: string) => money(x.replace(/[^\d.,]/g, ''));
-  const over = /\b(?:over|above|more than|greater than|at least|exceeding|>\s?=?)\s*[$€£৳₹]?\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/i.exec(text);
-  const under = /\b(?:under|below|less than|at most|<\s?=?)\s*[$€£৳₹]?\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/i.exec(text);
+  const over = /\b(?:over|above|more than|greater than|at least|exceeding|>\s?=?)\s*[$\u20ac£\u09f3\u20b9]?\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/i.exec(text);
+  const under = /\b(?:under|below|less than|at most|<\s?=?)\s*[$\u20ac£\u09f3\u20b9]?\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/i.exec(text);
   const sum = /\b(how much|total|sum|spent|spend|paid|pay|owe|owed|add up)\b/i.test(text);
   /* "everything about Sam Lee", "files mentioning Project Falcon": every file that names them */
   const about = /\b(everything|anything|all|files?|documents?|papers?)\b.{0,30}\b(about|on|for|from|with|mentioning|related to|naming)\b|\bwhat do (?:i|we) have (?:on|about|for)\b/i.test(text);
@@ -192,7 +192,7 @@ export function restOf(text: string, party: string | undefined, span: Span | nul
   if (span) s = s.replace(span.said, ' ');
   for (const [, r] of KIND_WORDS) s = s.replace(new RegExp(r.source, 'g'), ' ');
   const name = new Set(party ? `${sameName(party)} ${party.toLowerCase()}`.split(/[^\p{L}\p{N}]+/u) : []);
-  return s.replace(/[$€£৳₹<>]?=?\s*\b\d[\d,.]*k?\b(?!-)/g, ' ').replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}-]+/u).filter(w => w.length > 1 && !ASKING.has(w) && !name.has(w) && !/^(ltd|limited|inc|corp|llc|llp|gmbh|plc|co|group|pvt|usd|cad|eur|gbp|bdt|dollars?|euros?|taka)$/.test(w));
+  return s.replace(/[$\u20ac£\u09f3\u20b9<>]?=?\s*\b\d[\d,.]*k?\b(?!-)/g, ' ').replace(/['\u2019]s\b/g, '').split(/[^\p{L}\p{N}-]+/u).filter(w => w.length > 1 && !ASKING.has(w) && !name.has(w) && !/^(ltd|limited|inc|corp|llc|llp|gmbh|plc|co|group|pvt|usd|cad|eur|gbp|bdt|dollars?|euros?|taka)$/.test(w));
 }
 
 /** The files that fit, with their facts. */

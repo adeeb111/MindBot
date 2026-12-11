@@ -1,6 +1,6 @@
 /* Reusable reasoning, apart from any one kind of question (each app brings the facts; these work on any of them):
-     path       a chain through a relation that carries over ("manages", "is part of"): A → B → C
-     reach      the same through links that go both ways ("connects to"): router A … router C
+     path       a chain through a relation that carries over ("manages", "is part of"): A -> B -> C
+     reach      the same through links that go both ways ("connects to"): router A ... router C
      total      adding amounts of one unit only, never mixing currencies
    Every result says how sure it is (Truth): said (a fact as given), inferred (worked out through others), false
    (said not to hold), unknown (nothing settles it). */
@@ -8,7 +8,7 @@ export type Truth = 'said' | 'inferred' | 'false' | 'unknown' | 'conflicting' | 
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** The chain from `from` to `to` along directed links [a, b] (a → b), shortest first, or null. */
+/** The chain from `from` to `to` along directed links [a, b] (a -> b), shortest first, or null. */
 export function path(links: [string, string][], from: string, to: string): string[] | null {
   const queue: string[][] = [[from]], seen = new Set([from.toLowerCase()]);
   while (queue.length) {
