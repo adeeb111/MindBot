@@ -7,6 +7,17 @@ const maxBytes = 16 * 1024 * 1024;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
 /** Node host adapter. Use a private, host-authorized directory and a separate file per trust boundary. */
+/** Rows of evidence each lesson or clause depends on. A body that is not valid JSON has none, so a raw write never fails inside a trigger. */
+const DEPENDENCY_VIEW = `CREATE VIEW dependency_rows AS
+            SELECT m.namespace, json_extract(r.value,'$.source') AS source,
+              json_extract(r.value,'$.revision') AS revision, json_extract(r.value,'$.id') AS evidence,
+              'lesson' AS kind, l.key AS dependent
+            FROM cognitive_memory m, json_each(CASE WHEN json_valid(m.body) THEN m.body ELSE '{}' END,'$.dependencies') l, json_each(l.value) r
+            UNION ALL
+            SELECT m.namespace, json_extract(c.value,'$.source'), json_extract(c.value,'$.revision'),
+              json_extract(c.value,'$.id'), 'clause', json_extract(c.value,'$.id')
+            FROM cognitive_memory m, json_each(CASE WHEN json_valid(m.body) THEN m.body ELSE '{}' END,'$.clauses') c;`;
+
 export class SQLiteStore implements LocalStore {
   private readonly db: DatabaseSync;
   private generation: number | undefined;
@@ -31,25 +42,17 @@ export class SQLiteStore implements LocalStore {
           ) STRICT;
           PRAGMA user_version=1;
         `);
-      } else if (version !== 1 && version !== 2) {
+      } else if (version !== 1 && version !== 2 && version !== 3) {
         throw new Error("Unsupported memory database version");
       }
-      if (version !== 2) {
+      if (version === 0 || version === 1) {
         this.db.exec(`
           CREATE TABLE evidence_dependencies (
             namespace TEXT NOT NULL, source TEXT NOT NULL, revision TEXT NOT NULL,
             evidence TEXT NOT NULL, kind TEXT NOT NULL, dependent TEXT NOT NULL,
             PRIMARY KEY(namespace, source, revision, evidence, kind, dependent)
           ) WITHOUT ROWID, STRICT;
-          CREATE VIEW dependency_rows AS
-            SELECT m.namespace, json_extract(r.value,'$.source') AS source,
-              json_extract(r.value,'$.revision') AS revision, json_extract(r.value,'$.id') AS evidence,
-              'lesson' AS kind, l.key AS dependent
-            FROM cognitive_memory m, json_each(m.body,'$.dependencies') l, json_each(l.value) r
-            UNION ALL
-            SELECT m.namespace, json_extract(c.value,'$.source'), json_extract(c.value,'$.revision'),
-              json_extract(c.value,'$.id'), 'clause', json_extract(c.value,'$.id')
-            FROM cognitive_memory m, json_each(m.body,'$.clauses') c;
+          ${DEPENDENCY_VIEW}
           INSERT OR IGNORE INTO evidence_dependencies SELECT * FROM dependency_rows;
           CREATE TRIGGER insert_dependencies AFTER INSERT ON cognitive_memory BEGIN
             INSERT OR IGNORE INTO evidence_dependencies SELECT * FROM dependency_rows WHERE namespace=NEW.namespace;
@@ -64,6 +67,7 @@ export class SQLiteStore implements LocalStore {
           PRAGMA user_version=2;
         `);
       }
+      if (version !== 3) this.db.exec(`DROP VIEW IF EXISTS dependency_rows; ${DEPENDENCY_VIEW} PRAGMA user_version=3;`);
       this.db.exec("COMMIT");
     } catch (error) {
       this.db.close();

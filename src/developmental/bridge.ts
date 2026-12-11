@@ -46,7 +46,7 @@ export function createResearchBridge(engine: MindBotV2, enabled = false) {
         if (negotiated) return error(requestId, -32600, "Already initialized");
         negotiated = true;
         return response({ protocolVersion: protocol, capabilities: { tools: {} },
-          serverInfo: { name: "mindbot-research", version: "0.1.0" } });
+          serverInfo: { name: "mindbot-research", version: "1.1.0" } });
       case "ping":
         return response({});
       case "tools/list":

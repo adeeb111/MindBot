@@ -1,6 +1,6 @@
 # MindBot V2 implementation tracker
 
-Current implementation branch: `codex/developmental-runtime`. Earlier phase reports below describe historical snapshots. The current Node and browser runtimes share the paragraph reader, chat dialogue and durable learning engine. The full regression suite remains deferred at the founder's request. Independent qualification awaits an external examiner.
+Version 1.1.0 lives on `main`. It combines Codex's `codex/developmental-runtime` work with the language, perception and chat work from `claude/v2-perception-language`. See "MindBot 1.1 on main" at the end for the current state and Adeeb's priority list. Earlier phase reports below describe historical snapshots. The real vitest suite and independent qualification are still outstanding.
 
 ## Use the integrated runtime
 
@@ -120,3 +120,53 @@ Scope-specific identity resolution groups explicit same-entity links, returns am
 Validation on this branch includes TypeScript compilation, a static site build, the repository comment check and opening the Node playground against SQLite. Full regression testing and independent qualification remain deferred. The next outstanding engineering items include migration of the remaining legacy semantic callers, semantic-role validation for generation, and generalization and review across more complex curricula.
 
 The Node SDK can import a reported revision from legacy SemanticMemory into managed MIR evidence. Transfer, tool-use and causal statements have a constrained English realization with a separate grammar check for scope, polarity, modality, semantic roles, quantities and units. Unsupported meanings return structured evidence without a generated sentence. The learner remains experimental. Complex open-ended acquisition, migration of every historical caller, and independent qualification are incomplete.
+
+## MindBot 1.1 on main
+
+`main` now holds Codex's six unmerged commits from `codex/developmental-runtime` plus the work from `claude/v2-perception-language`. `research/developmental-learning` was already merged through PR 1. The package version is 1.1.0. No tag or release was made.
+
+### Added in this round
+
+- **Language learning** (`src/developmental/language.ts`, `script.ts`). Learns word meanings, word order and function words from example sentences in any script. Segments spaced and unspaced scripts. Keeps closed-book conclusions after a source is closed and drops them when a word they rest on is forgotten. Memory is validated on open, so a tampered snapshot is rejected.
+- **English grammar pack** (`grammar.ts`). Data, not code: verb forms, plurals, articles and agreement, so learned words form sentences. Only English ships. Other languages are learned from examples; packs for the top 10 languages are not written yet.
+- **Language Academy** (`academy.ts`). Sleep review consolidates and demotes learned items within a time budget and can be stopped. An optional Mentor can answer gaps; it is off by default and weighted below the user's own text.
+- **Perception SDK** (`src/sdk/perception.ts`, `tesseract-ocr.ts`). OCR and document reading sit outside the core as a host adapter. Page, pixel, pass and time budgets are hard limits. A slow OCR language list returns empty after 2 s instead of hanging. PDFBrick ships 21 OCR languages, not the 37 the spec assumed.
+- **Chat page**. Short bubbles, Seen under the newest message only, typing dots, jump to latest, the last 2000 messages kept and paged, thumbs up or down that change which reply styles are used. File reads share one 4 s limit and the reply says when files were skipped.
+- **Tests and checks**. `tests/language-v2.test.ts` (9), `tests/v2-combined.test.ts` (4, covering Codex's `/study` lessons and preferences together with language memory, reopen, forgetting and tampering), and `scripts/language-verification.ts`.
+- **Logo options**. Three mind logos in `site/logo-options/` for Adeeb to pick from. `site/logo.svg` is unchanged until he picks.
+
+### Fixed in review
+
+Two review passes found 16 problems, all fixed. Highlights: forgetting a source left closed-book facts behind; a stale language model cache; sleep took 2.5 s (now under 20 ms); one rebuild took 6.3 s for 1500 long sentences (now 1.4 s); a word cache could grow by about 700 MB (now capped); OCR line grouping was quadratic; a plural subject got a singular noun; the chat showed a stale chip after reload, thanked twice for one dislike and could wait 8 s on hung files (now 4 s with a plain message).
+
+Codex's schema 2 triggers failed on any memory body that was not valid JSON, which broke the crash-recovery test. Schema 3 skips such bodies in the dependency view. A schema 2 database upgrades on open and keeps its dependency index.
+
+### Check of the combined result
+
+Run with Node 22 and a small vitest stand-in, because `npm ci` was not run (it installs the listed packages and needs Adeeb's yes). The real vitest suite has not run on 1.1.
+
+| Check | Old main (f6f65c6) | 1.1 |
+| --- | ---: | ---: |
+| Tests passing | 171/173 | 184/186 |
+| TypeScript errors in src, site, scripts (missing packages aside) | not run | 0 |
+| Research experiment (closed book, restart, contradict, forget) | not run | 3, 3, 2, 0 for both learners; 0 for the three baselines |
+| Language verification answers | not run | all correct, 0 wrong |
+
+The same two tests fail on both: one needs the `pdf-lib` package and one uses a matcher the stand-in lacks. Two test files cannot load without packages on either. Timings were taken on a 4-core Xeon, not a 4 GB dual-core machine. The verification data is synthetic.
+
+### Adeeb's remaining priorities
+
+| # | Priority | Status |
+| --- | --- | --- |
+| 1 | Complete V2 architecture | Partly. Core, education, SDK and app layers are separated and merged. Legacy semantic stores are only partly migrated. |
+| 2 | Foundational English education and linguistic resources | Partly. English grammar pack and examples-based learning work. No large lexicon ships; NextKB was checked (CC BY 4.0, needs attribution) and is too big for a 4 GB machine. |
+| 3 | Multilingual learning mechanisms | Partly. Any script can be learned from examples and aligned translations. No grammar packs beyond English. |
+| 4 | PDFBrick OCR and document extraction | Partly. The SDK adapter and budgets are done. It has not been run inside PDFBrick. |
+| 5 | Portable education packages | Started. Grammar packs are validated data. No pack format for sharing learned memory yet. |
+| 6 | Stabilize the shared SDK | Partly. Perception and research APIs are in place. No versioned API contract yet. |
+| 7 | Independent learning and generalization experiments | Partly. The research experiment and language verification pass. Data is synthetic and the examiner is not independent yet. |
+| 8 | Regression, security and performance testing | Partly. Stand-in suite, typecheck, two reviews and timings done. Real vitest suite, browser run and low-end hardware run are still needed. |
+
+### Next
+
+Run `npm ci` and `npm test` with Adeeb's yes, then the site build in a real browser. Pick a logo. Write grammar packs for the next languages. Run the perception adapter inside PDFBrick.
