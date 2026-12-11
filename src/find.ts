@@ -19,11 +19,11 @@ const QUIET = new Set(('a an and are as at be been but by can could did do does 
   'whose why will with would you your about any all find get give list much many say says said need want know let lets one ones some ' +
   'pdfbrick file files document documents page pages much many lot lots so too very just really also any there here its im get got cant dont doesnt isnt please ok okay hi hey thanks thank i\'m it\'s').split(' '));
 
-/** The words of a text that carry meaning, plain and lower case ("Invoices," → "invoice"). Numbers stay as written. */
+/** The words of a text that carry meaning, plain and lower case ("Invoices," -> "invoice"). Numbers stay as written. */
 /* (a word is a letter or digit, then letters, digits, apostrophes, stops and dashes: the text is split on everything
    else, and a piece's leading apostrophes, stops and dashes go, which is the word a match from its first letter or
    digit would give; no match object per word, the costliest part of reading a file) */
-const NOT_WORD = /[^\p{L}\p{N}'’.-]+/u;
+const NOT_WORD = /[^\p{L}\p{N}'\u2019.-]+/u;
 const EDGE = (c: number) => c === 39 || c === 8217 || c === 46 || c === 45;
 export function terms(text: string): string[] {
   const out: string[] = [];
@@ -35,8 +35,8 @@ export function terms(text: string): string[] {
     while (a < piece.length && EDGE(piece.charCodeAt(a))) a++;
     if (a >= piece.length) continue;
     let w = a ? piece.slice(a) : piece;
-    if (EDGE(w.charCodeAt(w.length - 1))) w = w.replace(/['’.-]+$/, '');
-    if (w.endsWith("'s") || w.endsWith('’s')) w = w.slice(0, -2);
+    if (EDGE(w.charCodeAt(w.length - 1))) w = w.replace(/['\u2019.-]+$/, '');
+    if (w.endsWith("'s") || w.endsWith('\u2019s')) w = w.slice(0, -2);
     /* "Wi-Fi" is "wifi", "e-mail" is "email" (a number such as 2026-03-04 keeps its dashes) */
     if (w.length <= 12 && w.includes('-') && /^\p{L}[\p{L}-]*-\p{L}+$/u.test(w)) w = w.replace(/-/g, '');
     if (!w || QUIET.has(w) || w.length > 40) continue;
@@ -48,7 +48,7 @@ export function terms(text: string): string[] {
 /** A word without its ending, so "invoices", "invoiced" and "invoicing" are found as one. */
 export function stem(w: string): string {
   if (w.length <= 4 || /\d/.test(w)) return w;
-  /* expire, expires, expired → expir: a final e goes too, so every form is one word */
+  /* expire, expires, expired -> expir: a final e goes too, so every form is one word */
   let r = w;
   if (r.endsWith('ies')) r = `${r.slice(0, -3)}y`;
   if (r.endsWith('sses')) r = r.slice(0, -2);
@@ -310,7 +310,7 @@ export function sentencesOf(t: string): string[] {
   let start = 0;
   /* a stop, then space, then a capital, a digit or an opening quote: a sentence ends there, unless the stop ends a
      short form such as "Inc." */
-  for (const m of t.matchAll(/[.!?]\s+(?=[\p{Lu}\p{N}"“(])/gu)) {
+  for (const m of t.matchAll(/[.!?]\s+(?=[\p{Lu}\p{N}"\u201c(])/gu)) {
     const end = m.index! + 1;
     if (ABBR.test(t.slice(start, end))) continue;
     out.push(t.slice(start, end).trim()); start = m.index! + m[0].length;
@@ -332,24 +332,24 @@ export function quoteAnswer(question: string, ps: Passage[], m?: Meaning | null)
   const asksWhen = /\b(when|date|deadline|until|expire|end)\b/i.test(question), asksLong = /\bhow (long|much time|many (days|weeks|months|years|hours|minutes))\b/i.test(question), asksMuch = !asksLong && /\b(how much|how many|total|amount|cost|price|rent|fees?|payments?|deposit|salary|wages?|pay|tax|balance|due|rate)\b/i.test(question);
   const lines = good.map(p => {
     const qv = m?.embed(question);
-    const best = sentencesOf(p.text).map(s => ({ s, near: qv && m ? alike(qv, m.embed(s)) : 0 })).map(({ s, near }) => ({ s, n: terms(s).filter(w => qs.has(w) || [...qs].some(q => SAME[q]?.some(x => w.startsWith(x)))).length + 3 * near + (near >= NEAR_LINE ? 4 : 0) + (asksLong && /\d\s*(minutes?|hours?|days?|weeks?|months?|years?)\b/i.test(s) ? 5 : 0) + (asksWhen && datesIn(s).length ? 3 : 0) + (asksMuch ? (!/how many/i.test(question) && /[$€£৳₹]\s?\d|\d[.,]\d{2}\b/.test(s) ? 4 : /\d/.test(s) ? 1 : 0) : 0) })).sort((a, b) => b.n - a.n)[0];
+    const best = sentencesOf(p.text).map(s => ({ s, near: qv && m ? alike(qv, m.embed(s)) : 0 })).map(({ s, near }) => ({ s, n: terms(s).filter(w => qs.has(w) || [...qs].some(q => SAME[q]?.some(x => w.startsWith(x)))).length + 3 * near + (near >= NEAR_LINE ? 4 : 0) + (asksLong && /\d\s*(minutes?|hours?|days?|weeks?|months?|years?)\b/i.test(s) ? 5 : 0) + (asksWhen && datesIn(s).length ? 3 : 0) + (asksMuch ? (!/how many/i.test(question) && /[$\u20ac£\u09f3\u20b9]\s?\d|\d[.,]\d{2}\b/.test(s) ? 4 : /\d/.test(s) ? 1 : 0) : 0) })).sort((a, b) => b.n - a.n)[0];
     /* a whole sentence, so a condition at its end is kept; only a very long one is cut, at a clause, and marked */
     const line = best?.s ?? p.text;
     if (line.length <= 600) return line;
     const cut = line.slice(0, 600), at = Math.max(cut.lastIndexOf('; '), cut.lastIndexOf(', '));
-    return `${cut.slice(0, at > 300 ? at : 600)}…`;
+    return `${cut.slice(0, at > 300 ? at : 600)}\u2026`;
   });
   /* a line that only repeats words of the one before it (a heading) adds nothing */
   const kept = lines.map((l, i) => i === 0 || !lines.slice(0, i).some((o, j) => good[j].path === good[i].path && terms(l).every(w => terms(o).includes(w))));
   return { found: true, text: lines.filter((_, i) => kept[i]).join('\n'), cites: good.filter((_, i) => kept[i]), from: 'files', fixed };
 }
 
-/** Every quoted line in an answer ("…", “…”) must be in a passage it cites, word for word (spacing and case aside). */
+/** Every quoted line in an answer ("...", "...") must be in a passage it cites, word for word (spacing and case aside). */
 export function quotesHold(answer: string, cited: Passage[]): boolean {
   /* (any quote, however short: "No fee" made up is as wrong as a made-up sentence; apostrophes stay, "can't" is not "can") */
-  const flat = (x: string) => x.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
+  const flat = (x: string) => x.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d"]/g, '').replace(/\s+/g, ' ').trim();
   const hay = flat(cited.map(p => p.text).join(' \u0000 '));
-  return [...answer.matchAll(/["“]([^"”]{2,})["”]/g)].every(m => hay.includes(flat(m[1])));
+  return [...answer.matchAll(/["\u201c]([^"\u201d]{2,})["\u201d]/g)].every(m => hay.includes(flat(m[1])));
 }
 
 /** Every value in an answer must be in a passage it cites, with its sign and currency; and when a cited line labels a
@@ -393,14 +393,14 @@ export async function answer(question: string, all: Passage[], ask?: (system: st
 
 export type Intent = 'ask' | 'act' | 'find' | 'hello' | 'help';
 /** A question to answer, files to find, something to do with files, or a greeting. Doing wins when the message asks for
- *  bricks ("combine…", "make … searchable"); a question shape wins otherwise. */
+ *  bricks ("combine...", "make ... searchable"); a question shape wins otherwise. */
 export function intent(text: string, hasSteps: boolean): Intent {
   const s = text.trim().toLowerCase();
   if (/^(hi|hello|hey|salam|thanks|thank you|thx|ok|okay|good (morning|evening|afternoon))\b[!. ]*$/.test(s)) return 'hello';
   if (/^(help|what can you do|how do (i|you) use|how does this work)\b/.test(s)) return 'help';
   if (/^(find|show me|open|where is|where are|look for|search for|locate|which files?)\b/.test(s) && !hasSteps) return 'find';
   const question = /\?\s*$/.test(s) || /^(what|when|where|who|whom|whose|which|why|how|is|are|was|were|did|do|does|has|have|had|should|will|would|tell me|summari[sz]e|explain)\b/.test(s);
-  /* asking for it to be done ("can you combine…", "please make…") is doing; asking about it is a question */
+  /* asking for it to be done ("can you combine...", "please make...") is doing; asking about it is a question */
   const request = /^(can|could|would|will) you\b|^please\b/.test(s);
   /* doing needs a doing word: "wifi password" names a thing, "add a password" asks for one */
   const verb = DOING_VERBS.test(s);
@@ -409,7 +409,7 @@ export function intent(text: string, hasSteps: boolean): Intent {
 }
 const DOING_VERBS = /\b(combine|merge|join|put|make|turn|convert|add|compress|shrink|reduce|rotate|remove|delete|strip|clean|stamp|watermark|number|protect|lock|encrypt|password-protect|ocr|split|keep|reverse|flatten|sign|fit|resize|archive|bundle|stitch|compile|collect|change|export|save|create|build|mark|darken|fix)\b/;
 
-/** The part of a request that names which files ("put all March invoices in one sheet" → "march invoices"): what is
+/** The part of a request that names which files ("put all March invoices in one sheet" -> "march invoices"): what is
  *  left once the doing words are taken out. */
 export function subjectOf(text: string, brickWords: Set<string>): string {
   return terms(text).filter(w => !brickWords.has(w) && !/^(put|make|turn|combine|merge|join|into|together|one|single|each|every|everything|them|then|also|sheet|spreadsheet|workbook|pdf|word|web|summary|copy|smaller|searchable|readable)$/.test(w)).join(' ');

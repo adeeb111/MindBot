@@ -69,7 +69,7 @@ const localeHint: Partial<Record<Script, string>> = { Thai: "th", Lao: "lo", Khm
 export function tokenize(text: string, maxTokens = 256): Token[] {
   const source = normalize(text);
   const out: Token[] = [];
-  const word = /[\p{L}\p{N}\p{M}]+(?:['’\-·\u200C\u200D][\p{L}\p{N}\p{M}]+)*/gu;
+  const word = /[\p{L}\p{N}\p{M}]+(?:['\u2019\-·\u200C\u200D][\p{L}\p{N}\p{M}]+)*/gu;
   for (const match of source.matchAll(word)) {
     if (out.length >= maxTokens) break;
     const runs = mergeUnspaced(splitRuns(match[0], match.index ?? 0));

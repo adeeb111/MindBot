@@ -304,6 +304,14 @@ What a question held, profiled (V8's sampling heap profiler with collected objec
   the C allocator then keeps. Their hot loops are now functions of their own (`postingRows`, `scoreRows`,
   `bestFiles`, `scoreChunks`); the largest compiler memory at once fell from 12.3 MB to 4.8 MB.
 
+**The quiet-spell check had about 65 KB to spare** (heap after a quiet spell, `memory-budget.test.ts`, limit 6 MB).
+What stays is mostly code: 3.2 MB of compiled functions and 2 MB of the modules' own source text, which V8 keeps. A
+source file with even one letter past Latin-1 (a curly quote, an ellipsis, a currency sign, a name in its own script)
+is kept at two bytes a letter, so a 30 KB module cost 60 KB. Those letters are now written as `\u` escapes in strings
+and expressions, and as plain ASCII in comments, in the 23 modules loaded by ordinary turns (code unchanged: each
+file's minified output compared before and after). Spare now: about 340 KB. Left as it was: the chat module (one
+such letter in a line another change owns), `store.ts` and `knowledge.ts` (another round's), about 120 KB more.
+
 Not reached: 30 MB while answering (now about 36) and 12 MB between questions (now about 13 to 14). With V8 held to
 a 1 MB young generation and no optimizing compiler (`--max-semi-space-size=1 --no-opt`, for measuring only) the same
 turns peak at +22 MB for 1,000 files and +13 MB for an empty folder. The rest is V8's: its young generation grows to

@@ -3,7 +3,7 @@
      <space>.mem.v2.index            which pages exist and how many items each holds (keys only, never the items)
      <space>.mem.v2.page.said.417    up to a few hundred Items (contracts.ts), all about one subject and relation head
      <space>.mem.v2.migrated         the migration marker (migrate.ts)
-   A page is found from what is asked ("you" · "car" → one page), so a question reads one page whatever the size.
+   A page is found from what is asked ("you" · "car" -> one page), so a question reads one page whatever the size.
    Only a few pages are kept in memory at once (the most recently used); a scan reads one page at a time and keeps
    nothing. Writes mark the index dirty first and clean after, so a write cut off halfway is found and the index
    rebuilt from the pages on the next open: nothing half-written is ever read as the truth. */

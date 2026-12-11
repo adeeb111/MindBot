@@ -1,8 +1,8 @@
 /* Which thing a name means, without ever merging two things on a guess.
-     "Rogers Inc."   and "Rogers"                 the same name without "Inc."                          → one, said so
-     "Rogers"        and "Rogers Communications"  a shorter form of the name                            → asked
-     "Rogers"  with "Rogers Communications" and "Rogers Sugar" known                                     → asked which
-     "Sam Carter" (from Canada) and "Samuel Carter" (from Brazil)                                       → kept apart
+     "Rogers Inc."   and "Rogers"                 the same name without "Inc."                          -> one, said so
+     "Rogers"        and "Rogers Communications"  a shorter form of the name                            -> asked
+     "Rogers"  with "Rogers Communications" and "Rogers Sugar" known                                     -> asked which
+     "Sam Carter" (from Canada) and "Samuel Carter" (from Brazil)                                       -> kept apart
    A mention is scored against every known entity, with the reason for each score (exact name, the same name ignoring
    case, accents and punctuation, an organisation suffix such as Inc. or Ltd. left off, a possessive, initials, a
    shorter form). Only a clear winner resolves; two close candidates, or one that is only likely, come back as
@@ -59,7 +59,7 @@ export interface Forms { raw: string; plain: string; tokens: string[]; core: str
  *  suffix and a leading "the" gone) and the initials of the core. */
 export function forms(name: string): Forms {
   const raw = name.trim().replace(/\s+/g, ' ');
-  const plain = raw.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’`]/g, '\'').replace(/'s\b/gi, '').replace(/'(?=\s|$)/g, '')
+  const plain = raw.normalize('NFD').replace(/\p{M}/gu, '').replace(/[\u2019`]/g, '\'').replace(/'s\b/gi, '').replace(/'(?=\s|$)/g, '')
     .toLowerCase().replace(/[^\p{L}\p{N}& ]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const tokens = plain ? plain.split(' ') : [];
   const core = tokens[0] === 'the' && tokens.length > 1 ? tokens.slice(1) : [...tokens];

@@ -2,13 +2,13 @@
    that language.
 
      "¿Cuál es la capital de Japón?"
-        ├─ which language: the script, then (for Latin script) the pack's own grammar words and the word list
-        ├─ read: names and the words for capital, country, where… (word list), case and other forms undone with the
-        │        pack (Франции → Франция), into one of the shapes the English stages know:
-        │        "what is the capital of japan"
-        ├─ answer: through the general stage's reader (or the reasoning one), with its source
-        └─ say it: the answer's meaning made into a clause and said with the grammar engine:
-                   "Tokio es la capital de Japón."  Fuente: …
+        \u251c\u2500 which language: the script, then (for Latin script) the pack's own grammar words and the word list
+        \u251c\u2500 read: names and the words for capital, country, where... (word list), case and other forms undone with the
+        \u2502        pack (\u0424\u0440\u0430\u043d\u0446\u0438\u0438 -> \u0424\u0440\u0430\u043d\u0446\u0438\u044f), into one of the shapes the English stages know:
+        \u2502        "what is the capital of japan"
+        \u251c\u2500 answer: through the general stage's reader (or the reasoning one), with its source
+        \u2514\u2500 say it: the answer's meaning made into a clause and said with the grammar engine:
+                   "Tokio es la capital de Japón."  Fuente: ...
 
    It never pretends: a word it cannot say in that language gives the English answer with a plain note in that
    language, and a question it cannot read keeps the old reply, which says in English that Ask doesn't speak the
@@ -37,9 +37,9 @@ const CAPITALS = new Set(['paris', 'madrid', 'berlin', 'rome', 'tokyo', 'beijing
 const CONTINENTS = new Set(['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania']);
 
 const fold = (s: string) => s.normalize('NFC').toLocaleLowerCase();
-const PUNCT = /[¿?？。！!¡،؟,.;:।۔"“”«»()]/gu;
+const PUNCT = /[¿?\uff1f\u3002\uff01!¡\u060c\u061f,.;:\u0964\u06d4"\u201c\u201d«»()]/gu;
 const ENGLISH_HINT = /\b(?:what|where|which|is|are|the|of|capital|does|do)\b/i;
-const URDU_LETTERS = /[ٹڈڑںےۓہھگکی]/u;
+const URDU_LETTERS = /[\u0679\u0688\u0691\u06ba\u06d2\u06d3\u06c1\u06be\u06af\u06a9\u06cc]/u;
 
 /** The language of a message among the packs, or null. Latin script needs the pack's own words to decide. */
 async function languageOf(text: string): Promise<string | null> {
@@ -53,7 +53,7 @@ async function languageOf(text: string): Promise<string | null> {
   if (script !== 'Latin') return null;
   const tokens = fold(text).replace(PUNCT, ' ').split(/\s+/).filter(Boolean);
   if (!tokens.length || tokens.length > 24) return null;
-  const marked = /[¿¡ñáéíóúãõçàèêâœ]|qu'|est-ce/iu.test(text);
+  const marked = /[¿¡ñáéíóúãõçàèêâ\u0153]|qu'|est-ce/iu.test(text);
   if (ENGLISH_HINT.test(text) && !marked) return null;
   /* the grammar packs cost a few megabytes, so they are loaded only when the message has a mark of these languages or
      a word from one of their small word lists ("hi there" loads nothing more) */
@@ -67,7 +67,7 @@ async function languageOf(text: string): Promise<string | null> {
   for (const l of ['es', 'fr', 'pt']) {
     const w = (await WORDS[l]()).default as Words;
     const own = new Set([...closedWords2(PACKS[l] as import('../developmental/grammar-engine').Pack2), ...Object.values(w.ask).flat().map(fold)]);
-    scores.push([l, tokens.filter(t => own.has(t)).length + (l === 'es' && /[¿¡ñ]/u.test(text) ? 2 : 0) + (l === 'pt' && /[ãõ]/u.test(text) ? 2 : 0) + (l === 'fr' && /[èêâœ]|qu'|est-ce/u.test(text) ? 2 : 0)]);
+    scores.push([l, tokens.filter(t => own.has(t)).length + (l === 'es' && /[¿¡ñ]/u.test(text) ? 2 : 0) + (l === 'pt' && /[ãõ]/u.test(text) ? 2 : 0) + (l === 'fr' && /[èêâ\u0153]|qu'|est-ce/u.test(text) ? 2 : 0)]);
   }
   scores.sort((a, b) => b[1] - a[1]);
   return scores[0][1] >= 2 && scores[0][1] > scores[1][1] ? scores[0][0] : null;
@@ -89,7 +89,7 @@ function read(lang: string, w: Words, pack: AnyPack, text: string, lemmas: (t: s
       const last = toks[i + parts.length - 1];
       if (last === undefined) continue;
       const lead = parts.slice(0, -1).every((p, j) => toks[i + j] === p);
-      /* the last word may carry a case ending the pack makes (Франции, ফ্রান্সের) */
+      /* the last word may carry a case ending the pack makes (\u0424\u0440\u0430\u043d\u0446\u0438\u0438, \u09ab\u09cd\u09b0\u09be\u09a8\u09cd\u09b8\u09c7\u09b0) */
       if (lead && (last === parts[parts.length - 1] || lemmas(last).includes(parts[parts.length - 1]) ||
         (lang === 'bn' && last.startsWith(parts[parts.length - 1]) && last.length - parts[parts.length - 1].length <= 3))) return { i, n: parts.length };
     }
@@ -115,7 +115,7 @@ function read(lang: string, w: Words, pack: AnyPack, text: string, lemmas: (t: s
   const kinds = Object.entries(w.kinds).filter(([k, [word]]) => k !== 'capital' && has([word])).map(([k]) => k);
   void pack;
   return { names: found.map(f => f.id), kinds, where: has(w.ask.where), what: has(w.ask.what), capital: has([...w.ask.capital, w.kinds.capital[0]]),
-    place: has(w.ask.in), question: /[?？؟]/u.test(text) || has(w.ask.where) || has(w.ask.what) };
+    place: has(w.ask.in), question: /[?\uff1f\u061f]/u.test(text) || has(w.ask.where) || has(w.ask.what) };
 }
 
 /** The English question the other stages understand, or null when the shape is not one of these. */

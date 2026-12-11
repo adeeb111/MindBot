@@ -122,13 +122,13 @@ export function shapeCommand(text: string): string | null {
     if (!s.last) return "Okay. Tell me which words and I won't use them.";
     save({ ...s, weights: { ...s.weights, [s.last.line]: -9 }, last: undefined }); return "Okay, I won't say that again.";
   }
-  const ban = /^(?:stop saying|don'?t say|do not say|never say|quit saying)\s+["“']?(.{2,40}?)["”']?$/i.exec(t);
-  if (ban) { save({ ...s, banned: [...new Set([...s.banned, ban[1].toLowerCase()])] }); return `Okay, no more “${ban[1]}”.`; }
+  const ban = /^(?:stop saying|don'?t say|do not say|never say|quit saying)\s+["\u201c']?(.{2,40}?)["\u201d']?$/i.exec(t);
+  if (ban) { save({ ...s, banned: [...new Set([...s.banned, ban[1].toLowerCase()])] }); return `Okay, no more \u201c${ban[1]}\u201d.`; }
   /* "say bills, not invoices", "say bills instead of invoices", "call invoices bills" */
-  const sayNot = /^say\s+["“']?([\p{L} ]{2,30}?)["”']?\s*,?\s+(?:not|instead of)\s+["“']?([\p{L} ]{2,30}?)["”']?$/iu.exec(t);
-  const callAs = /^call\s+(?:the\s+|my\s+)?([\p{L}]{2,30})\s+["“']?([\p{L} ]{2,30}?)["”']?$/iu.exec(t);
+  const sayNot = /^say\s+["\u201c']?([\p{L} ]{2,30}?)["\u201d']?\s*,?\s+(?:not|instead of)\s+["\u201c']?([\p{L} ]{2,30}?)["\u201d']?$/iu.exec(t);
+  const callAs = /^call\s+(?:the\s+|my\s+)?([\p{L}]{2,30})\s+["\u201c']?([\p{L} ]{2,30}?)["\u201d']?$/iu.exec(t);
   const [to, from] = sayNot ? [sayNot[1], sayNot[2]] : callAs && !/^me$/i.test(callAs[1]) ? [callAs[2], callAs[1]] : [];
-  if (to && from && to.toLowerCase() !== from.toLowerCase()) { save({ ...s, swaps: [...s.swaps.filter(([a]) => a.toLowerCase() !== from.toLowerCase()), [from, to]] }); return `Okay, “${to}” from now on.`; }
+  if (to && from && to.toLowerCase() !== from.toLowerCase()) { save({ ...s, swaps: [...s.swaps.filter(([a]) => a.toLowerCase() !== from.toLowerCase()), [from, to]] }); return `Okay, \u201c${to}\u201d from now on.`; }
   if (/^(?:talk normally|reset (?:your|the) (?:style|way you talk)|go back to normal|be yourself)$/i.test(t)) { resetStyle(); return 'Back to my usual way of talking.'; }
   if (/^(?:how do i (?:talk|write)|what(?:'s| is) my style|how do you talk to me)\??$/i.test(t)) return describe() ?? "I haven't got your style yet. Give it a few more messages.";
   return null;
@@ -141,8 +141,8 @@ export function describe(s = load()): string | null {
   const tone = s.tone ?? (h?.casual ? 'casual' : undefined);
   if (tone) parts.push(tone);
   if (h?.calm) parts.push('no "!"');
-  for (const [a, b] of s.swaps) parts.push(`“${b}” for “${a}”`);
-  for (const b of s.banned) parts.push(`never “${b}”`);
+  for (const [a, b] of s.swaps) parts.push(`\u201c${b}\u201d for \u201c${a}\u201d`);
+  for (const b of s.banned) parts.push(`never \u201c${b}\u201d`);
   const liked = Object.values(s.weights).filter(x => x > 0).length, dropped = Object.values(s.weights).filter(x => x <= -2).length;
   if (liked) parts.push(`${liked} line${liked > 1 ? 's' : ''} you liked`);
   if (dropped) parts.push(`${dropped} dropped`);

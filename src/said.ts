@@ -81,7 +81,7 @@ const FAMILY = /^(father|dad|mother|mum|mom|son|daughter|brother|sister|wife|hus
 
 /** A fact you stated, or null. `fix`: it corrects one said before ("actually", "no wait"). */
 export function tellOf(text: string): { s: string; rel: string; o: string; fix: boolean; neg?: boolean } | null {
-  let t = text.trim().replace(/[’`]/g, '\'');
+  let t = text.trim().replace(/[\u2019`]/g, '\'');
   const fix = /^(?:actually|no wait|wait|correction|sorry|oops|no)\b[,!.\s]*/i.test(t);
   t = t.replace(/^(?:actually|no wait|wait|correction|sorry|oops|no|well|so|ok|okay|btw|by the way|fyi|just so you know)\b[,!.\s]*/i, '').replace(/^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i, '');
   if (/\?\s*$/.test(t) || PRIVATE.test(t)) return null;
@@ -118,7 +118,7 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
   return null;
 }
 
-/** "my password is …", "my PIN is …": never kept, and said plainly. */
+/** "my password is ...", "my PIN is ...": never kept, and said plainly. */
 export const secretSaid = (text: string) => /\bmy\s+(?:\w+\s+)?(?:password|passcode|pin|pin number|card number|credit card(?: number)?|bank account(?: number)?|account number|ssn|social insurance number|sin)\s+(?:is|=|:)/i.test(text);
 export const SECRET = 'I don\'t keep passwords, PINs or card numbers, even when you tell me. A password manager is the safe place for them.';
 
@@ -166,7 +166,7 @@ export function forgetOf(text: string): number | null {
 
 /** What a question asks about you, from what you said: { rel } of "you", or null when it isn't one. */
 export function askOf(text: string): { s: string; rel: string } | null {
-  const t = text.trim().replace(/[’`]/g, '\'').replace(/\?+\s*$/, '').trimEnd().replace(/^(?:so|and|ok|okay|hey|um+)\b[,\s]*/i, '');
+  const t = text.trim().replace(/[\u2019`]/g, '\'').replace(/\?+\s*$/, '').trimEnd().replace(/^(?:so|and|ok|okay|hey|um+)\b[,\s]*/i, '');
   let m: RegExpExecArray | null;
   if (/^(?:what|which)\s+car\s+do\s+i\s+(?:have|drive|own)|^what\s+do\s+i\s+drive$/i.test(t)) return { s: 'you', rel: 'car' };
   if ((m = /^what\s+(colou?r|year|make|model|size|brand|kind|type)\s+is\s+my\s+([a-z]+)(?:\s+again)?$/i.exec(t))) return { s: 'you', rel: `${relOf(m[2])} ${relOf(m[1])}` };
@@ -194,7 +194,7 @@ export const factsOf = (s: string, rel: string) => (migrated() ? Kept.find('said
 export function answerAbout(q: { s: string; rel: string }): { text: string; found: boolean } {
   const f = factsOf(q.s, q.rel).at(-1);
   if (f) return { text: compose({ say: 'facts', facts: [{ s: 'you', rel: q.rel, o: f.o, neg: f.negated }] }), found: true };
-  if (q.rel === 'birthday') return { text: 'You haven\'t told me your birthday. Say "my birthday is …" and I\'ll remember it.', found: false };
+  if (q.rel === 'birthday') return { text: 'You haven\'t told me your birthday. Say "my birthday is \u2026" and I\'ll remember it.', found: false };
   if (/password|passcode|pin|card|account|ssn|sin\b/.test(q.rel)) return { text: SECRET, found: false };
   return { text: compose({ say: 'unknown', s: 'you', rel: q.rel }), found: false };
 }

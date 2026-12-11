@@ -140,14 +140,14 @@ function slipOnce(w: string, t: Tables): string | null {
   return r0 < 3000 && r1 > r0 * 20 ? c[0] : null;
 }
 
-/** "pleeease" → "please", "sooo" → "so": the letters run on, cut to two and then to one, whichever is a word. */
+/** "pleeease" -> "please", "sooo" -> "so": the letters run on, cut to two and then to one, whichever is a word. */
 function unstretch(w: string, t: Tables): string | null {
   if (!/(\p{L})\1\1/u.test(w)) return null;
   const two = w.replace(/(\p{L})\1{2,}/gu, '$1$1'), one = w.replace(/(\p{L})\1{2,}/gu, '$1');
   return t.known.has(two) ? two : t.known.has(one) ? one : slip(one, t) ?? one;
 }
 
-const TECH = /[\d_@\\/:#$€£¥₹৳%=<>{}[\]|~^&*+]|\.\p{L}/u;
+const TECH = /[\d_@\\/:#$\u20ac£¥\u20b9\u09f3%=<>{}[\]|~^&*+]|\.\p{L}/u;
 
 export interface Plain { text: string; changes: [string, string][] }
 /** The message in plain words; what changed, word by word. Before the tables are loaded, the message as typed. */
@@ -157,24 +157,24 @@ export function plain(text: string): Plain {
   const changes: [string, string][] = [];
   /* quoted text and `code` stay exactly as typed */
   const held: string[] = [];
-  let s = text.replace(/`[^`]*`|"[^"]*"|“[^”]*”/g, m => `\u0000${held.push(m) - 1}\u0000`);
+  let s = text.replace(/`[^`]*`|"[^"]*"|\u201c[^\u201d]*\u201d/g, m => `\u0000${held.push(m) - 1}\u0000`);
   /* "B-G-P", "b.g.p": letters spelled out are one word, in capitals (not "e.g." or "i.e.") */
   s = s.replace(/(?<![\p{L}\p{N}])((?:\p{L}[-.]){2,}\p{L})(?![\p{L}\p{N}])\.?/gu, (m, x: string) => {
     if (/^(e\.g|i\.e|a\.m|p\.m)$/i.test(x)) return m;
     const to = x.replace(/[-.]/g, '').toUpperCase(); changes.push([m, to]); return to;
   });
-  /* phrases first ("chest pane" → "chest pain") */
+  /* phrases first ("chest pane" -> "chest pain") */
   for (const [rx, to] of t.phrases) s = s.replace(rx, (m, pre: string) => { const r = m.replace(rx, to); if (r !== m) changes.push([m.slice(pre.length), r.slice(pre.length)]); return r; });
-  s = s.replace(/[\p{L}\p{N}][\p{L}\p{N}'’._@\\/:#-]*/gu, (tok, at: number) => {
+  s = s.replace(/[\p{L}\p{N}][\p{L}\p{N}'\u2019._@\\/:#-]*/gu, (tok, at: number) => {
     /* ("gr8", "b4", "2day": chat words with a digit in them) */
     const chatNum = /^[a-z]*\d[a-z]*$/i.test(tok) && t.fix.get(tok.toLowerCase());
     if (chatNum) { changes.push([tok, chatNum]); return chatNum; }
     /* (only words in Latin letters: another script is read as written) */
-    if (/[^\p{Script=Latin}\d'’._@\\/:#-]/u.test(tok)) return tok;
+    if (/[^\p{Script=Latin}\d'\u2019._@\\/:#-]/u.test(tok)) return tok;
     if (TECH.test(tok) || (tok.length > 1 && tok === tok.toUpperCase() && /\p{Lu}/u.test(tok))) return tok;
     /* a capital inside the message is a name ("Acme", "Rogers"): kept, unless it opens the message */
     if (/^\p{Lu}/u.test(tok) && at > 0 && !/[.!?]\s*$/.test(s.slice(0, at))) return tok;
-    const w = tok.toLowerCase().replace(/’/g, "'"), bare = w.replace(/'/g, '');
+    const w = tok.toLowerCase().replace(/\u2019/g, "'"), bare = w.replace(/'/g, '');
     if (t.keep.has(w) || t.keep.has(bare)) return tok;
     let to = t.fix.get(w) ?? t.fix.get(bare) ?? null;
     if (!to && !t.known.has(bare)) to = unstretch(bare, t) ?? slip(bare, t);
@@ -184,7 +184,7 @@ export function plain(text: string): Plain {
     return cased;
   });
   /* punctuation as meant: "??" is "?", "!!!" is "!", "..." a pause, a dash between words a comma */
-  s = s.replace(/([?!])[?!]+/g, '$1').replace(/\.{3,}|…/g, '.').replace(/(\p{L})\s+[–—-]{1,2}\s+(?=\p{L})/gu, '$1, ').replace(/\s+([,.!?])/g, '$1');
+  s = s.replace(/([?!])[?!]+/g, '$1').replace(/\.{3,}|\u2026/g, '.').replace(/(\p{L})\s+[\u2013\u2014-]{1,2}\s+(?=\p{L})/gu, '$1, ').replace(/\s+([,.!?])/g, '$1');
   s = s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => held[+i]);
   return { text: s, changes };
 }

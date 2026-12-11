@@ -84,8 +84,8 @@ export function spelledOut(text: string): string {
 /** "PO means purchase order", "remember that PO means purchase order", "by PO I mean purchase order". */
 export function teaching(text: string): Glossed | null {
   const s = text.trim().replace(/[.!]+$/, '');
-  const r = /^(?:remember(?: that)?\s+|note(?: that)?\s+)?["“]?([^"”]{1,60}?)["”]?\s+(?:means|stands for|is short for)\s+["“]?(.{1,200}?)["”]?$/i.exec(s)
-    ?? /^by\s+["“]?([^"”]{1,60}?)["”]?\s+i mean\s+["“]?(.{1,200}?)["”]?$/i.exec(s);
+  const r = /^(?:remember(?: that)?\s+|note(?: that)?\s+)?["\u201c]?([^"\u201d]{1,60}?)["\u201d]?\s+(?:means|stands for|is short for)\s+["\u201c]?(.{1,200}?)["\u201d]?$/i.exec(s)
+    ?? /^by\s+["\u201c]?([^"\u201d]{1,60}?)["\u201d]?\s+i mean\s+["\u201c]?(.{1,200}?)["\u201d]?$/i.exec(s);
   if (!r || /^(what|who|which|how|why|when|where|it|this|that)$/i.test(r[1].trim())) return null;
   return { term: r[1].trim(), means: r[2].trim() };
 }
@@ -141,7 +141,7 @@ export function recordMiss(q: string, path: string, name: string, page?: number,
   store('used', l);
 }
 /** You asked again in other words after "I couldn't find that", and the new words found it: the word you changed MAY
- *  mean the new one ("finish" → "terminate"). It is only offered: Ask asks before keeping it, since a rewording can be a
+ *  mean the new one ("finish" -> "terminate"). It is only offered: Ask asks before keeping it, since a rewording can be a
  *  different question ("revenue" is not "profit"). Only a change of one word for one or two is offered. */
 export function suggestRephrase(before: string, after: string): Glossed | null {
   if (!learningOn()) return null;

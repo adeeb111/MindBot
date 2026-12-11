@@ -80,7 +80,7 @@ const GREETING = /^\s*(hi|hey|hello|hiya|yo|salam(?: alaikum)?|assalamu? ?alaiku
 /** A message about the files, a tool or a number is not small talk: "my table keeps breaking" is about the table. */
 export function techy(text: string): boolean {
   return /\b(pdf|pdfs|file|files|page|pages|table|tables|sheet|sheets|workbook|cell|column|row|document|doc|docx|xlsx|pptx|slide|slides|invoice|receipt|lease|contract|statement|payslip|form|folder|scan|ocr|convert|merge|combine|compress|split|redact|sign|watermark|password|export|print|font|image|link|search|find|show|open|save|total|amount|rent|due|summar\w*|translate|rewrite|improve|write)\b/i.test(text)
-    || /[$€£৳₹¥]\s?\d|\b\d{2,}\b|\.[a-z]{2,4}\b|[\\/]/i.test(text);
+    || /[$\u20ac£\u09f3\u20b9¥]\s?\d|\b\d{2,}\b|\.[a-z]{2,4}\b|[\\/]/i.test(text);
 }
 
 // ---- what Ask says back ({addr} is what it calls you; empty until you say "call me …")
@@ -142,7 +142,7 @@ export const SAY: Record<string, string[]> = {
   listen: ['I hear you.', 'That sounds like a lot.', 'Go on, I\'m here.', 'Mm. How did that leave you?'],
   listen_echo: ['{v}. That would get to anyone.', '{v}. I hear you. Go on.', '{v}. That sounds hard.'],
   receiving: ['That would wear anyone down. How long has it been going on?', 'That sounds tiring. Has it been like this for a while?'],
-  recall: ['We were on: “{v}”.', 'Last thing you asked: “{v}”.'],
+  recall: ['We were on: \u201c{v}\u201d.', 'Last thing you asked: \u201c{v}\u201d.'],
   recall_none: ['Nothing yet. What\'s on your mind?'],
   good_news: ['{v}! That\'s great news. How does it feel?', '{v}! Congratulations, {addr}. You must be thrilled.'],
   setback: ['Oh no. {v}? That\'s rotten luck. Are you okay?', '{v}? Ah, I\'m sorry. What happened?'],
@@ -203,7 +203,7 @@ export function pick(key: string, v = '', rnd = Math.random): string {
   /* (in Ask's language now, when it has the line translated, and in your words) */
   return shape(fill(tr(choice), v));
 }
-/** The moment Ask last spoke a line for ("say it like … instead" rewrites that one). */
+/** The moment Ask last spoke a line for ("say it like ... instead" rewrites that one). */
 export const lastKey = () => state().lastKey;
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

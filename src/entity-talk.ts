@@ -43,7 +43,7 @@ const NAME = '((?:\\p{Lu}|\\d)[\\p{L}\\p{N}\'.&-]*(?:\\s+(?:\\p{Lu}[\\p{L}\\p{N}
 const STOP = /^(?:I|I'm|My|The|It|It's|This|That|These|Those|He|She|They|We|You|What|Who|Whom|Where|When|Why|How|Is|Are|Was|Were|Do|Does|Did|Can|Could|Will|Would|Should|Please|Remember|Yes|No|Ok|Okay|Hi|Hello|Hey|Thanks|And|But|So|If|Then|There|Here|Today|Tomorrow|Yesterday|Our|Your|His|Her|Their|Its|A|An|Ask|Let|Let's|Note|Also|Actually)$/;
 const okName = (n: string) => !STOP.test(n.split(/\s+/)[0]) && n.length <= 60;
 const PERSON = /^(?:wife|husband|partner|girlfriend|boyfriend|sister|brother|son|daughter|mum|mom|mother|dad|father|boss|manager|friend|best friend|grandma|grandpa|grandmother|grandfather|uncle|aunt|cousin|kid|baby|colleague|coworker|neighbour|neighbor|dog|cat|pet|name)$/i;
-/* things that happened, as said and as asked ("raised", "did … raise") */
+/* things that happened, as said and as asked ("raised", "did ... raise") */
 const EVENTS: [string, string][] = [['raise', 'raised'], ['lower', 'lowered'], ['increase', 'increased'], ['cut', 'cut'], ['buy', 'bought'], ['acquire', 'acquired'], ['sell', 'sold'], ['launch', 'launched'], ['open', 'opened'], ['close', 'closed'], ['join', 'joined'], ['leave', 'left'], ['hire', 'hired'], ['sue', 'sued'], ['announce', 'announced'], ['release', 'released'], ['change', 'changed'], ['drop', 'dropped']];
 const PAST = EVENTS.map(e => e[1]).join('|'), BASE = EVENTS.map(e => e[0]).join('|');
 const pastOf = (base: string) => EVENTS.find(e => e[0] === base.toLowerCase())?.[1] ?? base;
@@ -61,7 +61,7 @@ interface Pending { kind: 'tell' | 'ask'; mention: string; said: string; told?: 
 
 /** A statement about a named thing or person, or null. */
 export function toldOf(text: string): Told | null {
-  let t = text.trim().replace(/[’`]/g, '\'').replace(/[.!]+$/, '').trim();
+  let t = text.trim().replace(/[\u2019`]/g, '\'').replace(/[.!]+$/, '').trim();
   const remember = /^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i.test(t);
   t = t.replace(/^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i, '');
   if (/\?\s*$/.test(t)) return null;
@@ -97,7 +97,7 @@ export function toldOf(text: string): Told | null {
 
 /** One turn about named things, or null when the message is not one (the rest of Ask answers it). */
 export function entityTurn(text: string, now: Date = new Date()): { text: string; note: string } | null {
-  const t = text.trim().replace(/[’`]/g, '\'');
+  const t = text.trim().replace(/[\u2019`]/g, '\'');
   const pending = readPending();
   if (pending) {
     clearPending();
