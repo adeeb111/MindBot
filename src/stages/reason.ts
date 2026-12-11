@@ -11,10 +11,13 @@ import { followUp, type Reply } from '../chat';
 import type { Stage } from '../runtime';
 import { pack } from './general.ts';
 import type { CompiledRule } from '../reason';
+import { onIdle } from '../idle.ts';
 
 interface RuleFile { packages: Record<string, string>; disjoint: [string, string][]; rules: CompiledRule[] }
 let book: Promise<RuleFile | null> | undefined;
 let override: RuleFile | null | undefined;
+/* read again after a quiet spell (the file is a few kilobytes; what it builds is let go with general knowledge) */
+onIdle(() => { book = undefined; });
 /** The verified rules, read once; with no rules when the packages are not the ones they were verified on. */
 function rules(): Promise<RuleFile | null> {
   if (override !== undefined) return Promise.resolve(override);

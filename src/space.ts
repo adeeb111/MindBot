@@ -14,19 +14,30 @@ export const setSpace = (name: string) => {
 export const space = () => ns;
 
 interface Kept { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void; keys(): string[]; clear(): void }
-const wrap = (store: () => Storage, at: () => string = () => ns): Kept => ({
+/** Where an app keeps what MindBot keeps until forgotten, instead of the browser's localStorage: for a Node host, a
+ *  file on disk (src/node.ts sqliteStorage), so long-term memory does not sit in RAM. `keys(prefix)` lists the keys
+ *  that start with prefix. */
+export interface KeptStore { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void; keys(prefix: string): string[] }
+type Backing = Storage | KeptStore;
+const keysOf = (b: Backing, prefix: string) => typeof (b as KeptStore).keys === 'function' ? (b as KeptStore).keys(prefix) : Object.keys(b).filter(x => x.startsWith(prefix));
+/* the store the current MindBot was given (createMindBot({ store })), or none for localStorage */
+let given: KeptStore | undefined;
+/** Sets the store the current MindBot keeps things in (index.ts, at the start of each of its turns). */
+export const setStore = (store: KeptStore | undefined) => { given = store; };
+const wrap = (store: () => Backing, at: () => string = () => ns): Kept => ({
   getItem: k => store().getItem(`${at()}.${k}`),
   setItem: (k, v) => store().setItem(`${at()}.${k}`, v),
   removeItem: k => store().removeItem(`${at()}.${k}`),
-  keys: () => Object.keys(store()).filter(x => x.startsWith(`${at()}.`)).map(x => x.slice(at().length + 1)),
+  keys: () => keysOf(store(), `${at()}.`).map(x => x.slice(at().length + 1)),
   /** everything this namespace keeps, and nothing else */
-  clear: () => { for (const k of Object.keys(store())) if (k.startsWith(`${at()}.`)) store().removeItem(k); },
+  clear: () => { const b = store(); for (const k of keysOf(b, `${at()}.`)) b.removeItem(k); },
 });
-/** Kept until forgotten (the browser's localStorage, under this namespace). */
-export const local = wrap(() => localStorage);
+/** Kept until forgotten (the store the app gave, or the browser's localStorage, under this namespace). */
+export const local = wrap(() => given ?? localStorage);
 /** Kept for this conversation only (sessionStorage, under this namespace). */
 export const session = wrap(() => sessionStorage);
 /** Kept until forgotten, always under one named namespace, whichever namespace is current. For work that runs
- *  between turns (indexing in the background), when another MindBot may have set its own namespace meanwhile. */
-export const localIn = (name: string): Kept => { const fixed = name.replace(/[^\w.-]/g, '') || 'mindbot'; return wrap(() => localStorage, () => fixed); };
+ *  between turns (indexing in the background), when another MindBot may have set its own namespace meanwhile.
+ *  `store`: that MindBot's own store, when its app gave one. */
+export const localIn = (name: string, store?: KeptStore): Kept => { const fixed = name.replace(/[^\w.-]/g, '') || 'mindbot'; return wrap(() => store ?? localStorage, () => fixed); };
 export type { Kept };

@@ -7,7 +7,7 @@
    Without `space` the store follows the current namespace; when that changes (space.ts onSpace) the store forgets the
    generation it read, so it must load again before it may save, and never writes one namespace's memory into
    another's. */
-import { local, localIn, onSpace, type Kept } from "../space.ts";
+import { local, localIn, onSpace, type Kept, type KeptStore } from "../space.ts";
 import type { LocalStore, Snapshot } from "./v2.ts";
 
 /** localStorage holds a few megabytes for the whole page; a snapshot may use this much of it. */
@@ -22,10 +22,10 @@ export class SpaceStore implements LocalStore {
   private readonly kept: Kept;
   private readonly key: string;
 
-  constructor(o: { space?: string; key?: string } = {}) {
+  constructor(o: { space?: string; key?: string; store?: KeptStore } = {}) {
     this.key = o.key ?? "research.v2";
     if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(this.key)) throw new Error("Invalid memory key");
-    this.kept = o.space === undefined ? local : localIn(o.space);
+    this.kept = o.space === undefined ? local : localIn(o.space, o.store);
     if (o.space === undefined) followers.add(this);
   }
 

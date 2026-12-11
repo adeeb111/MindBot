@@ -6,8 +6,9 @@
    is being answered waits its turn, so "and the deposit?" always follows the answer it refers to. */
 import { respond as respondOnce, type Reply, type Sources } from './chat';
 import { setHost, type Host } from './host';
-import { setSpace, local, session } from './space';
+import { setSpace, setStore, local, session, type KeptStore } from './space';
 import { touch, setQuiet } from './idle';
+import { beginTurn, beginLearning, modeInfo, type ModeInfo } from './modes';
 import { nextSteps, rate } from './style';
 import type { ResearchDialogue } from './developmental/dialogue';
 import type { MindBotV2 } from './developmental/v2';
@@ -34,13 +35,16 @@ export interface MindBot {
    *  one item (English lessons into the language memory, or package facts), reviews due items (spaced), then sleeps
    *  (consolidates words; the mentor desk checks queued claims). Call it when the app is idle. It waits, doing
    *  nothing, while a turn is waiting, when host.busy() says so, or when `sample` fails mayStudy (resources.ts).
-   *  At most 8 slices a call. Never throws. */
-  study(o?: { slices?: number; sample?: ResourceSample; now?: number }): Promise<SliceReport[]>;
+   *  At most 8 slices a call (32 with `deep`, which runs as deep study, modes.ts). Never throws. */
+  study(o?: { slices?: number; sample?: ResourceSample; now?: number; deep?: boolean }): Promise<SliceReport[]>;
   /** Where the curriculum stands: items studied, what is next, what is due, levels per subject, words kept, claims. */
   curriculum(o?: { now?: number }): Promise<CurriculumProgress>;
   /** A claim read in a document or said in conversation, queued for the mentor desk. It is never answered as fact
    *  until enough teachers agree (checked in study's sleep); false when malformed or already queued. */
   claim(c: { atom: Atom; negative?: boolean; source: string }): Promise<boolean>;
+  /** The operating mode MindBot is in (modes.ts: dormant, normal, learning, deep-study) and that mode's budget for
+   *  its own added memory, in megabytes. Read-only. */
+  mode(): ModeInfo;
 }
 
 /* what a turn says when something inside it failed */
@@ -49,9 +53,10 @@ const FAILED = 'Something went wrong while answering that. Try again, or ask it 
 let line: Promise<unknown> = Promise.resolve();
 /* turns being answered or waiting: indexing steps back while there are any */
 let turns = 0;
-function inTurn<T>(host: Host, space: string, work: () => Promise<T>): Promise<T> {
+function inTurn<T>(host: Host, space: string, store: KeptStore | undefined, work: () => Promise<T>): Promise<T> {
   turns++;
-  const turn = line.then(() => { setHost(host); setSpace(space); return work(); }).finally(() => { turns--; touch(); });
+  beginTurn();
+  const turn = line.then(() => { setHost(host); setStore(store); setSpace(space); return work(); }).finally(() => { turns--; touch(); });
   line = turn.catch(() => undefined);
   return turn;
 }
@@ -70,6 +75,10 @@ export function createMindBot(o: {
   /** Teachers for the mentor desk. The education packages are always a local teacher. A remote teacher is refused
    *  unless `allowRemote` is true. `agreement`: teachers that must agree before a claim is promoted (default 1). */
   mentor?: { teachers?: Teacher[]; allowRemote?: boolean; agreement?: number };
+  /** Where this MindBot keeps what it keeps until forgotten, instead of the browser's localStorage. For a Node host,
+   *  sqliteStorage(path) from src/node.ts keeps it in a SQLite file in a directory the app chose, so long-term memory
+   *  is read a page at a time instead of held in RAM. */
+  store?: KeptStore;
 } = {}): MindBot {
   if (o.idleMs !== undefined) setQuiet(o.idleMs);
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
@@ -79,21 +88,23 @@ export function createMindBot(o: {
   let made: Promise<MindBotV2> | undefined;
   const engine = (): Promise<MindBotV2> => research?.engine ? Promise.resolve(research.engine) : made ??= (async () => {
     const [{ MindBotV2 }, { SpaceStore }] = await Promise.all([import('./developmental/v2'), import('./developmental/space-store')]);
-    const mind = new MindBotV2(new SpaceStore({ space }));
+    const mind = new MindBotV2(new SpaceStore({ space, store: o.store }));
     await mind.open();
     return mind;
   })().catch(error => { made = undefined; throw error; });
   let indexer: Indexer | undefined;
   const indexing = () => indexer ??= new Indexer({
-    namespace: space, policy: o.indexing,
+    namespace: space, policy: o.indexing, store: o.store ? localIn(space, o.store) : undefined,
     background: () => host.backgroundIndexing === true,
     busy: () => turns > 0 || host.busy?.() === true,
     isLocal: host.isLocal ? (path: string) => host.isLocal!(path) : undefined,
   });
   /* curriculum work runs on the turn line (so a turn never shares the memory with it) but counts as no turn: it
      steps back the moment a turn is waiting */
-  const kept = localIn(space);
+  const kept = localIn(space, o.store);
   const idle = () => turns === 0 && host.busy?.() !== true;
+  /* a host hook that throws counts as busy: learning never starts on a guess */
+  const hostBusy = () => { try { return host.busy?.() === true; } catch { return true; } };
   const onLine = <T>(work: () => Promise<T>): Promise<T> => {
     const job = line.then(work);
     line = job.catch(() => undefined);
@@ -107,7 +118,9 @@ export function createMindBot(o: {
   return {
     study: async so => {
       const out: SliceReport[] = [];
-      const slices = Math.max(1, Math.min(8, Math.floor(so?.slices ?? 1)));
+      const deep = so?.deep === true;
+      let end: (() => void) | undefined;
+      const slices = Math.max(1, Math.min(deep ? 32 : 8, Math.floor(so?.slices ?? 1)));
       for (let i = 0; i < slices; i++) {
         const decision = so?.sample ? mayStudy(so.sample) : { ok: true as const };
         if (!decision.ok) { out.push({ ran: false, reviewed: 0, waited: 'resources:' + decision.reason }); break; }
@@ -115,6 +128,8 @@ export function createMindBot(o: {
         const r = await onLine(async () => {
           try {
             if (!idle()) return { ran: false, reviewed: 0, waited: 'busy' } as SliceReport;
+            /* learning (or deep study) starts here, on the turn line with no turn waiting, and ends after the call */
+            end ??= beginLearning(deep, turns, hostBusy()) ?? undefined;
             const C = await import('./developmental/curriculum.ts');
             return await withMind(mind => C.studySlice({ mind, packages: C.educationPackages, kept, idle, now: so?.now,
               teachers: o.mentor?.teachers, allowRemote: o.mentor?.allowRemote === true, agreement: o.mentor?.agreement }));
@@ -123,6 +138,8 @@ export function createMindBot(o: {
         out.push(r);
         if (!r.ran || r.waited) break;
       }
+      /* what the pass loaded is let go, and MindBot is dormant again */
+      end?.();
       return out;
     },
     curriculum: co => onLine(async () => {
@@ -132,15 +149,21 @@ export function createMindBot(o: {
     }),
     claim: c => onLine(async () => { try { return (await import('./developmental/curriculum.ts')).queueClaim(kept, c); } catch { return false; } }),
     /* indexing runs outside the turn line, so a long pass never holds up an answer; it steps back while turns run */
-    index: (job, io) => indexing().run(job, io),
+    index: async (job, io) => {
+      /* a pass that starts while nothing else runs is learning; one that starts during a conversation steps back on
+         its own (restraint.ts) and changes no mode */
+      const end = beginLearning(false, turns, hostBusy());
+      try { return await indexing().run(job, io); } finally { end?.(); }
+    },
+    mode: () => modeInfo(),
     indexing: () => indexing().info(),
     /* MindBot is a side feature: whatever goes wrong inside a turn, the host gets a reply, never a throw */
-    respond: (text, src) => inTurn(host, space, async () => {
+    respond: (text, src) => inTurn(host, space, o.store, async () => {
       try { return withNext(text, await answer(text, src)); } catch { return { kind: 'none', text: FAILED } as Reply; }
     }),
-    feedback: (reply, up) => inTurn(host, space, async () => { try { rate(reply, up); } catch { /* not kept */ } }),
+    feedback: (reply, up) => inTurn(host, space, o.store, async () => { try { rate(reply, up); } catch { /* not kept */ } }),
     /* each part is forgotten even when another part fails (a research refresh that throws, no storage in Node) */
-    forget: () => inTurn(host, space, async () => {
+    forget: () => inTurn(host, space, o.store, async () => {
       const step = async (f: () => unknown) => { try { await f(); } catch { /* the rest still goes */ } };
       await step(() => research?.refresh?.());
       if (research?.engine || made) await step(async () => (await engine()).clear());
@@ -213,6 +236,8 @@ function withNext(text: string, reply: Reply): Reply {
 }
 
 export { respondOnce as respond, type Reply, type Sources };
+export { BUDGET_MB, type Mode, type ModeInfo } from './modes';
+export type { KeptStore } from './space';
 export { setHost, host, type Host } from './host';
 export type { Doc, Passage } from './find';
 export type { Item, Source, Frame, Evidence, Gap } from './contracts';

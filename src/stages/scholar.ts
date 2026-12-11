@@ -16,6 +16,7 @@ import type { Stage } from '../runtime';
 import type { Finding, Library, ProseClaim } from '../developmental/paragraphs';
 import { host } from '../host.ts';
 import { onSpace } from '../space.ts';
+import { onIdle } from '../idle.ts';
 
 type Rel = ProseClaim['relation'];
 
@@ -42,6 +43,8 @@ const order: string[] = [];
 let idle: ReturnType<typeof setTimeout> | undefined;
 const drop = () => { lib = undefined; findings = undefined; refused.clear(); order.length = 0; if (idle) clearTimeout(idle); idle = undefined; };
 onSpace(drop);
+/* the app's quiet spell, and the end of a learning pass (modes.ts), let it go too */
+onIdle(drop);
 const touch = () => {
   if (idle) clearTimeout(idle);
   idle = setTimeout(drop, IDLE_MS);

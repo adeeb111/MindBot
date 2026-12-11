@@ -89,6 +89,85 @@ Not in this budget: the research engine (`createMindBot({ research })`), Scholar
 They are opt-in and load only when used. `npm run benchmark` above runs all of them in one process, which is why it
 shows 180 MB.
 
+## Memory per mode
+
+MindBot runs in one of four modes (`src/modes.ts`; `bot.mode()` says which, with its budget). Each mode has a
+budget for MindBot's own added memory, over the app without it:
+
+```
+dormant (5 MB) ──turn──▶ normal (30 MB) ──quiet spell──▶ dormant
+   └──bot.study() / bot.index(), only when idle──▶ learning (64 MB) / deep study (128 MB, study({ deep: true })) ──done──▶ dormant
+```
+
+- **Normal** starts with a turn and ends with the quiet spell (`idle.ts`): general knowledge, word tables, the
+  scholar's library and the verified rules are let go.
+- **Learning** and **deep study** start only when no turn is running or waiting and the host is not busy (a hook
+  that throws counts as busy). A turn that arrives meanwhile waits on the turn line, or makes an index pass step back.
+  When the pass ends, everything a quiet spell lets go is let go, and MindBot is dormant again.
+- Where the host exposed the garbage collector (Node's `--expose-gc`), leaving a mode also asks it for a
+  memory-reducing collection, so V8 gives its grown young generation back. Without it V8 keeps those pages and reuses
+  them.
+- **Long-term memory on disk.** A Node host can pass `store: sqliteStorage(path)` (`src/node.ts`, `node:sqlite`, a
+  path in a directory the app chose; MindBot never picks one). Then what you told it (the paged memory store),
+  curriculum progress, index state and the research memory sit in that file, read a page at a time, not in RAM. The
+  browser build keeps localStorage; `src/node.ts` is never imported by `src/index.ts`, so `node:sqlite` is not in the
+  site bundle.
+
+Measured by `tests/memory-modes.test.ts`, the same way as the side-feature budget (medians of three plain-Node
+processes, `RssAnon` over Node alone), 11 December 2026. "Before" is merged main at 8aa9b98.
+
+| Mode (what the process does) | Budget | Before | After |
+| --- | --- | --- | --- |
+| Dormant: imported, `createMindBot`, no turn yet | 5 MB | 3.4 MB | 3.6 MB |
+| Normal: 11 ordinary turns, 5 general questions, one reasoned, one Spanish, one about a file | 30 MB | 34.0 MB (highest 34.6) | 22.8 MB (highest 23.5) |
+| Dormant after a quiet spell (0.4 s in the test) | 5 MB | 32.4 MB (heap 7.1) | 12.6 MB (heap 7.1) |
+| Learning: `study({ slices: 4 })`, highest during the pass | 64 MB | 44.4 MB | 43.9 MB |
+| Learning, after the pass | | 34.4 MB | 23.8 MB (heap 5.6) |
+| Deep study: `study({ slices: 16, deep: true })`, highest | 128 MB | 74.2 MB | 77.7 MB |
+| Deep study, after the pass | | 65.8 MB | 24.4 MB (heap 6.0) |
+
+The side-feature budget (`tests/memory-budget.test.ts`: 20 ordinary turns, 7 general questions, one reasoned):
+answering 34.3 MB before (over its 30 MB limit), 20.8 MB after; heap after a quiet spell 7.1 MB before (over its
+5 MB limit), 5.5 MB after.
+
+What the merged stages added, and what was fixed:
+
+- **"hi there" loaded three grammar packs and the grammar engine** (about 5 MB). The language stage read every
+  Latin-script message without an English question word as possible Spanish, French or Portuguese. It now loads the
+  grammar only when the message has a mark of those languages (¿ ñ é ç …) or a word from their small word lists.
+- **The word tables cost about 9 MB**, mostly a Map and a Set of the 30,000-word frequency list (each word its own
+  string, and so many long-lived objects at once that V8 doubled its young generation twice). The list now stays one
+  string, with a hash table of typed arrays pointing into it (about 0.4 MB). Answers are the same
+  (`tests/ask-plain.test.ts`).
+- The scholar's library and the verified rules are now let go with the quiet spell too.
+- Already gated, and left as they were: the scholar stage reads documents only for a question about a thing in them,
+  and the reasoning stage loads general knowledge only for a question its rules can read.
+
+Budgets that do not hold yet, and what they cost:
+
+- **Dormant after use: 12.6 MB, not 5.** About 7 MB is heap: the code and source text of the modules a conversation
+  loaded (the chat modules, the grammar engine and all nine packs after a question in another language, the
+  paragraph reader after a file question) and the data modules (word tables 0.5 MB, slim index 0.2 MB). An ES module
+  cannot be unloaded. The rest is pages V8 and the C allocator keep for reuse. Before any turn, dormant is 3.6 MB.
+- **After learning or deep study, about 24 MB stays private** although the heap is back to about 6 MB: V8's
+  compiler and parser zones peaked at about 17 MB (`peak_malloced_memory`), and glibc keeps freed memory for reuse
+  rather than giving it back. JavaScript cannot ask it to (`malloc_trim` is not exposed). The app's own allocations
+  reuse it. The budgets during the passes hold with room.
+- **General knowledge** stays an in-memory index (about 2 MB while used, let go when idle). A lookup table on disk
+  would save little, for the risk of changing answers.
+
+What would gain most from native code later (from the measurements above):
+
+1. **Study and learning** (`developmental/curriculum.ts`, `v2.ts`, `mentor.ts`): the highest peaks (44 MB, 78 MB in
+   deep study) and the memory glibc keeps after them. A native core frees exactly what a pass used.
+2. **The grammar engine and its packs** (`grammar-engine.ts`, `grammar-*.ts`): about 3 to 4 MB the first time
+   another language is asked, half of it compiled code that stays after use. Splitting `grammar.ts` so only the asked
+   pack loads is the next step in TypeScript.
+3. **Module code itself**: about 7 MB of heap after a conversation is JavaScript code and its source. One native core
+   shared by all six apps would hold it once, outside each app's JavaScript heap.
+4. **Word tables and general knowledge** (`plain.ts`, `general.ts`): already compact; a native perfect hash over a
+   memory-mapped file would bring them near zero.
+
 ## What this does and doesn't show
 
 - It imitates a small laptop by limiting cores and memory. It is not a run on a real 4 GB dual-core machine, which is

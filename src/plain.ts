@@ -12,7 +12,8 @@ interface Words {
   contractions: Record<string, string>; misspellings: Record<string, string>; urgent_misspellings: Record<string, string>; joined_words: Record<string, string>;
   laughter: string[]; us_spellings: Record<string, string>; doubled_not_a_slip: string[]; real_words: string[];
 }
-interface Tables { known: Set<string>; rank: Map<string, number>; names: Set<string>; fix: Map<string, string>; phrases: [RegExp, string][]; keep: Set<string> }
+interface Lookup { has(w: string): boolean }
+interface Tables { known: Lookup; rank: { get(w: string): number | undefined }; names: Set<string>; fix: Map<string, string>; phrases: [RegExp, string][]; keep: Set<string> }
 
 /* chat words that are also a letter or an ordinary word with a sense of their own: kept as typed ("plan b", "vitamin
    c", "cos" the lettuce); "u", "ur" and "r" are always "you", "your" and "are" in a message to Ask */
@@ -38,8 +39,10 @@ export async function loadPlain(): Promise<void> {
 }
 /** Builds the tables from the word lists (tests pass them in directly). */
 export function usePlainWords(w: Words) {
-  const freq = w.freq.split(' '), rank = new Map(freq.map((x, i) => [x, i]));
-  const known = new Set([...freq, ...w.common, ...w.core, ...w.laughter, ...w.real_words, ...w.doubled_not_a_slip, ...Object.values(w.contractions).map(x => x.replace(/'/g, ''))]);
+  const ranked = rankedWords(w.freq);
+  const rank = { get: (x: string) => { const i = ranked(x); return i < 0 ? undefined : i; } };
+  const more = new Set([...w.common, ...w.core, ...w.laughter, ...w.real_words, ...w.doubled_not_a_slip, ...Object.values(w.contractions).map(x => x.replace(/'/g, ''))]);
+  const known: Lookup = { has: x => more.has(x) || ranked(x) >= 0 };
   const fix = new Map<string, string>(), phrases: [RegExp, string][] = [];
   const add = (from: string, to: string) => {
     if (from.includes(' ')) phrases.push([new RegExp(`(^|[^\\p{L}])${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}])`, 'giu'), `$1${to}`]);
@@ -55,12 +58,45 @@ export function usePlainWords(w: Words) {
   for (const [a, b] of Object.entries(MORE)) if (a !== b) fix.set(a, b);
   tables = { known, rank, names: new Set(w.common_names.map(n => n.toLowerCase())), fix, phrases, keep: new Set() };
 }
+/** The 30,000 words of the frequency list, by rank, without a string or a map entry for each: the list stays one
+ *  string, and a hash table of typed arrays points into it (about 0.4 MB instead of about 9 MB of a process's own
+ *  memory for a Map and a Set of 30,000 strings). Returns the word's rank (the last place it has), or -1. */
+function rankedWords(list: string): (w: string) => number {
+  let most = 1;
+  for (let at = list.indexOf(' '); at >= 0; at = list.indexOf(' ', at + 1)) most++;
+  const span = new Int32Array(2 * most);
+  let n = 0;
+  for (let at = 0; at <= list.length;) {
+    const end = list.indexOf(' ', at);
+    const e = end < 0 ? list.length : end;
+    if (e > at) { span[2 * n] = at; span[2 * n + 1] = e; n++; }
+    at = e + 1;
+  }
+  let size = 1;
+  while (size < n * 2) size *= 2;
+  const slots = new Int32Array(size).fill(-1);
+  const hashOf = (s: string, from: number, to: number) => { let h = 2166136261; for (let i = from; i < to; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+  const same = (i: number, s: string, from: number, to: number) => span[2 * i + 1] - span[2 * i] === to - from && list.startsWith(from === 0 && to === s.length ? s : s.slice(from, to), span[2 * i]);
+  for (let i = 0; i < n; i++) {
+    const a = span[2 * i], b = span[2 * i + 1];
+    let k = hashOf(list, a, b) & (size - 1);
+    /* a word listed twice keeps its last place, as a Map would */
+    while (slots[k] >= 0 && !same(slots[k], list.slice(a, b), 0, b - a)) k = (k + 1) & (size - 1);
+    slots[k] = i;
+  }
+  return (w: string) => {
+    let k = hashOf(w, 0, w.length) & (size - 1);
+    while (slots[k] >= 0) { if (same(slots[k], w, 0, w.length)) return slots[k]; k = (k + 1) & (size - 1); }
+    return -1;
+  };
+}
+
 /** Words your files use ("Topogram", "SAR-Hmc", a company's name): never "fixed". */
 export function keepWords(words: Iterable<string>) { if (tables) for (const x of words) tables.keep.add(x.toLowerCase()); }
 
 const ABC = 'abcdefghijklmnopqrstuvwxyz';
 /** The known words one edit away: a letter dropped, added, changed, or two swapped. */
-function oneEdit(w: string, known: Set<string>): string[] {
+function oneEdit(w: string, known: Lookup): string[] {
   const out = new Set<string>();
   for (let i = 0; i <= w.length; i++) {
     if (i < w.length) out.add(w.slice(0, i) + w.slice(i + 1));

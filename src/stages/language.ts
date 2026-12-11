@@ -51,11 +51,18 @@ async function languageOf(text: string): Promise<string | null> {
   if (script === 'Han') return 'zh';
   if (script === 'Arabic') return URDU_LETTERS.test(text) ? 'ur' : 'ar';
   if (script !== 'Latin') return null;
-  const [{ PACKS }, { closedWords2 }] = await Promise.all([import('../developmental/grammar.ts'), import('../developmental/grammar-engine.ts')]);
   const tokens = fold(text).replace(PUNCT, ' ').split(/\s+/).filter(Boolean);
   if (!tokens.length || tokens.length > 24) return null;
   const marked = /[¿¡ñáéíóúãõçàèêâœ]|qu'|est-ce/iu.test(text);
   if (ENGLISH_HINT.test(text) && !marked) return null;
+  /* the grammar packs cost a few megabytes, so they are loaded only when the message has a mark of these languages or
+     a word from one of their small word lists ("hi there" loads nothing more) */
+  if (!marked) {
+    const lists = await Promise.all(['es', 'fr', 'pt'].map(l => WORDS[l]().then(m => m.default as Words)));
+    const listed = new Set(lists.flatMap(w => [...Object.values(w.ask).flat(), ...Object.values(w.names), ...Object.values(w.kinds).map(k => k[0])]).flatMap(x => fold(x).split(' ')));
+    if (!tokens.some(t => listed.has(t))) return null;
+  }
+  const [{ PACKS }, { closedWords2 }] = await Promise.all([import('../developmental/grammar.ts'), import('../developmental/grammar-engine.ts')]);
   const scores: [string, number][] = [];
   for (const l of ['es', 'fr', 'pt']) {
     const w = (await WORDS[l]()).default as Words;
