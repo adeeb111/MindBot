@@ -1,7 +1,16 @@
 """Writes the foundational education packages in education/. Facts here are common knowledge, written for MindBot
 and released under CC0-1.0. Run: python3 scripts/education-source.py && npm run education:manifest
 Release 1.1.0 adds school-level depth to each subject (new rows are added after the first release's rows, so the
-older fact ids stay the same) and an eighth package, foundations-english, with English lessons."""
+older fact ids stay the same) and an eighth package, foundations-english, with English lessons.
+Patch releases fix facts. A fixed fact may get a new id, because ids come from the fact's words:
+  maths 1.1.1: the perimeter of a rectangle is written so it cannot be read as 2 times length, plus width.
+  science 1.1.1: Newton's first law says a net force.
+  logic 1.1.1: the De Morgan facts no longer share the slug not-p-or-q with "if p then q is not-p-or-q". They read
+    not-both-p-and-q and not-either-p-or-q, so no false equivalence can be drawn through them.
+  common-sense 1.1.1: an umbrella is used for keeping off rain and a key for opening locks; the key on a keyboard is
+    keyboard-key, so one slug does not name two things.
+  time 1.1.1: pm means after-midday, so the slug is not a second spelling of afternoon (a part of the day).
+  english 1.0.1: soup is eaten with a spoon, everything else with a fork (no more meat with a spoon)."""
 import json, os
 
 def pkg(id, title, domain, facts, deps=(), meanings=(), release="1.1.0", language=()):
@@ -104,7 +113,7 @@ logic = [("member", "modus-ponens", "valid-form"), ("member", "modus-tollens", "
 
 common = [("member", "fire", "hot-thing"), ("member", "ice", "cold-thing"), ("needs", "human", "water"), ("needs", "human", "food"),
           ("needs", "human", "sleep"), ("follows", "night", "day"), ("follows", "day", "night"), ("falls-when-dropped", "object"),
-          ("member", "knife", "sharp-thing"), ("used-for", "umbrella", "rain"), ("used-for", "key", "lock"), ("used-for", "clock", "telling-time"),
+          ("member", "knife", "sharp-thing"), ("used-for", "umbrella", "keeping-off-rain"), ("used-for", "key", "opening-locks"), ("used-for", "clock", "telling-time"),
           ("wet", "water"), ("not alive", "rock"), ("alive", "tree"), ("grows", "child"), ("melts-when-warm", "ice"),
           ("cannot-be-in-two-places-at-once", "person"), ("older-than-child", "parent")]
 
@@ -142,7 +151,7 @@ maths += [("equals-for-every-polyhedron-without-holes", "faces-minus-edges-plus-
 maths += [("area-formula", "rectangle", "length-times-width"), ("area-formula", "square", "side-squared"),
           ("area-formula", "triangle", "half-base-times-height"), ("area-formula", "parallelogram", "base-times-height"),
           ("area-formula", "circle", "pi-times-radius-squared"), ("perimeter-formula", "square", "4-times-side"),
-          ("perimeter-formula", "rectangle", "2-times-length-plus-width"), ("perimeter-formula", "circle", "2-times-pi-times-radius"),
+          ("perimeter-formula", "rectangle", "2-times-the-sum-of-length-and-width"), ("perimeter-formula", "circle", "2-times-pi-times-radius"),
           ("volume-formula", "cube", "side-cubed"), ("volume-formula", "cuboid", "length-times-width-times-height"),
           ("volume-formula", "cylinder", "pi-times-radius-squared-times-height")]
 maths += [("decimal-of-fraction", f, d) for f, d in [("1/2", "0.5"), ("1/4", "0.25"), ("3/4", "0.75"), ("1/5", "0.2"), ("2/5", "0.4"),
@@ -188,7 +197,7 @@ time += [("weeks-and-days", "common-year", "52", "1"), ("weeks-and-days", "leap-
 time += [("leap-year-rule", "divisible-by-4-but-centuries-only-if-divisible-by-400")]
 time += [("is-leap-year", y) for y in ("1996", "2000", "2004", "2020", "2024", "2028")] + [("not is-leap-year", y) for y in ("1900", "2023", "2025", "2100")]
 time += [("hours-on-clock-face", "12"), ("same-time", "noon", "12:00"), ("same-time", "midnight", "00:00"),
-         ("means", "am", "before-noon"), ("means", "pm", "after-noon")]
+         ("means", "am", "before-midday"), ("means", "pm", "after-midday")]
 time += [("twenty-four-hour-time", f"{h}pm", f"{h + 12}:00") for h in range(1, 12)]
 time += [("first-month", "january"), ("last-month", "december"), ("first-iso-weekday", "monday")]
 time += [("member", p, "part-of-day") for p in ("morning", "afternoon", "evening", "night")]
@@ -251,7 +260,7 @@ science += [("formula", q, f) for q, f in [("speed", "distance-divided-by-time")
             ("density", "mass-divided-by-volume"), ("voltage", "current-times-resistance"), ("electric-power", "voltage-times-current"),
             ("weight", "mass-times-gravitational-field-strength"), ("work", "force-times-distance"), ("momentum", "mass-times-velocity"),
             ("pressure", "force-divided-by-area")]]
-science += [("states", "newtons-first-law", "an-object-keeps-its-motion-unless-a-force-acts-on-it"),
+science += [("states", "newtons-first-law", "an-object-keeps-its-motion-unless-a-net-force-acts-on-it"),
             ("states", "newtons-second-law", "force-equals-mass-times-acceleration"),
             ("states", "newtons-third-law", "every-action-has-an-equal-and-opposite-reaction"),
             ("states", "conservation-of-energy", "energy-is-not-created-or-destroyed-only-changed"),
@@ -453,12 +462,12 @@ logic += [("symbol-of", c, s) for c, s in [("and", "∧"), ("or", "∨"), ("not"
                                             ("for-all", "∀"), ("there-exists", "∃"), ("union", "∪"), ("intersection", "∩"), ("element-of", "∈")]]
 logic += [("member", "true", "truth-value"), ("member", "false", "truth-value"), ("opposite", "true", "false")]
 logic += [("truth-table-rows", str(n), str(2 ** n)) for n in range(1, 6)]
-logic += [("equivalent", a, b) for a, b in [("not-not-p", "p"), ("not-p-and-q", "not-p-or-not-q"), ("not-p-or-q", "not-p-and-not-q"),
+logic += [("equivalent", a, b) for a, b in [("not-not-p", "p"), ("not-both-p-and-q", "not-p-or-not-q"), ("not-either-p-or-q", "not-p-and-not-q"),
           ("if-p-then-q", "if-not-q-then-not-p"), ("if-p-then-q", "not-p-or-q"), ("p-if-and-only-if-q", "if-p-then-q-and-if-q-then-p"),
           ("p-and-q", "q-and-p"), ("p-or-q", "q-or-p")]]
 logic += [("not equivalent", "if-p-then-q", "if-q-then-p"), ("not equivalent", "if-p-then-q", "if-not-p-then-not-q")]
 logic += [("name-of", "if-q-then-p", "converse"), ("name-of", "if-not-p-then-not-q", "inverse"), ("name-of", "if-not-q-then-not-p", "contrapositive"),
-          ("states", "de-morgans-law", "not-p-and-q-equals-not-p-or-not-q")]
+          ("states", "de-morgans-law", "not-both-p-and-q-equals-not-p-or-not-q")]
 logic += [("commutative", "and"), ("commutative", "or"), ("not commutative", "if-then"), ("associative", "and"), ("associative", "or"),
           ("idempotent", "and"), ("idempotent", "or")]
 logic += [("part-of", "antecedent", "conditional"), ("part-of", "consequent", "conditional"), ("part-of", "premise", "argument"),
@@ -525,7 +534,7 @@ common += [("place-for", p, u) for p, u in [("school", "learning"), ("library", 
            ("bedroom", "sleeping"), ("supermarket", "buying-food"), ("park", "playing-outdoors"), ("farm", "growing-food"),
            ("museum", "seeing-exhibits"), ("hospital", "caring-for-sick-people"), ("fire-station", "keeping-fire-engines")]]
 common += [("part-of", a, b) for a, b in [("wheel", "car"), ("wing", "bird"), ("page", "book"), ("leaf", "tree"), ("finger", "hand"),
-           ("roof", "house"), ("key", "keyboard"), ("door", "room"), ("screen", "phone"), ("handle", "cup")]]
+           ("roof", "house"), ("keyboard-key", "keyboard"), ("door", "room"), ("screen", "phone"), ("handle", "cup")]]
 common += [("made-from", a, b) for a, b in [("paper", "wood"), ("bread", "flour"), ("cheese", "milk"), ("butter", "milk"), ("glass", "sand"),
            ("ice", "water"), ("flour", "grain")]]
 common += [("comes-from", a, b) for a, b in [("wool", "sheep"), ("milk", "cow"), ("egg", "chicken"), ("honey", "bee"), ("silk", "silkworm")]]
@@ -653,7 +662,8 @@ for i, (name, p) in enumerate(people):
         say_verb(name, "come", f"from {city}", {"agent": p, "source": CITY[city]}, next_form(SHORT))
         tool = ["a pen", "a pencil"][(i + k) % 2]
         say_verb(name, "write", f"with {tool}", {"agent": p, "instrument": THING[tool]}, next_form(SHORT))
-        food, tool = ["rice", "soup", "fish", "meat"][(i + k) % 4], ["a spoon", "a fork"][(i + k + 1) % 2]
+        food = ["rice", "soup", "fish", "meat"][(i + k) % 4]
+        tool = "a spoon" if food == "soup" else "a fork"
         if (p, "eat", food) not in never:
             say_verb(name, "eat", f"{food} with {tool}", {"agent": p, "theme": THING[food], "instrument": THING[tool]}, next_form(SHORT))
         other, o = people[(i + k + 1) % len(people)]
@@ -706,14 +716,14 @@ for text, m in [
 
 os.makedirs("education", exist_ok=True)
 packages = [
-    pkg("foundations-maths", "Numbers, shapes and measures", "maths", F(maths)),
-    pkg("foundations-time", "Days, months, seasons and units of time", "time", F(time)),
-    pkg("foundations-logic", "Valid forms, fallacies and connectives", "logic", F(logic)),
-    pkg("foundations-science", "Planets, matter and living things", "science", F(science), ["foundations-maths"], science_laws),
+    pkg("foundations-maths", "Numbers, shapes and measures", "maths", F(maths), release="1.1.1"),
+    pkg("foundations-time", "Days, months, seasons and units of time", "time", F(time), release="1.1.1"),
+    pkg("foundations-logic", "Valid forms, fallacies and connectives", "logic", F(logic), release="1.1.1"),
+    pkg("foundations-science", "Planets, matter and living things", "science", F(science), ["foundations-maths"], science_laws, release="1.1.1"),
     pkg("foundations-geography", "Continents, oceans, countries and capitals", "geography", F(geo)),
     pkg("foundations-computing", "Hardware, software, data and units", "computing", F(computing), ["foundations-maths"]),
-    pkg("foundations-common-sense", "Everyday knowledge", "common-sense", F(common)),
-    pkg("foundations-english", "English sentences with their meanings", "english", [], release="1.0.0", language=english),
+    pkg("foundations-common-sense", "Everyday knowledge", "common-sense", F(common), release="1.1.1"),
+    pkg("foundations-english", "English sentences with their meanings", "english", [], release="1.0.1", language=english),
 ]
 for p in packages:
     with open(f"education/{p['id']}.json", "w") as f: json.dump(p, f, indent=1); f.write("\n")

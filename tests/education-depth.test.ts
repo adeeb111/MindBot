@@ -33,7 +33,7 @@ describe("foundational set at depth", () => {
   it("gives each subject school-level depth within the limit, at release 1.1.0, with dependencies that are met", () => {
     for (const id of subjects) {
       const p = byId.get(id)!;
-      expect(p.release).toBe("1.1.0");
+      expect(satisfies(p.release, "~1.1.0"), p.release).toBe(true);
       expect(p.facts.length).toBeGreaterThanOrEqual(200);
       expect(p.facts.length).toBeLessThan(480);
       for (const d of p.dependencies) expect(satisfies(byId.get(d.id)!.release, d.range)).toBe(true);

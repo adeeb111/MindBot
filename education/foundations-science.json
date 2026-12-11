@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-science",
- "release": "1.1.0",
+ "release": "1.1.1",
  "title": "Planets, matter and living things",
  "domain": "science",
  "licence": "CC0-1.0",
@@ -2438,7 +2438,7 @@
     "relation": "states",
     "args": [
      "newtons-first-law",
-     "an-object-keeps-its-motion-unless-a-force-acts-on-it"
+     "an-object-keeps-its-motion-unless-a-net-force-acts-on-it"
     ]
    }
   },

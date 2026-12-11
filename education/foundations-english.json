@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-english",
- "release": "1.0.0",
+ "release": "1.0.1",
  "title": "English sentences with their meanings",
  "domain": "english",
  "licence": "CC0-1.0",
@@ -4206,13 +4206,13 @@
    "kind": "utterance",
    "origin": "document",
    "lang": "en",
-   "text": "Mina eats meat with a spoon.",
+   "text": "Mina eats meat with a fork.",
    "meaning": {
     "predicate": "v-eat",
     "roles": {
      "agent": "p-mina",
      "theme": "t-meat",
-     "instrument": "t-spoon"
+     "instrument": "t-fork"
     },
     "polarity": "positive",
     "modality": "asserted",
@@ -4347,13 +4347,13 @@
    "kind": "utterance",
    "origin": "document",
    "lang": "en",
-   "text": "Rahim eats meat with a spoon.",
+   "text": "Rahim eats meat with a fork.",
    "meaning": {
     "predicate": "v-eat",
     "roles": {
      "agent": "p-rahim",
      "theme": "t-meat",
-     "instrument": "t-spoon"
+     "instrument": "t-fork"
     },
     "polarity": "positive",
     "modality": "asserted",

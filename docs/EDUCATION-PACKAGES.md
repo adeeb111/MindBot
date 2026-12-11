@@ -51,7 +51,14 @@ is removing a package that another one needs.
 package, run `python3 scripts/education-source.py` and then `npm run education:manifest`. The script writes every
 package from plain lists. New rows go after the old ones, so older fact ids stay the same.
 
-The seven subject packages are at release 1.1.0, with about 2,250 facts in all:
+A fact id is made from the fact's words. So a fix to a fact can change its id. Fixes go out as patch releases,
+and the script's header lists what each one changed. The current releases:
+
+- 1.1.1: foundations-maths, foundations-time, foundations-logic, foundations-science, foundations-common-sense.
+- 1.1.0: foundations-geography, foundations-computing.
+- 1.0.1: foundations-english.
+
+The seven subject packages hold about 2,250 facts in all:
 
 | Package | Facts | What is in it |
 | --- | --- | --- |
@@ -63,13 +70,44 @@ The seven subject packages are at release 1.1.0, with about 2,250 facts in all:
 | foundations-computing | 280 | Data units, number bases, character codes, logic gates, hardware, short forms, ports, addresses, OSI layers, data structures, sorting and searching, file formats, security words |
 | foundations-common-sense | 236 | Colours, opposites, what things are for, places, parts, materials, animal sounds and young, the senses, everyday counts, how things behave, manners, family words |
 
-Countries whose capital or continent is argued over are left out on purpose. So are product and company names.
+Countries whose capital or continent is argued over are left out on purpose (for example Israel, Taiwan, Kosovo,
+Bolivia, the Netherlands, South Africa, Sri Lanka and Russia's capital). So are product and company names, apart
+from four operating systems kept from release 1.0.0.
 
-foundations-english (release 1.0.0) has no facts. It holds 384 English lessons: sentences with their meanings,
+## Conventions
+
+These hold in every package. `tests/education-consistency.test.ts` checks them.
+
+- Slugs are lower case words joined by hyphens (`new-zealand`). Numbers are written as numbers. A few values are
+  kept as written: element symbols (`Na`), Roman numerals, ASCII characters, logic symbols, fractions (`1/2`), clock
+  times, IP addresses and the steps of an argument form (`if-p-then-q;p;so-q`).
+- One slug names one thing. The element mercury is `mercury-element`; the key on a keyboard is `keyboard-key`.
+- A relation has the same number of arguments everywhere. No fact appears twice, and no fact is both true and
+  false, across all packages.
+- Argument order: `capital-of(capital, country)`, `located-in(thing, place)`, `member(item, class)`,
+  `subclass(narrower, wider)`, `part-of(part, whole)`, `unit-size(unit, smaller unit, how many)` (one of the first
+  is that many of the second), `stands-for(short form, long form)`, `young-of(animal, its young)`,
+  `means(word, meaning)`, `states(law, what it says)`, `next-day(day, the day after)`,
+  `previous-day(day, the day before)`.
+- Each country has one capital and one continent. Functional relations (atomic number, days in a month, default
+  port and others) have one answer each. `subclass` has no loop.
+- Every pair of formulas listed as equivalent agrees on all four rows of its truth table, and the test knows what
+  each formula slug means. This is how the De Morgan slug clash in release 1.1.0 was found.
+
+## Use in Ask
+
+`src/general.ts` loads the seven subject packages (not foundations-english), pinned to the manifest, the first time
+a turn needs general knowledge. It answers only what a package settles and names the package in the answer.
+`scripts/benchmark.ts` reports when this fails to load in plain Node, rather than timing the failure.
+
+foundations-english (release 1.0.1) has no facts. It holds 384 English lessons: sentences with their meanings,
 built from 6 names, 14 verbs, 20 things, 5 cities, 11 qualities and 6 jobs. They cover statements with an object,
 the roles marked by to, in, with, from, for and about, "is" with a quality or a job, "not", "may", questions, and
 the past and future. Every word comes up in several sentences, so the learner can work out what it means. After
 installing it, MindBot reads new sentences made from these words and says meanings back in English.
 
+The lessons teach words, not facts about the people in them. One name can live in two cities in two lessons.
+
 Not yet there: enough depth in each subject to pass a school-level exam. The English lessons do not yet cover
-"me" and "you" after a preposition, plurals, or more than one clause.
+"me" and "you" after a preposition, plurals, or more than one clause. No subject expert has reviewed the facts;
+they were checked by hand, relation by relation, and by the consistency test.

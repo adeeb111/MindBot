@@ -2,7 +2,7 @@
  "format": "mindbot-education",
  "version": 1,
  "id": "foundations-logic",
- "release": "1.1.0",
+ "release": "1.1.1",
  "title": "Valid forms, fallacies and connectives",
  "domain": "logic",
  "licence": "CC0-1.0",
@@ -768,21 +768,21 @@
    }
   },
   {
-   "id": "equivalent-not-p-and-q-not-p-or-not-q",
+   "id": "equivalent-not-both-p-and-q-not-p-or-not-q",
    "atom": {
     "relation": "equivalent",
     "args": [
-     "not-p-and-q",
+     "not-both-p-and-q",
      "not-p-or-not-q"
     ]
    }
   },
   {
-   "id": "equivalent-not-p-or-q-not-p-and-not-q",
+   "id": "equivalent-not-either-p-or-q-not-p-and-not-q",
    "atom": {
     "relation": "equivalent",
     "args": [
-     "not-p-or-q",
+     "not-either-p-or-q",
      "not-p-and-not-q"
     ]
    }
@@ -890,12 +890,12 @@
    }
   },
   {
-   "id": "states-de-morgans-law-not-p-and-q-equals-not-p-or-not-q",
+   "id": "states-de-morgans-law-not-both-p-and-q-equals-not-p-or-not-q",
    "atom": {
     "relation": "states",
     "args": [
      "de-morgans-law",
-     "not-p-and-q-equals-not-p-or-not-q"
+     "not-both-p-and-q-equals-not-p-or-not-q"
     ]
    }
   },
