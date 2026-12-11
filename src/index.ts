@@ -12,13 +12,25 @@ import { beginTurn, beginLearning, modeInfo, type ModeInfo } from './modes';
 import { nextSteps, rate } from './style';
 import type { ResearchDialogue } from './developmental/dialogue';
 import type { MindBotV2 } from './developmental/v2';
-import { Indexer, type IndexJob, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
+import { Indexer, DEFAULT_INDEX_POLICY, type IndexJob, type IndexEntry, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
 import { mayStudy, type ResourceSample } from './developmental/resources';
 import type { SliceReport, CurriculumProgress } from './developmental/curriculum';
 import type { Teacher } from './developmental/mentor';
 import type { Atom } from './developmental/mir';
 import { localIn } from './space';
-import { forgetEverything, forgetFiles as forgetFilesHere, forgetSource as forgetOne, type Forgotten, type Reach } from './forget';
+import type { Forgotten, Reach } from './forget';
+/* forgetting is loaded when it is first needed (a forget, a changed document, a forget left under way) */
+const F = () => import('./forget.ts');
+import { hashText, takeCuts, cutLine, LEDGER_KEY, type SourceStatus } from './lifecycle';
+import type { Ledger } from './ledger';
+import type { Doc } from './find';
+
+/** Where MindBot stands (bot.status()): whether the advanced part (the research engine) is on, and why not, and its
+ *  sources (lifecycle.ts). */
+export interface Status {
+  advanced: { configured: boolean; on: boolean | null; error?: string; at?: number };
+  sources: { live: number; forgotten: number; pending: number; cut: number; queued: number };
+}
 
 export interface MindBot {
   respond(text: string, src: Sources): Promise<Reply>;
@@ -48,6 +60,19 @@ export interface MindBot {
   /** A claim read in a document or said in conversation, queued for the mentor desk. It is never answered as fact
    *  until enough teachers agree (checked in study's sleep); false when malformed or already queued. */
   claim(c: { atom: Atom; negative?: boolean; source: string }): Promise<boolean>;
+  /** Lets a forgotten document, or a forgotten folder and every document under it, be learned again (lifecycle.ts):
+   *  the explicit way back after forgetSource, forgetFolder or "forget my files", for when the person adds it again.
+   *  Forgets still under way are finished first. How many tombstones were lifted. Never throws. */
+  relearn(pathOrFolder: string): Promise<number>;
+  /** Revokes a folder the app removed: every document under it is forgotten from every store (index, file facts,
+   *  scholar, what was learned across files, word meanings, the research engine, claims, documents waiting for
+   *  study), journalled, and the folder tombstoned until relearn(folder). How many documents went. Never throws. */
+  forgetFolder(folder: string): Promise<number>;
+  /** Every source in the ledger (lifecycle.ts): live or forgotten, a forget still under way, and how much of it was
+   *  read when a cap cut it ("read the first N of M"). Read-only. */
+  sources(): SourceStatus[];
+  /** Whether the advanced part is on (and why not), and counts of sources. Read-only. */
+  status(): Status;
   /** The operating mode MindBot is in (modes.ts: dormant, normal, learning, deep-study) and that mode's budget for
    *  its own added memory, in megabytes. Read-only. */
   mode(): ModeInfo;
@@ -90,6 +115,10 @@ export function createMindBot(o: {
    *  built to JavaScript, no research engine and no host teachers), otherwise study runs in the app's thread.
    *  `limits`: the worker's resource limits (Node's ResourceLimits), e.g. { maxOldGenerationSizeMb: 96 }. */
   isolate?: boolean | { limits?: { maxOldGenerationSizeMb?: number; maxYoungGenerationSizeMb?: number; codeRangeSizeMb?: number; stackSizeMb?: number } };
+  /** The knowledge lifecycle (lifecycle.ts). A forgotten document offered again is refused; with `relearnChanged`
+   *  true, one whose content changed since it was forgotten is learned again (off unless set: only relearn() brings
+   *  a forgotten document back). */
+  lifecycle?: { relearnChanged?: boolean };
 } = {}): MindBot {
   if (o.idleMs !== undefined) setQuiet(o.idleMs);
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
@@ -97,12 +126,42 @@ export function createMindBot(o: {
   let dialogue: ResearchDialogue | undefined;
   /* the engine given, or one kept under this MindBot's namespace, made and opened the first time it is needed */
   let made: Promise<MindBotV2> | undefined;
-  const engine = (): Promise<MindBotV2> => research?.engine ? Promise.resolve(research.engine) : made ??= (async () => {
+  /* the ledger of sources: the store of record for what was learned and what was forgotten (lifecycle.ts) */
+  const lifeKept = localIn(space, o.store);
+  /* loaded when first needed: a turn given documents, a forget, an index pass, or a ledger already kept */
+  let ledgerNow: Ledger | undefined;
+  let ledgerP: Promise<Ledger> | undefined;
+  const ledgerOf = () => ledgerP ??= import('./ledger.ts').then(m => ledgerNow = new m.Ledger(lifeKept, { relearnChanged: o.lifecycle?.relearnChanged }));
+  const kept0 = () => { try { return lifeKept.getItem(LEDGER_KEY) !== null; } catch { return false; } };
+  const hasLedger = () => ledgerNow !== undefined || kept0();
+  if (hasLedger()) void ledgerOf().catch(() => undefined);
+  /* documents the background indexer took, waiting for a study pass to learn them (scholar learnQueued) */
+  /* each document's content hash, worked out again only when its version, date or length changed */
+  const hashes = new Map<string, { sig: string; hash: string }>();
+  const queued: Doc[] = [];
+  const queue = { drop: (match: (path: string) => boolean) => { let n = 0; for (let i = queued.length - 1; i >= 0; i--) if (match(queued[i].path)) { queued.splice(i, 1); n++; } return n; } };
+  /* why the advanced part (the research engine) could not start, when it could not; said once in the console */
+  let v2: { on: boolean | null; error?: string; at?: number } = { on: null };
+  const wired = new WeakSet<MindBotV2>();
+  const wire = async (mind: MindBotV2) => {
+    v2 = { on: true };
+    if (wired.has(mind)) return mind;
+    wired.add(mind);
+    /* its tombstones read through the ledger; its own list moved in once */
+    try { const ledger = await ledgerOf(); if (!ledger.migrated()) ledger.migrate(mind.exportSnapshot().forgotten ?? []); mind.useLedger(ledger.view()); } catch { /* it keeps its own list */ }
+    return mind;
+  };
+  const failed = (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    if (v2.error === undefined) { try { console.warn(`MindBot: the advanced part (research engine) is off: ${message}`); } catch { /* no console */ } }
+    v2 = { on: false, error: message, at: Date.now() };
+  };
+  const engine = (): Promise<MindBotV2> => (research?.engine ? Promise.resolve(research.engine) : made ??= (async () => {
     const [{ MindBotV2 }, { SpaceStore }] = await Promise.all([import('./developmental/v2'), import('./developmental/space-store')]);
     const mind = new MindBotV2(new SpaceStore({ space, store: o.store }));
     await mind.open();
     return mind;
-  })().catch(error => { made = undefined; throw error; });
+  })().catch(error => { made = undefined; throw error; })).then(wire, error => { failed(error); throw error; });
   let indexer: Indexer | undefined;
   const indexing = () => indexer ??= new Indexer({
     namespace: space, policy: o.indexing, store: o.store ? localIn(space, o.store) : undefined,
@@ -132,6 +191,14 @@ export function createMindBot(o: {
       const deep = so?.deep === true;
       let end: (() => void) | undefined;
       const slices = Math.max(1, Math.min(deep ? 32 : 8, Math.floor(so?.slices ?? 1)));
+      /* what the background indexer read is learned first, in this pass, on the turn line, never during a turn */
+      if (queued.length && idle() && (!so?.sample || mayStudy(so.sample).ok)) await onLine(async () => {
+        if (!idle()) return;
+        end ??= beginLearning(deep, turns, hostBusy()) ?? undefined;
+        const ledger = await ledgerOf();
+        const docs = queued.splice(0, queued.length).filter(d => !ledger.refused(d.path));
+        try { await (await import('./stages/scholar-learned.ts')).learnQueued(kept, docs, idle); } catch { /* read in a turn instead */ }
+      });
       /* in a worker made for the pass, where one can be (worker.ts); if it cannot run, in this thread below */
       const W = o.isolate !== false && !research && !o.mentor?.teachers?.length ? await import('./worker.ts').catch(() => null) : null;
       const entry = W?.workerEntry() ?? null;
@@ -182,39 +249,143 @@ export function createMindBot(o: {
       /* a pass that starts while nothing else runs is learning; one that starts during a conversation steps back on
          its own (restraint.ts) and changes no mode */
       const end = beginLearning(false, turns, hostBusy());
-      try { return await indexing().run(job, io); } finally { end?.(); }
+      try { return await indexing().run(lived(job), io); } finally { end?.(); }
     },
     mode: () => modeInfo(),
+    sources: () => { try { return ledgerNow?.list() ?? []; } catch { return []; } },
+    status: () => {
+      const all = (() => { try { return ledgerNow?.list() ?? []; } catch { return []; } })();
+      return {
+        advanced: { configured: !!research, on: research ? v2.on : null, ...(v2.error ? { error: v2.error, at: v2.at } : {}) },
+        sources: { live: all.filter(x => x.state === 'live').length, forgotten: all.filter(x => x.state === 'forgotten').length, pending: all.filter(x => x.pending).length, cut: all.filter(x => x.read).length, queued: queued.length },
+      };
+    },
+    relearn: pathOrFolder => inTurn(host, space, o.store, async () => {
+      try { if (typeof pathOrFolder !== 'string' || !pathOrFolder) return 0; await (await F()).finishForgets(await reach()); return (await ledgerOf()).relearn(pathOrFolder); } catch { return 0; }
+    }),
+    forgetFolder: folder => inTurn(host, space, o.store, async () => {
+      try { return await (await F()).forgetFolder(folder, await reach()); } catch { return 0; }
+    }),
     indexing: () => indexing().info(),
     /* MindBot is a side feature: whatever goes wrong inside a turn, the host gets a reply, never a throw */
     respond: (text, src) => inTurn(host, space, o.store, async () => {
-      try { return withNext(text, await answer(text, src)); } catch { return { kind: 'none', text: FAILED } as Reply; }
+      try {
+        /* forgets a failure left under way are finished first (lifecycle.ts) */
+        if (hasLedger() && (await ledgerOf()).pending().length) await (await F()).finishForgets(await reach());
+        const reply = await answer(text, admitted(src));
+        return withNext(text, await disclosed(reply));
+      } catch { return { kind: 'none', text: FAILED } as Reply; }
     }),
     feedback: (reply, up) => inTurn(host, space, o.store, async () => { try { rate(reply, up); } catch { /* not kept */ } }),
     /* each part is forgotten even when another part fails (a research refresh that throws, no storage in Node) */
     forget: () => inTurn(host, space, o.store, async () => {
-      await forgetEverything({
+      await (await F()).forgetEverything({
         space, indexing,
-        before: [() => research?.refresh?.(), async () => { if (research?.engine || made) await (await engine()).clear(); }, () => dialogue?.reset()],
+        before: [() => { queued.length = 0; hashes.clear(); }, () => research?.refresh?.(), async () => { if (research?.engine || made) await (await engine()).clear(); }, () => dialogue?.reset()],
         /* (a made engine keeps its memory in the namespace just cleared: it reads it again, empty, so it may save) */
         after: [async () => { if (made && !research?.engine) await made.then(m => m.open()).catch(() => undefined); }],
       });
     }),
     forgetSource: path => inTurn(host, space, o.store, async () => {
-      try { return await forgetOne(path, reach()); } catch { return { files: false, scholar: false, knowledge: false, graph: false, engine: false, claims: 0, failed: ['forget'] }; }
+      try { return await (await F()).forgetSource(path, await reach()); } catch { return { files: false, scholar: false, knowledge: false, graph: false, engine: false, claims: 0, failed: ['forget'] }; }
     }),
   };
   /* what forgetting a document reaches that only this MindBot knows (forget.ts): its engine, opened for the call and
      let go after when the app gave none; where its curriculum is kept; its indexing record */
-  function reach(): Reach {
+  async function reach(): Promise<Reach> {
     return {
-      kept, indexing,
+      kept, indexing, ledger: await ledgerOf(), queued: queue,
+      /* (an engine the app configured that fails to open throws, so the forget stays pending and is retried) */
       engine: async () => {
-        try { const mind = await engine(); if (!research) made = undefined; return mind; } catch { return null; }
+        try { const mind = await engine(); if (!research) made = undefined; return mind; } catch (error) { if (research) throw error; return null; }
       },
     };
   }
+  function hashOf(d: Doc): string {
+    const len = d.units.reduce((n, u) => n + (u?.text?.length ?? 0), 0);
+    const sig = d.rev !== undefined || d.modified !== undefined ? `${d.rev ?? ''}:${d.modified ?? ''}:${len}` : '';
+    const had = hashes.get(d.path);
+    if (sig && had?.sig === sig) return had.hash;
+    const hash = hashText(d.units);
+    if (hashes.size > 50000) hashes.clear();
+    hashes.set(d.path, { sig, hash });
+    return hash;
+  }
+  /* the documents a turn is given, through the ledger: a forgotten one (or one still being forgotten) is left out, a
+     changed one has what was learned from its old version taken back first (lifecycle.ts) */
+  function admitted(src: Sources): Sources {
+    const given = src.docs;
+    let got: Promise<Doc[]> | undefined;
+    return { ...src, docs: () => got ??= (async () => {
+      const docs = await given();
+      if (!Array.isArray(docs) || (!docs.length && !hasLedger())) return docs;
+      const ledger = await ledgerOf();
+      const changed: string[] = [];
+      const out = ledger.batch(() => docs.filter(d => {
+        if (!d || typeof d.path !== 'string' || !d.path || d.path.startsWith('pack:') || !Array.isArray(d.units)) return true;
+        const a = ledger.admit(d.path, hashOf(d));
+        if (a === 'changed') changed.push(d.path);
+        return a !== 'refused';
+      }));
+      for (const p of changed) await (await F()).forgetSource(p, await reach(), { tombstone: false }).catch(() => undefined);
+      return out;
+    })() };
+  }
+  /* an answer drawn from a document a cap cut short says so: "I read only the first N of M characters of …" */
+  async function disclosed(reply: Reply): Promise<Reply> {
+    try {
+      const cut = takeCuts();
+      if (!cut.length && !ledgerNow) return reply;
+      const ledger = await ledgerOf();
+      ledger.batch(() => { for (const [p, n, m] of cut) ledger.markRead(p, n, m); });
+      const cites = (reply as { cites?: { path: string; name: string }[] }).cites;
+      if (reply.kind !== 'answer' || !cites?.length) return reply;
+      const lines = [...new Set(cites.map(c => cutLine(ledger.get(c.path), c.name || c.path)).filter(Boolean))];
+      return lines.length ? { ...reply, text: `${(reply as { text: string }).text}\n${lines.join(' ')}` } as Reply : reply;
+    } catch { return reply; }
+  }
+  /* an index job through the ledger: a forgotten file is not taken; a file too big to open is recorded as not read;
+     what is taken is queued for a study pass to learn (scholar learnQueued) */
+  function lived(job: IndexJob): IndexJob {
+    const most = (o.indexing?.maxFileBytes ?? DEFAULT_INDEX_POLICY.maxFileBytes);
+    return {
+      list: () => (async function* () {
+        const l = await job.list();
+        const ledger = await ledgerOf();
+        for await (const e of l as AsyncIterable<IndexEntry>) {
+          if (!e || typeof e.path !== 'string') continue;
+          if (ledger.refused(e.path)) continue;
+          if (e.size !== undefined && e.size > most) ledger.markRead(e.path, 0, e.size, 'bytes');
+          yield e;
+        }
+      })(),
+      read: e => job.read(e),
+      take: async (e, content) => {
+        if ((await ledgerOf()).refused(e.path)) return;
+        await job.take(e, content);
+        try {
+          const name = e.path.split(/[\\/]/).pop() || e.path;
+          const units = typeof content === 'string' ? content.split(/\n\s*\n/).map((t, i) => ({ where: `Part ${i + 1}`, text: t.trim() })).filter(u => u.text)
+            : (host.textUnits?.(name, content) ?? []);
+          if (!units.length) return;
+          queued.push({ path: e.path, name, modified: e.modified, units });
+          /* at most 24 documents and about 512 thousand characters wait; the oldest go first */
+          let chars = queued.reduce((n, d) => n + d.units.reduce((k, u) => k + u.text.length, 0), 0);
+          while (queued.length > 24 || (queued.length > 1 && chars > 524288)) { const old = queued.shift()!; chars -= old.units.reduce((k, u) => k + u.text.length, 0); }
+        } catch { /* learned in a turn instead */ }
+      },
+    };
+  }
+  /* what the chat says about the advanced part: on, not in this app, or off and why (MB-D09) */
+  async function advancedLine(): Promise<string> {
+    if (!research) return 'The advanced part (the research engine) is not turned on in this app.';
+    if (v2.on === null) await engine().catch(() => null);
+    return v2.on === false
+      ? `The advanced part (the research engine) is off: it could not start (${(v2.error ?? 'unknown error').slice(0, 160)}). I'm answering with the basic engine, from your files and what you tell me.`
+      : 'The advanced part (the research engine) is on.';
+  }
   async function answer(text: string, src: Sources): Promise<Reply> {
+    if (text.length <= 120 && /\b(?:advanced part|research engine|advanced engine)\b/i.test(text) && /\b(?:on|off|working|running|status|why|broken|failed|enabled|disabled)\b/i.test(text)) return { kind: 'say', text: await advancedLine() };
     const explicit = text.startsWith('/study ');
     /* "forget my files": the app lets its folders go, and MindBot forgets what it learned from every file it was
        given, in every store (forget.ts) */
@@ -223,7 +394,7 @@ export function createMindBot(o: {
       /* (the documents are listed before the app lets its folders go, while it still offers them) */
       const paths = (await src.docs().catch(() => [])).map(d => d.path).filter(p => !p.startsWith('pack:'));
       const n = given ? await given() : 0;
-      const here = await forgetFilesHere(paths, reach()).catch(() => 0);
+      const here = await (await F()).forgetFiles(paths, await reach()).catch(() => 0);
       return n || here;
     } };
     if (!research || (!explicit && !research.conversation)) {
@@ -237,13 +408,20 @@ export function createMindBot(o: {
       return original;
     }
     let mind: MindBotV2;
-    try { mind = await engine(); } catch (error) { if (original) return original; throw error; }
+    try { mind = await engine(); } catch {
+      /* the older engine answers; asked for the advanced part itself, it says that part is off and why */
+      if (original && original.kind !== 'none') return original;
+      return explicit ? { kind: 'say', text: await advancedLine() } : original ?? { kind: 'say', text: await advancedLine() };
+    }
     if (!dialogue) {
       const { ResearchDialogue } = await import('./developmental/dialogue');
       dialogue = new ResearchDialogue(mind, research.curriculum);
     }
     try {
       await research.refresh?.();
+      /* what the app studied again from a forgotten source does not come back (lifecycle.ts) */
+      const ledger = await ledgerOf();
+      for (const x of mind.sources()) if (ledger.refused(x)) await mind.retract(x).catch(() => undefined);
       await research.prepare?.();
     } catch (error) {
       if (original) return original;
@@ -287,6 +465,7 @@ export { respondOnce as respond, type Reply, type Sources };
 export { BUDGET_MB, type Mode, type ModeInfo } from './modes';
 export type { KeptStore } from './space';
 export type { Forgotten } from './forget';
+export type { SourceStatus, SourceState } from './lifecycle';
 export { setHost, host, type Host } from './host';
 export type { Doc, Passage } from './find';
 export type { Item, Source, Frame, Evidence, Gap, Scope, Interval } from './contracts';

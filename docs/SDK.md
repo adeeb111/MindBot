@@ -23,6 +23,7 @@ Each MindBot has its own host and its own namespace. Turns run one at a time acr
 | `indexing` | Limits for indexing the app's files (7 days between full indexes unless set). | `{ indexing: { maxFilesPerPass: 50 } }` |
 | `idleMs` | Quiet time before what it built to answer is let go. 5 minutes by default, 0 keeps it. One setting for the page. | `{ idleMs: 120_000 }` |
 | `mentor` | Teachers for the mentor desk. Remote teachers are refused unless `allowRemote`. `agreement` is how many must agree (default 1). | `{ mentor: { teachers: [myTeacher], agreement: 2 } }` |
+| `lifecycle` | The knowledge lifecycle. A forgotten document is never learned again when the app offers it again; with `relearnChanged: true`, one whose content changed since it was forgotten is (off by default: only `relearn` brings it back). | `{ lifecycle: { relearnChanged: true } }` |
 
 ### Methods
 
@@ -35,10 +36,15 @@ Each MindBot has its own host and its own namespace. Turns run one at a time acr
 | `indexing()` | Where indexing stands: last full index, next allowed, today's use, a pause. | `bot.indexing().lastFull` |
 | `study({ slices?, sample?, now? })` | Idle study of the curriculum built from the education packages. At most 8 slices a call. Waits while a turn is waiting or `host.busy()` is true. | `await bot.study({ slices: 2 })` |
 | `curriculum({ now? })` | Items studied, what is next, what is due, levels per subject, words kept, claims. | `(await bot.curriculum()).next` |
+| `forgetSource(path)` | Forgets one document from every store, tombstoned and journalled: a failed delete is retried each turn, and the document is not learned again meanwhile. | `await bot.forgetSource("docs/lease.pdf")` |
+| `forgetFolder(folder)` | Revokes a folder the app removed: every document under it from every store, and new files under it refused until `relearn(folder)`. | `await bot.forgetFolder("C:/Users/me/Taxes")` |
+| `relearn(pathOrFolder)` | Lifts a tombstone, for when the person adds a forgotten document or folder again. | `await bot.relearn("C:/Users/me/Taxes")` |
+| `sources()` | Every source in the ledger: live or forgotten, a forget still under way, and "read the first N of M" when a cap cut it. | `bot.sources().filter(s => s.read)` |
+| `status()` | Whether the advanced part (research engine) is on, and the error when it could not start; counts of sources. | `bot.status().advanced.error` |
 | `claim({ atom, negative?, source })` | Queues a claim for the mentor desk. It is never answered as fact until enough teachers agree. | `await bot.claim({ atom: { relation: "capital-of", args: ["ottawa", "canada"] }, source: "notes.txt" })` |
 
 Also exported: `respond` (one turn without an instance), `setHost`, `host`, `DEFAULT_INDEX_POLICY`,
-`isPlaceholderName`, and the types `Host`, `Reply`, `Sources`, `Doc`, `Passage`, `Item`, `Source`, `Frame`,
+`isPlaceholderName`, and the types `Host`, `Status`, `SourceStatus`, `SourceState`, `Reply`, `Sources`, `Doc`, `Passage`, `Item`, `Source`, `Frame`,
 `Evidence`, `Gap` and the indexing types.
 
 ### Host

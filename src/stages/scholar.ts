@@ -15,7 +15,8 @@ import type { Doc } from '../find';
 import type { Stage } from '../runtime';
 import type { Finding, Library, ProseClaim } from '../developmental/paragraphs';
 import { host } from '../host.ts';
-import { onSpace } from '../space.ts';
+import { onSpace, local, type Kept } from '../space.ts';
+import { noteCut } from '../lifecycle.ts';
 import { onIdle } from '../idle.ts';
 
 type Rel = ProseClaim['relation'];
@@ -26,7 +27,7 @@ const MAX_CLAIMS = 8000;
 const MAX_CLAIMS_PER_DOC = 1024;
 const MAX_DOC_CHARS = 262144;
 const MAX_UNIT_CHARS = 65536;
-const NEW_DOCS_PER_TURN = 24;
+export const NEW_DOCS_PER_TURN = 24;
 const NEW_CHARS_PER_TURN = 524288;
 const IDLE_MS = 5 * 60_000;
 
@@ -41,7 +42,7 @@ let findings: Finding[] | undefined;
 /* most recently used last, so the oldest is let go first */
 const order: string[] = [];
 let idle: ReturnType<typeof setTimeout> | undefined;
-const drop = () => { lib = undefined; findings = undefined; refused.clear(); order.length = 0; if (idle) clearTimeout(idle); idle = undefined; };
+const drop = () => { lastLearned = undefined; lib = undefined; findings = undefined; refused.clear(); order.length = 0; if (idle) clearTimeout(idle); idle = undefined; };
 onSpace(drop);
 /** Forgets one document: its claims, its place in the order, and that it was refused (forget.ts). Whether it was kept. */
 export function forgetDoc(path: string): boolean {
@@ -52,6 +53,40 @@ export function forgetDoc(path: string): boolean {
 }
 /** Forgets every document read ("forget my files"). */
 export const forgetDocs = () => drop();
+/** The documents read now (in memory). */
+export const docIds = (): string[] => lib?.ids() ?? [];
+
+/* What the background indexer's documents taught, read in a study pass (never during a turn) and kept under the
+   namespace, so a turn given the same revision takes the claims instead of reading the document (learnQueued). */
+export const LEARNED = 'scholar.learned';
+export type Learned = Record<string, { rev: string; claims: ProseClaim[] }>;
+/* parsed again only when what is kept changed */
+let lastLearned: { raw: string; v: Learned } | undefined;
+export const readLearned = (kept: Pick<Kept, 'getItem'>): Learned => {
+  try {
+    const raw = kept.getItem(LEARNED) || '{}';
+    if (lastLearned?.raw === raw) return { ...lastLearned.v };
+    const v = JSON.parse(raw);
+    const out = v && typeof v === 'object' ? v as Learned : {};
+    lastLearned = raw.length < 4096 ? undefined : { raw, v: out };
+    return { ...out };
+  } catch { return {}; }
+};
+/* one document's claims, within the limits; a cut is noted for the ledger (lifecycle.ts) */
+export function readDoc(P: typeof import('../developmental/paragraphs.ts'), d: Doc, rev: string): { claims: ProseClaim[]; read: number } {
+  const claims: ProseClaim[] = [];
+  let read = 0, u = 0;
+  for (; u < d.units.length && read < MAX_DOC_CHARS && claims.length < MAX_CLAIMS_PER_DOC; u++) {
+    const text = d.units[u].text.slice(0, Math.min(MAX_UNIT_CHARS, MAX_DOC_CHARS - read));
+    read += text.length;
+    if (!text.trim()) continue;
+    try { for (const c of P.readProse({ id: d.path, revision: rev, text }).claims) { c.unit = u; claims.push(c); } } catch { /* a part it can't read is left alone */ }
+  }
+  claims.length = Math.min(claims.length, MAX_CLAIMS_PER_DOC);
+  const total = d.units.reduce((n, x) => n + x.text.length, 0);
+  if (read < total) noteCut(d.path, read, total);
+  return { claims, read };
+}
 /* the app's quiet spell, and the end of a learning pass (modes.ts), let it go too */
 onIdle(drop);
 const touch = () => {
@@ -61,7 +96,7 @@ const touch = () => {
 };
 
 /** A document's revision: its version or date, and its length, so an edit that keeps the date still counts. */
-const revision = (d: Doc) => `${d.rev ?? ''}:${d.modified ?? ''}:${d.units.reduce((n, u) => n + u.text.length, 0)}`;
+export const revision = (d: Doc) => `${d.rev ?? ''}:${d.modified ?? ''}:${d.units.reduce((n, u) => n + u.text.length, 0)}`;
 const busy = () => { try { return !!host().busy?.(); } catch { return true; } };
 
 /** Reads what is new or changed, forgets what is gone. Returns how many documents were left for a later turn. */
@@ -83,16 +118,10 @@ async function learn(docs: Doc[], src: Sources): Promise<number> {
     if (refused.size >= MAX_REFUSED) refused.delete(refused.keys().next().value!);
     /* nothing learned from a document written to steer an AI tool, or a PDF with text a reader can't see */
     if (d.units.some(u => Hd.aimedAtAI(u.text)) || await hiddenIn(d, src)) { refused.set(d.path, rev); continue; }
-    const claims: ProseClaim[] = [];
-    let read = 0;
-    for (let u = 0; u < d.units.length && read < MAX_DOC_CHARS && claims.length < MAX_CLAIMS_PER_DOC; u++) {
-      const text = d.units[u].text.slice(0, Math.min(MAX_UNIT_CHARS, MAX_DOC_CHARS - read));
-      read += text.length;
-      if (!text.trim()) continue;
-      try { for (const c of P.readProse({ id: d.path, revision: rev, text }).claims) { c.unit = u; claims.push(c); } } catch { /* a part it can't read is left alone */ }
-    }
+    /* read in the background already (learnQueued): its claims, no reading in the turn */
+    const early = learnedFor(d.path, rev);
+    const { claims, read } = early ? { claims: early, read: 0 } : readDoc(P, d, rev);
     chars += read;
-    claims.length = Math.min(claims.length, MAX_CLAIMS_PER_DOC);
     L.keep(d.path, rev, claims);
     const i = order.indexOf(d.path); if (i >= 0) order.splice(i, 1);
     order.push(d.path);
@@ -102,6 +131,10 @@ async function learn(docs: Doc[], src: Sources): Promise<number> {
   return left;
 }
 
+/* the claims kept for a document at this revision by a study pass, or undefined */
+function learnedFor(path: string, rev: string): ProseClaim[] | undefined {
+  try { const got = readLearned(local)[path]; return got?.rev === rev && Array.isArray(got.claims) ? got.claims : undefined; } catch { return undefined; }
+}
 /** A PDF with text a reader may not see (the host checks; without the check, or the bytes, nothing is flagged). */
 async function hiddenIn(d: Doc, src: Sources): Promise<boolean> {
   if (!/\.pdf$/i.test(d.path) || !host().hiddenPages || !src.read) return false;
