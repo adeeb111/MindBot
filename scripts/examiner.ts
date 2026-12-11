@@ -1,4 +1,4 @@
-import { evaluatorDigest, submissionMessage } from "../src/developmental/examiner-bundle.ts";
+import { custodyProblems, evaluatorDigest, submissionMessage } from "../src/developmental/examiner-bundle.ts";
 import { createHash, createPrivateKey, createPublicKey, verify } from "node:crypto";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { signExamination, type Examination } from "../src/developmental/examiner-record.ts";
@@ -14,6 +14,10 @@ function read(path: string | URL, limit: number): Buffer {
   if (data.length > limit) throw Error("Examiner input exceeds budget");
   return data;
 }
+
+/* MB-R34: the sealed corpus and the signing key must be kept outside the code tree, and the key private. */
+const custody = custodyProblems({ corpus: corpusPath, key: keyPath }, new URL("..", import.meta.url).pathname);
+if (custody.length) throw Error("Custody check failed: " + custody.join("; "));
 
 const digest = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 const manifest = JSON.parse(read(manifestPath, 8192).toString());
