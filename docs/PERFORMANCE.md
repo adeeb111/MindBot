@@ -1,47 +1,48 @@
 # Performance
 
-Measured with `npm run benchmark` (scripts/benchmark.ts) on 11 December 2026, after education release 1.1.1.
+Measured with `npm run benchmark` (scripts/benchmark.ts) on 11 December 2026, after the review fixes and education
+release 1.1.1. The run was held to 2 cores and 4 GB of memory by a Linux cgroup, to imitate a small laptop.
 
 ## Results
 
-| Job | Full machine (4 cores) | Two cores, 1 GB heap |
-| --- | --- | --- |
-| Install all 8 packages (2,266 facts, 384 English lessons) | 510 ms | 632 ms |
-| Install foundations-english alone (384 lessons) | 74 ms | 98 ms |
-| One query, 95th percentile | 1.18 ms | 0.96 ms |
-| One conversation turn, 95th percentile | 1.32 ms | 1.18 ms |
-| Learn 108 sentences | 93 ms | 76 ms |
-| One sleep pass | 175 ms | 135 ms |
-| Read a 290 KB HTML page (10,000 units) | 110 ms | 107 ms |
-| Read 50 documents (20,000 sentences) | 92 ms | 71 ms |
-| Find rules in 2,266 facts | 186 ms | 165 ms |
-| Grammar packs: generate one clause, 95th percentile over 10 packs | 0.05 ms | 0.05 ms |
-| Grammar packs: readClause, 95th percentile over 10 packs | 0.42 ms | 0.44 ms |
-| Ask general knowledge, first question and steady state | not measured (see below) | not measured |
-| Heap growth for the whole run | 28 MB | 37 MB |
-| Process memory (RSS) | 183 MB | 180 MB |
+| Job | 2 cores, 4 GB limit |
+| --- | --- |
+| Install all 8 packages (2,266 facts, 384 English lessons) | 437 ms |
+| Install foundations-english alone (384 lessons) | 79 ms |
+| One query, 95th percentile | 0.002 ms |
+| One conversation turn, 95th percentile | 0.012 ms |
+| Ask general knowledge, first question (loads and installs 7 fact packages) | 78 ms |
+| Ask general knowledge, 95th percentile after that | 0.06 ms |
+| Learn 108 sentences | 53 ms |
+| One sleep pass | 115 ms |
+| Read a 290 KB HTML page (10,000 units) | 74 ms |
+| Read 50 documents (20,000 sentences) | 47 ms |
+| Find rules in 2,266 facts (44 rules) | 80 ms |
+| Grammar packs: generate one clause, 95th percentile over 10 packs | 0.02 ms |
+| Grammar packs: readClause, 95th percentile over 10 packs | 0.15 ms |
+| Heap growth for the whole run | 49 MB |
+| Process memory (RSS) | 180 MB |
+| Highest memory use the cgroup saw | 147 MB |
 
-Machine: Intel Xeon 2.30 GHz, Node 22.23.5. The second column ran under `taskset -c 0,1 node --max-old-space-size=1024`.
-Other jobs shared the machine during these runs, so single numbers can move by a third between runs.
+Machine: Intel Xeon 2.30 GHz, Node 22.23.5. Other jobs shared the machine, so single numbers can move by a third
+between runs.
 
-Query and turn times are higher than in the first report (0.14 ms) because the mind now holds 2,266 facts instead
-of 365.
+Queries got about 500 times faster in the review: query and assess now share one fact index, rebuilt only when
+memory changes. Finding rules used to return 0 rules because the first search used up the whole work budget; it now
+returns 44. Many of those rules are weak, because the packages hold almost no negative facts to count against them.
 
 **Grammar packs.** For each of the 10 packs the benchmark builds 24 clause shapes (polarity, tense, act and
 modality) from words in the pack's own tests, generates each, and reads it back with `readClause`. All 24 read
 back with the same polarity and act. Arabic and Chinese refuse 8 shapes each: possible in the past or the future,
-which their packs do not make. English is fastest (readClause 95th percentile about 0.01 ms); Hindi and Arabic are
-slowest (about 0.6 ms), because reading works by making every verb form a word could have.
+which their packs do not make.
 
-**Ask general knowledge.** `askGeneral` (src/general.ts) returned null in plain Node for "What is the capital of
-France?", which the packages answer. In plain Node its loader's imports fail (the JSON imports have no import
-attribute, and `./developmental/v2` has no file extension), so the general mind never loads there. A bundler
-accepts both, so the app build is not affected. The benchmark reports `state: "null"` and times nothing else. The number to fill in is the
-first question (which loads and installs the seven fact packages) and the 95th percentile after that.
+**Ask general knowledge.** The first question costs about 80 ms here (a cold plain-Node start adds about 125 ms to
+compile the TypeScript) and about 5 MB. After that an answer takes well under a millisecond. Messages are read only
+up to 4,000 characters, so a very long message cannot hold up a turn.
 
 ## What this does and doesn't show
 
-- It imitates a small laptop by limiting cores and heap. It is not a run on a real 4 GB dual-core machine, which is
+- It imitates a small laptop by limiting cores and memory. It is not a run on a real 4 GB dual-core machine, which is
   slower per core and shares memory with the rest of the system. That run is still to do.
 - The data set is small. Memory has hard limits (8192 facts, 6000 language observations), so these numbers cover the
   common case, not the largest one.
