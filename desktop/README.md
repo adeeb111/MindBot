@@ -9,8 +9,12 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
 │ MindBot engine       src/ (createMindBot)           │
 │ indexer              src/developmental/restraint.ts │
 │ library              desktop/ui/library.ts          │
-│   index in memory, text in IndexedDB, read per      │
-│   question into a ~2 MB cache                       │
+│   the list of files (no text); feeds each file      │
+│   read, and tells MindBot what goes or comes back   │
+│ folder index         src/folder-index.ts            │
+│   (desktop/ui/folder.ts) the text, once, in         │
+│   IndexedDB; a question loads only the pages it     │
+│   needs into a ~2 MB working set                    │
 └───────────────┬─────────────────────────────────────┘
                 │ folders · add_folder · remove_folder
                 │ list_files · read_file
@@ -36,12 +40,17 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
   a link, a plain local file, 2 MB at most. Only that open file is read.
 - Each listing says whether it is complete. Kept files are forgotten only from folders listed in full: a folder that
   is offline, unplugged, unreadable, too deep or cut short by a cap or the 2-minute limit loses nothing.
-- The library keeps about 2.5 million characters of text on this PC (IndexedDB). Only a small index (names, dates
-  and a compact set of each file's words) stays in memory; a question reads the files that fit it into a cache of
-  about 600,000 characters (about 2 MB). A library smaller than that is read whole.
+- The library keeps about 2.5 million characters of text on this PC, once: in MindBot's folder index (IndexedDB).
+  In memory stay only the list of files (name, folder, size, date) and the folder index's working set: the pages
+  read most recently, about 2 MB at most. A question loads only the pages of the files that may answer it, scored
+  as if every file were loaded. A misspelling is corrected against the folder index's own words; a question whose
+  words are in no file ("and that one?") uses the files of the question before.
+- Text kept by an older version (beside the list) moves into the folder index once, at start. Nothing is read again.
+- A file deleted from a folder, or a folder removed, is forgotten by MindBot too, everywhere it learned from it
+  (forgetSource, forgetFolder). A folder added again is learned again (relearn).
 - MindBot's budget is about 30 MB on top of the app. The header shows "MindBot about N MB": the engine's own
-  estimate where it gives one, else how much the window's script memory grew since before MindBot loaded. Whole MB
-  only; the small ? says which. Removing a folder forgets what was read there.
+  estimate (bot.memory(), the folder index's working set included) plus the list of files, else how much the
+  window's script memory grew since before MindBot loaded. Whole MB only; the small ? says which.
 
 ## The chat screen
 

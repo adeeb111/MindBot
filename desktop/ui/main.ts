@@ -32,48 +32,57 @@ const host: Host = {
 };
 
 const botReady = (async () => {
+  /* MindBot's folder index holds the text, in IndexedDB; the library feeds it and keeps only the list of files */
+  const { desktopFolder } = await import('./folder');
+  const folder = desktopFolder();
+  library.use({ folder });
   await library.load();
   const { createMindBot } = await import('../../src/index');
-  try {
-    const [{ BrowserStore }, { MindBotV2 }, { studyTaxonomy }] = await Promise.all([
-      import('../../src/developmental/browser-store'),
-      import('../../src/developmental/v2'),
-      import('../../src/developmental/study'),
-    ]);
-    const store = await BrowserStore.open(SPACE);
-    const engine = new MindBotV2(store);
-    try { await engine.open(); } catch (error) { store.close(); throw error; }
-    const reviewed = new Set<string>();
-    const hash = async (text: string) => {
-      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
-    };
-    return createMindBot({ space: SPACE, host, indexing: POLICY, research: {
-      engine, curriculum: SPACE, conversation: true,
-      sourceName: source => library.nameOf(source),
-      refresh: async () => { await engine.open(); },
-      /* Study a few small files a turn into the learning engine, as the chat page does with its files. */
-      prepare: async () => {
-        const known = new Set(engine.exportSnapshot().revisions?.map(revision => revision.source));
-        let checked = 0;
-        for (const doc of library.list()) {
-          if (known.has(doc.path) || reviewed.has(doc.path)) continue;
-          if (checked++ >= 8) break;
-          if (reviewed.size >= 2048) reviewed.clear();
-          reviewed.add(doc.path);
-          /* judged by the index first, so a file too big to study is never read into memory */
-          if (doc.chars > 65536 + doc.parts * 24 || doc.parts > 512) continue;
-          const units = await library.textOf(doc.path);
-          const text = units?.map(u => u.text).join('\n') ?? '';
-          if (!text || text.length > 65536) continue;
-          try { await studyTaxonomy(engine, { source: doc.path, revision: '1', text }, SPACE, hash, undefined, true); }
-          catch (error) { if (!(error instanceof Error) || error.message !== 'Sentence budget') throw error; }
-        }
-      },
-    } });
-  } catch {
-    return createMindBot({ space: SPACE, host, indexing: POLICY });
-  }
+  const made = await (async () => {
+    try {
+      const [{ BrowserStore }, { MindBotV2 }, { studyTaxonomy }] = await Promise.all([
+        import('../../src/developmental/browser-store'),
+        import('../../src/developmental/v2'),
+        import('../../src/developmental/study'),
+      ]);
+      const store = await BrowserStore.open(SPACE);
+      const engine = new MindBotV2(store);
+      try { await engine.open(); } catch (error) { store.close(); throw error; }
+      const reviewed = new Set<string>();
+      const hash = async (text: string) => {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+      };
+      return createMindBot({ space: SPACE, host, indexing: POLICY, folder, research: {
+        engine, curriculum: SPACE, conversation: true,
+        sourceName: source => library.nameOf(source),
+        refresh: async () => { await engine.open(); },
+        /* Study a few small files a turn into the learning engine, as the chat page does with its files. */
+        prepare: async () => {
+          const known = new Set(engine.exportSnapshot().revisions?.map(revision => revision.source));
+          let checked = 0;
+          for (const doc of library.list()) {
+            if (known.has(doc.path) || reviewed.has(doc.path)) continue;
+            if (checked++ >= 8) break;
+            if (reviewed.size >= 2048) reviewed.clear();
+            reviewed.add(doc.path);
+            /* judged by the index first, so a file too big to study is never read into memory */
+            if (doc.chars > 65536 + doc.parts * 24 || doc.parts > 512) continue;
+            const units = await library.textOf(doc.path);
+            const text = units?.map(u => u.text).join('\n') ?? '';
+            if (!text || text.length > 65536) continue;
+            try { await studyTaxonomy(engine, { source: doc.path, revision: '1', text }, SPACE, hash, undefined, true); }
+            catch (error) { if (!(error instanceof Error) || error.message !== 'Sentence budget') throw error; }
+          }
+        },
+      } });
+    } catch {
+      return createMindBot({ space: SPACE, host, indexing: POLICY, folder });
+    }
+  })();
+  /* files and folders that go are forgotten by MindBot too; a folder added again is learned again */
+  library.use({ life: made });
+  return made;
 })();
 
 // ---------------------------------------------------------------- the screen
@@ -100,8 +109,8 @@ let reading = false;
 /** MindBot's own part of this window's memory (memory.ts says how it is measured), and its budget. */
 function memoryNow(bot: MindBot) {
   let engine: { estimateMB?: number; ceilingMB?: number } | null = null;
-  /* bot.memory() is the engine's own estimate, where this version of the engine has it */
-  try { engine = (bot as unknown as { memory?: () => { estimateMB?: number; ceilingMB?: number } }).memory?.() ?? null; } catch { engine = null; }
+  /* bot.memory(): the engine's own estimate, the folder index's working set included */
+  try { engine = bot.memory(); } catch { engine = null; }
   const reading = mindbotMemory({ engine, heapNow: heapNow(), heapBefore: HEAP_BEFORE, libraryBytes: library.bytes });
   const budget = typeof engine?.ceilingMB === 'number' && engine.ceilingMB > 0 ? engine.ceilingMB : BUDGET_MB;
   return { reading, budget };
@@ -163,10 +172,13 @@ async function pass(manual: boolean) {
 }
 
 async function addFolder() {
-  const before = folders.length;
+  const before = folders;
   try { folders = await invoke<string[]>('add_folder'); } catch (error) { view.note('', `I couldn't add that folder: ${error instanceof Error ? error.message : String(error)}`); return; }
   void showState();
-  if (folders.length === before) return;
+  const added = folders.filter(f => !before.includes(f));
+  if (!added.length) return;
+  /* a folder removed before and added again: MindBot may learn it again */
+  if (tauri) { await botReady; for (const f of added) await library.addedRoot(f); }
   const report = await pass(true);
   if (report) view.note(`(added ${folders[folders.length - 1]})`, report.status === 'done' || report.status === 'partial'
     ? `Read ${report.files.toLocaleString()} file${report.files === 1 ? '' : 's'}${report.status === 'partial' ? ' so far; the rest comes in small steps' : ''}. Ask me about them.`
