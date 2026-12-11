@@ -203,13 +203,13 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial: Phase 2 added 7 CC0 packages (about 350 facts) with pinned digests in `education/`. English lessons and school-level depth are missing | P1 |
 | 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial | P1 |
 | 5 | Perception (PDFBrick OCR in place, tables, headings, spreadsheets, slides, HTML/JSON/CSV, code, logs, large documents) | Partial | P1 |
-| 6 | Scholar: learning from ordinary paragraphs across documents | Partial | P1 |
-| 7 | Cognitive Compiler: learning reasoning rules, exceptions, multi-step patterns, as declarative data only | Partial | P0 |
+| 6 | Scholar: learning from ordinary paragraphs across documents | Done in code, Phase 3 (`paragraphs.ts`: eight English sentence shapes, plurals, negation, hedges skipped, cross-document counts and disputes). Other languages and complex sentences are not read | P1 |
+| 7 | Cognitive Compiler: learning reasoning rules, exceptions, multi-step patterns, as declarative data only | Done in code, Phase 3 (`compiler.ts`: same, inverse, property and two-step rules with learned exceptions, held-out check) | P0 |
 | 8 | Cognitive memory: working, semantic, episodic, procedural, social, metacognitive, linguistic, with forgetting and backup | Partial: Phase 1 added checksummed export/import, forget tombstones, retention by size | P0 |
 | 9 | Truth maintenance: source independence, freshness, calibration, circularity, abstention | Done in code, Phase 1 (`truth.ts`, `isCircular`) | P0 |
-| 10 | Academy: curricula, practice, spaced review, retention, levels L1 to L7 per domain | Partial | P1 |
-| 11 | Cortex: study queue, priorities, CPU/RAM/disk/battery budgets, resume after restart | Partial | P1 |
-| 12 | Sleep and consolidation: episodic to semantic, rehearsal, checkpoints, measured benefit | Partial | P1 |
+| 10 | Academy: curricula, practice, spaced review, retention, levels L1 to L7 per domain | Partial: Phase 3 added `spaced.ts` (review schedule, retention, L1 to L7). Not yet wired to the education packages | P1 |
+| 11 | Cortex: study queue, priorities, CPU/RAM/disk/battery budgets, resume after restart | Done in code, Phase 3 (`resources.ts`, `node-resources.ts`, priorities and budget gate in `Cortex`). Battery comes from the host | P1 |
+| 12 | Sleep and consolidation: episodic to semantic, rehearsal, checkpoints, measured benefit | Done in code, Phase 3 (`sleep.ts`: checkpoint, consolidate, rehearse, restore on failure, before/after measure) | P1 |
 | 13 | Conversation: intent, references, follow-ups, clarification, composed answers checked against meaning | Partial | P1 |
 | 14 | Procedures and planning: learned procedures, branches, authorization, outcome checks | Partial | P1 |
 | 15 | Mentor: optional teachers, cost tracking, verification, local-only mode with no fallback | Partial | P1 |
