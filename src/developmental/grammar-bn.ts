@@ -110,7 +110,7 @@ export const BENGALI: Pack2 = Object.freeze(nfc({
   modals: { possible: { verb: "পার", follows: "infinitive", place: "after" } },
   negation: { word: "না", place: "after-verb" },
   question: { strategy: "particle", particle: "কি", place: "after-subject", mark: "?" },
-  nouns: { plural: { other: [{ add: "গুলো" }] }, cases: { loc: locative, gen: genitive }, pluralGuess: "গুলো$", caseNames: true },
+  nouns: { plural: { other: [{ add: "গুলো" }] }, cases: { loc: locative, gen: genitive }, pluralGuess: "গুলো$", names: true },
   nameObject: { word: "কে", place: "suffix" },
   pronouns: {
     self: {

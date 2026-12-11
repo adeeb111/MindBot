@@ -22,7 +22,8 @@ export type Forms = string | Record<string, string>;
 export type Gender = "m" | "f" | "n";
 export type Tense = "present" | "past" | "future";
 /** A role is the subject, the object, an adposition before or after the noun (with an optional noun case), a
- *  postposition joined to the noun (`join`, Bengali -কে), or a noun case alone (Bengali locative ঘরে). */
+ *  postposition joined to the noun (`join`, Bengali -কে), or a noun case alone (Russian dative Пете, Bengali
+ *  locative ঘরে). */
 export type Role2 = "subject" | "object" | { prep: string; case?: string } | { post: string; case?: string; join?: boolean } | { case: string };
 export type Pronoun2 = {
   subject: string; object: string; person: 1 | 2 | 3; number: "sg" | "pl";
@@ -68,18 +69,28 @@ export type Pack2 = {
   irregular: Record<string, Record<string, Record<string, string>>>;
   /** Copula forms by tense, and by tense + ".neg". `lemma` is the copula verb that follows a modal. `byKind` gives
    *  other copula forms for adjective or noun predicates (Chinese 很, 是). */
-  copula: { lemma?: string; forms: Record<string, Forms>; byKind?: { adjective?: Record<string, Forms>; noun?: Record<string, Forms> } };
+  copula: { lemma?: string; forms: Record<string, Forms>; byKind?: { adjective?: Record<string, Forms>; noun?: Record<string, Forms> };
+    /** The noun case an adjective or noun complement takes when a copula word or a modal is said (Arabic accusative
+     *  سعيدا after كان and ليس, Russian instrumental врачом after был). Names a table in `nouns.cases`. */
+    marked?: { adjective?: string; noun?: string } };
   /** Possible (can, may) and, when the pack has no future table, future. A modal is a verb inflected by the tables
    *  or a fixed word, followed by the main verb's infinitive, stem or finite form, before or after it. */
   modals: { possible: Modal2; future?: Modal2 };
   /** before-verb: before the whole verb group; before-finite and after-finite: next to the finite verb (and its
    *  clitics); after-verb: after the last verb word; around: `word` before and `after` after the finite verb. */
-  negation: { word: string | { present?: string; past?: string; future?: string }; place: "before-verb" | "before-finite" | "after-finite" | "after-verb" | "around"; after?: string };
+  negation: { word: string | { present?: string; past?: string; future?: string }; place: "before-verb" | "before-finite" | "after-finite" | "after-verb" | "around"; after?: string;
+    /** With around: `after` goes after the first word of a two-word finite form (French n'ai pas mangé). */
+    wrapFirst?: boolean };
   question: { strategy: "particle" | "intonation"; particle?: string; place?: "start" | "end" | "after-subject"; open?: string; mark: string };
   /** Indefinite article for singular count nouns; `plural` says what a plural or mass noun takes in each position. */
-  articles?: { indefinite?: Forms; definite?: Forms; partitive?: Forms; plural?: { subject?: ArticleUse; object?: ArticleUse; oblique?: ArticleUse }; predicate?: boolean };
+  articles?: { indefinite?: Forms; definite?: Forms; partitive?: Forms; plural?: { subject?: ArticleUse; object?: ArticleUse; oblique?: ArticleUse }; predicate?: boolean;
+    /** The word that takes the place of an object's indefinite or partitive article in a negative clause (French
+     *  de: pas de pain). An article may hold one space (French de la). */
+    negative?: string };
   /** Two words written as one ("a el" → "al"). */
   contractions?: Record<string, string>;
+  /** Elision is applied before contractions (French de l'eau, not du eau). */
+  elideFirst?: boolean;
   /** A word shortened before a vowel and joined to the next word ("le" → "l'"). */
   elision?: Record<string, string>;
   nouns: {
@@ -91,9 +102,16 @@ export type Pack2 = {
     irregular?: Record<string, Record<string, string>>;
     /** A learned word whose ending matches this is taken as plural when a plural rule could have made it. */
     pluralGuess?: string;
-    /** Names take case endings too (Bengali রামের, ঢাকায়). Default: a name keeps its form. */
-    caseNames?: boolean;
+    /** True: names take case forms too (Russian Пете, Ивана; Bengali রামের, ঢাকায়). Keys "name.sg.m", "name.sg" are
+     *  tried first for names. Default: a name keeps its form. */
+    names?: boolean;
   };
+  /** The case a noun object takes (Russian accusative). */
+  objectCase?: string;
+  /** A word said in another form before a vowel, still as its own word (Russian о → об). */
+  beforeVowel?: Record<string, string>;
+  /** Fixed words that a verb table puts beside the verb (Arabic سوف): never read as the main verb. */
+  particles?: string[];
   /** Adjective agreement for copular predicates, keyed by number and gender. */
   adjective?: Table;
   /** A marker for objects that are names (Spanish personal a, Hindi को, Bengali -কে). */
@@ -102,7 +120,11 @@ export type Pack2 = {
    *  the object (third person singular masculine when the object is marked). */
   ergative?: { word: string; case?: string };
   /** Object pronouns as clitics: before the finite verb, or as a suffix on it. `roles` may name "object". */
-  clitics?: { place: "before-finite" | "suffix"; roles: string[] };
+  clitics?: { place: "before-finite" | "suffix"; roles: string[];
+    /** before-main: after a modal, clitics go before the verb that follows it (French peut me voir). */
+    withModal?: "before-main";
+    /** With suffix clitics: a verb ending that changes before the clitic (Arabic شكروا + ني → شكروني: وا → و). */
+    join?: Record<string, string> };
   pronouns: Record<string, Pronoun2>;
 };
 
@@ -158,23 +180,25 @@ export function validPack2(p: unknown): p is Pack2 {
     Object.entries(t).every(([n, keys]) => TABLE_NAMES.has(n) && record(keys, 24) && Object.entries(keys).every(([k, f]) => keyOk(k) && word(f, 2))));
   const copulaOk = !!g.copula && (g.copula.lemma === undefined || word(g.copula.lemma)) && record(g.copula.forms, 8) &&
     Object.entries(g.copula.forms).every(([n, f]) => /^(present|past|future)(\.neg)?$/.test(n) && formsOk(f)) &&
-    (g.copula.byKind === undefined || Object.values(g.copula.byKind).every(t => record(t, 8) && Object.entries(t!).every(([n, f]) => /^(present|past|future)(\.neg)?$/.test(n) && formsOk(f))));
+    (g.copula.byKind === undefined || Object.values(g.copula.byKind).every(t => record(t, 8) && Object.entries(t!).every(([n, f]) => /^(present|past|future)(\.neg)?$/.test(n) && formsOk(f)))) &&
+    (g.copula.marked === undefined || (record(g.copula.marked, 2) && Object.entries(g.copula.marked).every(([k, c]) => ["adjective", "noun"].includes(k) && typeof c === "string" && !!g.nouns?.cases?.[c])));
   const neg = g.negation;
   const negOk = !!neg && (typeof neg.word === "string" ? word(neg.word) : record(neg.word, 3) && Object.entries(neg.word).every(([k, v]) => TENSES.includes(k as Tense) && word(v))) &&
     ["before-verb", "before-finite", "after-finite", "after-verb", "around"].includes(neg.place) && (neg.after === undefined || word(neg.after)) &&
-    (neg.place !== "around" || neg.after !== undefined);
+    (neg.place !== "around" || neg.after !== undefined) && (neg.wrapFirst === undefined || typeof neg.wrapFirst === "boolean");
   const q = g.question;
   const questionOk = !!q && ["particle", "intonation"].includes(q.strategy) && (q.particle === undefined || word(q.particle)) &&
     (q.strategy !== "particle" || (q.particle !== undefined && ["start", "end", "after-subject"].includes(q.place ?? ""))) &&
     (q.open === undefined || (typeof q.open === "string" && q.open.length <= 2)) && typeof q.mark === "string" && q.mark.length >= 1 && q.mark.length <= 2;
   const a = g.articles;
-  const articlesOk = a === undefined || ([a.indefinite, a.definite, a.partitive].every(f => f === undefined || formsOk(f, 0)) &&
+  const articlesOk = a === undefined || ([a.indefinite, a.definite, a.partitive].every(f => f === undefined || formsOk(f, 1)) &&
+    (a.negative === undefined || word(a.negative)) &&
     (a.plural === undefined || Object.entries(a.plural).every(([k, v]) => ["subject", "object", "oblique"].includes(k) && ["bare", "definite", "partitive"].includes(v as string))));
   const pairs = (r: unknown, spaces: number) => r === undefined || (record(r, 32) && Object.entries(r as Record<string, string>).every(([k, v]) => word(k, spaces) && word(v)));
   const n = g.nouns;
   const nounsOk = !!n && tableOk(n.plural) && (n.cases === undefined || (record(n.cases, 8) && Object.values(n.cases).every(tableOk))) &&
     (n.irregular === undefined || (record(n.irregular, 512) && Object.values(n.irregular).every(f => record(f, 16) && Object.values(f).every(x => word(x))))) &&
-    (n.pluralGuess === undefined || safePattern(n.pluralGuess)) && (n.caseNames === undefined || typeof n.caseNames === "boolean");
+    (n.pluralGuess === undefined || safePattern(n.pluralGuess)) && (n.names === undefined || typeof n.names === "boolean");
   const gen = g.gender;
   const genderTableOk = !!gen && genderOk(gen.default) && Array.isArray(gen.rules) && gen.rules.length <= 32 &&
     gen.rules.every(r => safePattern(r.when) && genderOk(r.gender)) && (gen.names === undefined || (Array.isArray(gen.names) && gen.names.length <= 32 &&
@@ -184,10 +208,13 @@ export function validPack2(p: unknown): p is Pack2 {
     typeof g.vowels === "string" && g.vowels.length <= 32 && rolesOk && record(g.defaults, 2) && typeof g.defaults.subject === "string" && typeof g.defaults.object === "string" &&
     (g.obliques === undefined || ["before-verb", "after-verb", "before-main"].includes(g.obliques)) && genderTableOk && verbsOk && irregularOk && copulaOk &&
     modalOk(g.modals?.possible) && (g.modals.future === undefined || modalOk(g.modals.future)) && (g.modals.future !== undefined || !!g.verbs.future) &&
-    negOk && questionOk && articlesOk && pairs(g.contractions, 1) && pairs(g.elision, 0) && nounsOk &&
+    negOk && questionOk && articlesOk && pairs(g.contractions, 1) && pairs(g.elision, 0) && (g.elideFirst === undefined || typeof g.elideFirst === "boolean") && nounsOk &&
     (g.adjective === undefined || tableOk(g.adjective)) && (g.nameObject === undefined || (word(g.nameObject.word) && ["before", "after", "suffix"].includes(g.nameObject.place))) &&
     (g.ergative === undefined || (word(g.ergative.word) && (g.ergative.case === undefined || !!n.cases?.[g.ergative.case]))) &&
-    (g.clitics === undefined || (["before-finite", "suffix"].includes(g.clitics.place) && Array.isArray(g.clitics.roles) && g.clitics.roles.length <= 8 && g.clitics.roles.every(r => typeof r === "string"))) &&
+    (g.clitics === undefined || (["before-finite", "suffix"].includes(g.clitics.place) && Array.isArray(g.clitics.roles) && g.clitics.roles.length <= 8 && g.clitics.roles.every(r => typeof r === "string") &&
+      (g.clitics.withModal === undefined || g.clitics.withModal === "before-main") && pairs(g.clitics.join, 0))) &&
+    (g.objectCase === undefined || (typeof g.objectCase === "string" && !!n.cases?.[g.objectCase])) && pairs(g.beforeVowel, 0) &&
+    (g.particles === undefined || (Array.isArray(g.particles) && g.particles.length <= 8 && g.particles.every(x => word(x)))) &&
     pronounsOk && adps.length <= 32;
 }
 
@@ -261,10 +288,16 @@ export function pluralOf2(pack: Pack2, lemma: string, gender = genderOf(pack, le
   if (irregular) return irregular;
   return tableForm(pack.nouns.plural, nounKeys("pl", gender), lemma) ?? lemma;
 }
-function caseForm(pack: Pack2, lemma: string, kase: string, number: "sg" | "pl", gender = genderOf(pack, lemma)): string {
-  const irregular = pack.nouns.irregular?.[lemma]?.[kase + "." + number];
+/** A noun's case form. A name (with `nouns.names`) tries the keys "name.sg.m" and "name.sg" before the noun keys. */
+function caseForm(pack: Pack2, lemma: string, kase: string, number: "sg" | "pl", gender = genderOf(pack, lemma), name = false): string {
+  const irregular = name ? undefined : pack.nouns.irregular?.[lemma]?.[kase + "." + number];
   if (irregular) return irregular;
-  return tableForm(pack.nouns.cases?.[kase], nounKeys(number, gender), lemma) ?? (number === "pl" ? pluralOf2(pack, lemma, gender) : lemma);
+  const keys = name ? [`name.${number}.${gender}`, `name.${number}`, ...nounKeys(number, gender)] : nounKeys(number, gender);
+  return tableForm(pack.nouns.cases?.[kase], keys, lemma) ?? (number === "pl" && !name ? pluralOf2(pack, lemma, gender) : lemma);
+}
+/** An adjective in a case (copula.marked): agreement and case in one table, keyed by number and gender. */
+function adjCaseForm(pack: Pack2, lemma: string, kase: string, number: "sg" | "pl", gender: Gender): string {
+  return tableForm(pack.nouns.cases?.[kase], nounKeys(number, gender), lemma) ?? lemma;
 }
 function adjForm(pack: Pack2, lemma: string, number: "sg" | "pl", gender: Gender): string {
   return tableForm(pack.adjective, nounKeys(number, gender), lemma) ?? lemma;
@@ -287,7 +320,7 @@ function undo(r: Rule, token: string): string | undefined {
   if (r.cut === undefined && r.drop) return undefined;
   return (stem + (r.cut ?? "")).normalize("NFC");
 }
-const keyNumber = (k: string): "sg" | "pl" | undefined => k.startsWith("pl") ? "pl" : k.startsWith("sg") ? "sg" : undefined;
+const keyNumber = (k: string): "sg" | "pl" | undefined => { const b = k.replace(/^name\./, ""); return b.startsWith("pl") ? "pl" : b.startsWith("sg") ? "sg" : undefined; };
 const keyGender = (k: string): Gender | undefined => { const g = k.split(".").pop(); return g === "m" || g === "f" || g === "n" ? g : undefined; };
 
 export function lemmatize2(pack: Pack2, token: string): readonly Lemma2[] {
@@ -299,8 +332,11 @@ export function lemmatize2(pack: Pack2, token: string): readonly Lemma2[] {
   const add = (lemma: string, form: string, agree?: string) => {
     if (!out.some(o => o.lemma === lemma && o.form === form && o.agree === agree)) out.push({ lemma, form, ...(agree ? { agree } : {}) });
   };
+  /* A listed form of more than one word is found by its first word that is not a negation word or a particle (لن يقولوا: يقولوا). */
+  const neg = pack.negation.word, helpers = new Set([...(typeof neg === "string" ? [neg] : Object.values(neg)), pack.negation.after ?? "", ...(pack.particles ?? [])]);
   for (const [lemma, tables] of Object.entries(pack.irregular)) for (const [t, keys] of Object.entries(tables)) for (const [k, f] of Object.entries(keys)) {
-    if (f === token || f.split(" ")[0] === token) add(lemma, t, k);
+    const ws = f.split(" ");
+    if (f === token || ws[0] === token || ws[ws.length - 1] === token || ws.find(w => !helpers.has(w)) === token) add(lemma, t, k);
   }
   for (const [t, table] of Object.entries(pack.verbs)) for (const [k, rules] of Object.entries(table)) for (const r of rules) {
     const lemma = undo(r, token);
@@ -322,7 +358,10 @@ export function lemmatize2(pack: Pack2, token: string): readonly Lemma2[] {
     if (!lemma) continue;
     for (const num of keyNumber(k) ? [keyNumber(k)!] : ["sg", "pl"] as const) {
       if (lemma === token && num === "sg") continue;
+      /* An adjective's marked case is read as an adjective form (سعيدا → سعيد, доброй → добрый). */
+      if (c === pack.copula.marked?.adjective) { if (lemma !== token && adjCaseForm(pack, lemma, c, num, keyGender(k) ?? "m") === token) add(lemma, "adjective", k); continue; }
       if (caseForm(pack, lemma, c, num) === token) add(lemma, "case." + c, num);
+      else if (k.startsWith("name.") && caseForm(pack, lemma, c, num, genderOf(pack, lemma, true), true) === token) add(lemma, "case." + c, num);
     }
   }
   for (const [k, rules] of Object.entries(pack.adjective ?? {})) for (const r of rules) {
@@ -350,8 +389,9 @@ function agreementOf(pack: Pack2, np?: NounPhrase): Agree {
   if (pr) return { person: pr.person, number: pr.number, gender: pr.gender ?? "m", adjNumber: pr.agreeNumber ?? pr.number };
   return { person: 3, number: np.number, gender: np.gender ?? genderOf(pack, nounBase(pack, np), np.kind === "name"), adjNumber: np.number };
 }
-/** A role's adposition; for a role marked by a case alone, "-" and the case name (no word starts with "-"). */
-const adpOf = (r: Role2 | undefined) => r && typeof r === "object" ? ("prep" in r ? r.prep : "post" in r ? r.post : "-" + r.case) : undefined;
+/** The adposition of a role; a role marked by case alone is labelled "*" + its case ("*dat"), which no word can be. */
+const adpOf = (r: Role2 | undefined) => r && typeof r === "object" ? ("prep" in r ? r.prep : "post" in r ? r.post : "*" + r.case) : undefined;
+const bareCase = (r: Role2 | undefined): string | undefined => r && typeof r === "object" && !("prep" in r) && !("post" in r) ? r.case : undefined;
 export const roleAdposition = adpOf;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -361,16 +401,31 @@ export type Features = { tense: Tense; polarity: "positive" | "negative"; modali
 const P_SLOT = "\u0001P", C_SLOT = "\u0001C";
 type Built = { words: string[]; main?: string } | { error: string };
 
+/** Words that verb rules add around the verb itself (Hindi है, French ai in ai mangé). */
+const auxCache = new WeakMap<Pack2, Set<string>>();
+function auxWords(pack: Pack2): Set<string> {
+  let set = auxCache.get(pack);
+  if (set) return set;
+  set = new Set<string>();
+  for (const table of Object.values(pack.verbs)) for (const rules of Object.values(table)) for (const r of rules) {
+    for (const w of (r.pre ?? "").split(" ").slice(0, -1)) if (w) set.add(w);
+    for (const w of r.add.split(" ").slice(1)) if (w) set.add(w);
+  }
+  auxCache.set(pack, set);
+  return set;
+}
+
 function negationWord(pack: Pack2, tense: Tense) {
   const w = pack.negation.word;
   return typeof w === "string" ? w : w[tense] ?? w.present;
 }
 
+/** `marked` is the complement in the case `copula.marked` gives, used when a copula word or a modal is said. */
 function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective" | "noun" }, f: Features, keys: readonly string[],
-  complement: string[], clitics: string[]): Built {
+  complement: string[], clitics: string[], marked?: string[]): Built {
   const negative = f.polarity === "negative";
-  let before: string[] = [], fin: string[] = [], after: string[] = [], usedNeg = false, main: string | undefined;
-  const C = pred.kind === "verb" ? [] : complement;
+  let before: string[] = [], fin: string[] = [], after: string[] = [], usedNeg = false, main: string | undefined, lateClitics = false;
+  let C = pred.kind === "verb" ? [] : complement;
   if (pred.kind === "verb") {
     const byModal = f.tense === "future" && !pack.verbs.future;
     if (f.modality === "possible" || byModal) {
@@ -383,7 +438,8 @@ function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective
       if (mainForm === undefined) return { error: "no " + m.follows + " for " + pred.lemma };
       usedNeg = mf.neg;
       main = mainForm.split(" ")[0];
-      if (m.place === "before") { fin = mf.text.split(" "); after = mainForm.split(" "); }
+      lateClitics = m.place === "before" && pack.clitics?.place === "before-finite" && pack.clitics.withModal === "before-main";
+      if (m.place === "before") { fin = mf.text.split(" "); after = [...(lateClitics ? clitics : []), ...mainForm.split(" ")]; }
       else { before = mainForm.split(" "); fin = mf.text.split(" "); }
     } else {
       const ff = finite(pack, pred.lemma, f.tense, negative, keys);
@@ -391,7 +447,11 @@ function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective
       fin = ff.text.split(" ");
       usedNeg = ff.neg;
       const negWord = negationWord(pack, f.tense);
-      main = fin.find(w => w !== negWord && w !== pack.negation.after) ?? fin[0];
+      /* The main verb is the last word that is not negation, a particle or an auxiliary a rule adds (खाता in खाता है,
+         mangé in ai mangé, allé in est allé, يكتب in سوف يكتب). */
+      const aux = auxWords(pack);
+      const helper = (w: string) => w === negWord || w === pack.negation.after || !!pack.particles?.includes(w);
+      main = fin.filter(w => !helper(w) && !aux.has(w)).pop() ?? fin.find(w => !helper(w)) ?? fin[0];
     }
   } else {
     const forms = pack.copula.byKind?.[pred.kind] ?? pack.copula.forms;
@@ -402,7 +462,9 @@ function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective
       if (f.modality === "possible" && byModal && !m.verb) return { error: "no future with a possible modal" };
       const mf = modalFinite(pack, m, f.modality === "possible" ? f.tense : "present", negative, keys);
       if (!mf) return { error: "no modal form for " + f.tense };
-      const cop = m.follows === "finite" ? pick(forms.present, keys) : verbForm(pack, pack.copula.lemma, m.follows, ["other"]);
+      /* After a modal that takes a finite verb, a zero present copula is said as the copula verb (Arabic قد يكون). */
+      const zero = pick(forms.present, keys);
+      const cop = m.follows === "finite" ? (zero === "" ? verbForm(pack, pack.copula.lemma, "present", keys) ?? zero : zero) : verbForm(pack, pack.copula.lemma, m.follows, ["other"]);
       if (cop === undefined) return { error: "no copula form after a modal" };
       usedNeg = mf.neg;
       const cw = cop === "" ? [] : cop.split(" ");
@@ -415,8 +477,13 @@ function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective
       fin = w === "" ? [] : w.split(" ");
     }
   }
+  if (marked && (fin.length || before.length || after.length)) C = marked;
   let core: string[];
-  if (clitics.length && pack.clitics?.place === "suffix" && fin.length) core = [...fin.slice(0, -1), fin[fin.length - 1] + clitics.join("")];
+  /* A suffix clitic joins the main verb: the finite verb, or the verb after a modal placed before it (Arabic قد يعرفني). */
+  const suffix = clitics.length > 0 && pack.clitics?.place === "suffix";
+  if (lateClitics) core = [...fin];
+  else if (suffix && pred.kind === "verb" && after.length) { core = fin; after = [...after.slice(0, -1), joinClitic(pack, after[after.length - 1], clitics.join(""))]; }
+  else if (suffix && fin.length) core = [...fin.slice(0, -1), joinClitic(pack, fin[fin.length - 1], clitics.join(""))];
   else core = [...clitics, ...fin];
   const neg = negative && !usedNeg ? negationWord(pack, f.tense) : undefined;
   let verb: string[];
@@ -427,7 +494,11 @@ function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective
     case "before-finite": verb = [...before, neg, ...core, ...after]; break;
     case "after-finite": verb = [...before, ...core, neg, ...after]; break;
     case "after-verb": verb = [...before, ...core, ...after, neg]; break;
-    default: verb = [...before, neg, ...core, pack.negation.after ?? "", ...after].filter(Boolean);
+    default: {
+      /* wrapFirst: only the first word of a two-word finite form (and the clitics before it) goes inside. */
+      const k = pack.negation.wrapFirst && fin.length > 1 ? core.length - fin.length + 1 : core.length;
+      verb = [...before, neg, ...core.slice(0, k), pack.negation.after ?? "", ...core.slice(k), ...after].filter(Boolean);
+    }
   }
   if (!C.length) return { words: verb, ...(main ? { main } : {}) };
   /* With no copula word, a negation sits before the complement, or after it for after-* places. */
@@ -438,12 +509,18 @@ function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective
   return { words: pack.order === "SOV" ? [...C, ...verb] : [...verb, ...C] };
 }
 
+/** A verb with a suffix clitic, with the pack's ending change (Arabic شكروا + ني → شكروني). */
+function joinClitic(pack: Pack2, verb: string, clitic: string): string {
+  const join = Object.entries(pack.clitics?.join ?? {}).sort((a, b) => b[0].length - a[0].length).find(([end]) => verb.endsWith(end) && verb.length > end.length);
+  return (join ? verb.slice(0, -join[0].length) + join[1] : verb) + clitic;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Generation.
 
 function article(pack: Pack2, kind: "indefinite" | "definite" | "partitive", number: "sg" | "pl", gender: Gender) {
   const w = pick(pack.articles?.[kind], nounKeys(number, gender));
-  return w ? [w] : [];
+  return w ? w.split(" ") : [];
 }
 
 export function generate2(pack: Pack2, clause: Clause): { words: string[]; sentence: string } | { error: string } {
@@ -468,7 +545,7 @@ export function generate2(pack: Pack2, clause: Clause): { words: string[]; sente
   if (clitics.length > 1) return { error: "two clitic pronouns" };
 
   const noun = (np: NounPhrase, position: "subject" | "object" | "oblique", kase?: string): string[] => {
-    if (np.kind === "name") return kase && pack.nouns.caseNames && pack.nouns.cases?.[kase] ? [caseForm(pack, np.word, kase, "sg", np.gender ?? genderOf(pack, np.word, true))] : [np.word];
+    if (np.kind === "name") return [kase && pack.nouns.names && pack.nouns.cases?.[kase] ? caseForm(pack, np.word, kase, "sg", np.gender ?? genderOf(pack, np.word, true), true) : np.word];
     const base = nounBase(pack, np);
     const g = np.gender ?? genderOf(pack, base);
     const form = kase && pack.nouns.cases?.[kase] ? caseForm(pack, base, kase, np.number, g) :
@@ -480,6 +557,9 @@ export function generate2(pack: Pack2, clause: Clause): { words: string[]; sente
         const use = pack.articles.plural?.[position] ?? "bare";
         if (use !== "bare") art = article(pack, use, np.number, g);
       }
+      /* French: pas de pain, pas d'eau. */
+      const neg = pack.articles.negative;
+      if (neg && position === "object" && clause.polarity === "negative" && art.length && ((np.number === "sg" && !np.mass) || (pack.articles.plural?.object ?? "bare") === "partitive")) art = [neg];
     }
     return [...art, form];
   };
@@ -497,38 +577,42 @@ export function generate2(pack: Pack2, clause: Clause): { words: string[]; sente
     else if (obj.kind === "name" && pack.nameObject) {
       const m = pack.nameObject;
       object = m.place === "before" ? [m.word, obj.word] : m.place === "after" ? [obj.word, m.word] : [obj.word + m.word];
-    } else object = noun(obj, "object");
+    } else object = noun(obj, "object", pack.objectCase);
   }
   const obliques: string[] = [];
   for (const r of others) {
     const np = args[r];
     if (isClitic(r, np)) continue;
     const spec = pack.roles[r] as { prep?: string; post?: string; case?: string; join?: boolean };
+    const adp = (spec.prep ?? spec.post ?? "").split(" ").filter(Boolean);
     if (np.kind === "pronoun") {
       const pr = pronoun(np);
       const phrase = pr.phrases?.[r];
       if (phrase) { obliques.push(...phrase.split(" ")); continue; }
-      if (!pr.oblique || (!spec.prep && !spec.post)) return { error: "no form of " + np.pronoun + " for role " + r };
-      if (spec.prep) obliques.push(...spec.prep.split(" "), pr.oblique);
+      if (!pr.oblique) return { error: "no form of " + np.pronoun + " for role " + r };
+      if (spec.prep) obliques.push(...adp, pr.oblique);
       else if (spec.join) obliques.push((pr.oblique + spec.post).normalize("NFC"));
-      else obliques.push(pr.oblique, ...spec.post!.split(" "));
+      else obliques.push(pr.oblique, ...adp);
       continue;
     }
     const words = noun(np, "oblique", spec.case);
-    if (spec.prep) obliques.push(...spec.prep.split(" "), ...words);
-    else if (spec.post && spec.join) obliques.push(...words.slice(0, -1), (words[words.length - 1] + spec.post).normalize("NFC"));
-    else if (spec.post) obliques.push(...words, ...spec.post.split(" "));
-    else obliques.push(...words);
+    if (spec.prep) obliques.push(...adp, ...words);
+    else if (spec.join) obliques.push(...words.slice(0, -1), (words[words.length - 1] + spec.post).normalize("NFC"));
+    else obliques.push(...words, ...adp);
   }
 
-  let complement: string[] = [];
-  if (p.kind === "adjective") complement = [adjForm(pack, p.lemma, sAgr.adjNumber, sAgr.gender)];
-  else if (p.kind === "noun") {
+  let complement: string[] = [], markedComplement: string[] | undefined;
+  const markCase = p.kind === "verb" ? undefined : pack.copula.marked?.[p.kind];
+  if (p.kind === "adjective") {
+    complement = [adjForm(pack, p.lemma, sAgr.adjNumber, sAgr.gender)];
+    if (markCase) markedComplement = [adjCaseForm(pack, p.lemma, markCase, sAgr.adjNumber, sAgr.gender)];
+  } else if (p.kind === "noun") {
     const g = genderOf(pack, p.lemma);
     complement = sAgr.number === "pl" ? [pluralOf2(pack, p.lemma)] : [...(pack.articles?.predicate !== false ? article(pack, "indefinite", "sg", g) : []), p.lemma];
+    if (markCase) markedComplement = [...complement.slice(0, -1), caseForm(pack, p.lemma, markCase, sAgr.number, g)];
   }
   const f: Features = { tense: clause.tense, polarity: clause.polarity, modality: clause.modality };
-  const built = buildVerb(pack, p, f, verbKeys(vAgr), complement, clitics);
+  const built = buildVerb(pack, p, f, verbKeys(vAgr), complement, clitics, markedComplement);
   if ("error" in built) return built;
   let V = built.words;
   const place = pack.obliques ?? (pack.order === "SOV" ? "before-verb" : "after-verb");
@@ -559,14 +643,22 @@ export function generate2(pack: Pack2, clause: Clause): { words: string[]; sente
 
 function contract(pack: Pack2, input: string[]): string[] {
   const words = [...input];
-  if (pack.contractions) for (let i = 0; i + 1 < words.length; i++) {
-    const joined = pack.contractions[words[i] + " " + words[i + 1]];
-    if (joined) words.splice(i, 2, joined);
-  }
+  const contractAll = () => {
+    if (pack.contractions) for (let i = 0; i + 1 < words.length; i++) {
+      const joined = pack.contractions[words[i] + " " + words[i + 1]];
+      if (joined) words.splice(i, 2, joined);
+    }
+  };
+  if (!pack.elideFirst) contractAll();
   if (pack.elision) for (let i = 0; i + 1 < words.length; i++) {
     const short = pack.elision[words[i]];
     if (short && pack.vowels.includes(words[i + 1].charAt(0).toLowerCase())) words.splice(i, 2, short + words[i + 1]);
   }
+  if (pack.beforeVowel) for (let i = 0; i + 1 < words.length; i++) {
+    const other = pack.beforeVowel[words[i]];
+    if (other && pack.vowels.includes(words[i + 1].charAt(0).toLowerCase())) words[i] = other;
+  }
+  if (pack.elideFirst) contractAll();
   return words;
 }
 
@@ -581,13 +673,13 @@ type Lex = {
   preps: { words: string[]; adp: string }[];
   posts: { words: string[]; adp: string; erg?: boolean }[];
   articles: Map<string, "indefinite" | "definite" | "partitive">;
+  /** Articles of two words (French de la), longest first. */
+  multi: { words: string[]; kind: "indefinite" | "definite" | "partitive" }[];
   clitics: Map<string, string>;
   reserved: Set<string>;
   copula: { words: string[]; f: Features; agrees: Agree[]; zero: boolean }[];
   /** Endings written on the noun that mark it: joined postpositions and a suffix name marker, longest first. */
   suffixes: string[];
-  /** Roles marked by a noun case alone, with their adposition label. */
-  caseRoles: { kase: string; adp: string }[];
   /** The closed-class words, longest first, for splitting text written without spaces. */
   byLength: string[];
 };
@@ -630,10 +722,15 @@ function lexicon(pack: Pack2): Lex {
   words(pack.negation.after);
   words(pack.question.particle);
   const articles = new Map<string, "indefinite" | "definite" | "partitive">();
+  const multi: Lex["multi"] = [];
   for (const kind of ["indefinite", "definite", "partitive"] as const) {
     const f = pack.articles?.[kind];
-    for (const w of typeof f === "string" ? [f] : Object.values(f ?? {})) if (w) { articles.set(w, kind); closed.add(w); }
+    for (const w of typeof f === "string" ? [f] : Object.values(f ?? {})) {
+      if (!w) continue;
+      if (w.includes(" ")) { multi.push({ words: w.split(" "), kind }); words(w); } else { articles.set(w, kind); closed.add(w); }
+    }
   }
+  words(pack.articles?.negative);
   for (const [pair, joined] of Object.entries(pack.contractions ?? {})) { words(pair); words(joined); }
   for (const [full, short] of Object.entries(pack.elision ?? {})) { words(full); words(short); }
   const pronouns = new Map<string, { concept: string; uses: Set<PronounUse> }>();
@@ -651,13 +748,13 @@ function lexicon(pack: Pack2): Lex {
     if (pr.clitic) { clitics.set(pr.clitic, concept); closed.add(pr.clitic); }
     for (const [role, ph] of Object.entries(pr.phrases ?? {})) { words(ph); phrases.push({ words: ph.split(" "), concept, role }); }
   }
-  const preps: Lex["preps"] = [], posts: Lex["posts"] = [], suffixes = new Set<string>(), caseRoles: Lex["caseRoles"] = [];
+  const preps: Lex["preps"] = [], posts: Lex["posts"] = [], suffixes = new Set<string>();
   for (const r of Object.values(pack.roles)) if (typeof r === "object") {
-    if ("prep" in r) preps.push({ words: r.prep.split(" "), adp: r.prep });
-    else if ("post" in r) { if (r.join) suffixes.add(r.post); else posts.push({ words: r.post.split(" "), adp: r.post }); }
-    else { caseRoles.push({ kase: r.case, adp: adpOf(r)! }); continue; }
-    words(adpOf(r));
+    if ("prep" in r) { preps.push({ words: r.prep.split(" "), adp: r.prep }); words(r.prep); }
+    else if ("post" in r) { if (r.join) suffixes.add(r.post); else posts.push({ words: r.post.split(" "), adp: r.post }); words(r.post); }
   }
+  for (const [w, other] of Object.entries(pack.beforeVowel ?? {})) { words(w); words(other); }
+  for (const w of pack.particles ?? []) words(w);
   if (pack.nameObject) {
     words(pack.nameObject.word);
     if (pack.nameObject.place === "before") preps.push({ words: [pack.nameObject.word], adp: pack.nameObject.word });
@@ -668,8 +765,9 @@ function lexicon(pack: Pack2): Lex {
   const longest = <T extends { words: string[] }>(a: T, b: T) => b.words.length - a.words.length;
   phrases.sort(longest); preps.sort(longest); posts.sort(longest);
   closed.delete("");
-  const lex: Lex = { closed, pronouns, phrases, preps, posts, articles, clitics, reserved, copula: [],
-    suffixes: [...suffixes].sort((a, b) => b.length - a.length), caseRoles, byLength: [...closed].sort((a, b) => b.length - a.length) };
+  multi.sort(longest);
+  const lex: Lex = { closed, pronouns, phrases, preps, posts, articles, multi, clitics, reserved, copula: [],
+    suffixes: [...suffixes].sort((a, b) => b.length - a.length), byLength: [...closed].sort((a, b) => b.length - a.length) };
   /* Copula patterns do not depend on a learned word, so they are made once. */
   const seen = new Map<string, Lex["copula"][number]>();
   for (const kind of ["adjective", "noun"] as const) for (const f of FEATURES) for (const a of agrees) {
@@ -717,16 +815,22 @@ function patternsFor(pack: Pack2, lemma: string) {
 }
 
 type Pred = { word: string; article?: "indefinite" | "definite" | "partitive" };
-type Hit = { start: number; end: number; clitics: string[]; pred?: Pred; main?: number; gap?: [number, number] };
+/* mainWord: the main verb without a suffix clitic joined to it (يعرف in يعرفني). gap: words before the main verb
+   that a pattern skipped (obliques before-main). */
+type Hit = { start: number; end: number; clitics: string[]; pred?: Pred; main?: number; mainWord?: string; gap?: [number, number] };
 /** Every way a pattern matches the tokens from `start`: clitic slots take up to two clitics, the predicate slot an
  *  optional article and one content word, and with suffix clitics a word may end in a clitic. With obliques before
  *  the main verb, words that start with a preposition may stand just before it (`gap`). */
 function matchAt(pack: Pack2, lex: Lex, pattern: string[], toks: string[], start: number, main?: string): Hit[] {
   const out: Hit[] = [];
-  let gap: [number, number] | undefined;
+  let mainWord: string | undefined, gap: [number, number] | undefined;
   const walk = (pi: number, ti: number, clitics: string[], pred: Pred | undefined, mainAt: number | undefined) => {
     if (out.length > 16) return;
-    if (pi === pattern.length) { out.push({ start, end: ti, clitics, ...(pred ? { pred } : {}), ...(mainAt !== undefined ? { main: mainAt } : {}), ...(gap ? { gap } : {}) }); return; }
+    if (pi === pattern.length) {
+      out.push({ start, end: ti, clitics, ...(pred ? { pred } : {}), ...(mainAt !== undefined ? { main: mainAt } : {}),
+        ...(mainAt !== undefined && mainWord ? { mainWord } : {}), ...(gap ? { gap } : {}) });
+      return;
+    }
     const p = pattern[pi];
     if (p === C_SLOT) {
       walk(pi + 1, ti, clitics, pred, mainAt);
@@ -749,9 +853,13 @@ function matchAt(pack: Pack2, lex: Lex, pattern: string[], toks: string[], start
       for (let g = ti + 1; g < toks.length; g++) if (toks[g] === p) { gap = [ti, g]; walk(pi + 1, g + 1, clitics, pred, g); gap = undefined; }
     }
     if (t === p) { walk(pi + 1, ti + 1, clitics, pred, isMain ? ti : mainAt); return; }
-    if (pack.clitics?.place === "suffix" && t.startsWith(p)) {
-      const rest = t.slice(p.length);
-      if (lex.clitics.has(rest)) walk(pi + 1, ti + 1, [...clitics, rest], pred, isMain ? ti : mainAt);
+    if (pack.clitics?.place === "suffix") {
+      const heads = [p, ...Object.entries(pack.clitics.join ?? {}).filter(([end]) => p.endsWith(end) && p.length > end.length).map(([end, to]) => p.slice(0, -end.length) + to)];
+      for (const head of new Set(heads)) if (t.startsWith(head) && lex.clitics.has(t.slice(head.length))) {
+        if (isMain) mainWord = p;
+        walk(pi + 1, ti + 1, [...clitics, t.slice(head.length)], pred, isMain ? ti : mainAt);
+        if (isMain) mainWord = undefined;
+      }
     }
   };
   walk(0, start, [], undefined, undefined);
@@ -759,28 +867,35 @@ function matchAt(pack: Pack2, lex: Lex, pattern: string[], toks: string[], start
 }
 
 type Chunk =
-  | { t: "np"; word: string; article?: "indefinite" | "definite" | "partitive"; adp?: string; erg?: boolean; zone: string; size: number;
-      /** The adposition label of a role marked by a case alone, when the word may be that case form. */
-      alt?: string }
+  | { t: "np"; word: string; article?: "indefinite" | "definite" | "partitive"; adp?: string; erg?: boolean; zone: string; size: number }
   | { t: "pron"; word: string; concept: string; uses: Set<PronounUse>; adp?: string; zone: string; size: number }
   | { t: "phrase"; word: string; concept: string; role: string; zone: string; size: number };
 
-function chunks(pack: Pack2, lex: Lex, toks: string[], zone: string): { list: Chunk[]; leftover: string[] } {
+function chunks(lex: Lex, toks: string[], zone: string): { list: Chunk[]; leftover: string[] } {
   const list: Chunk[] = [], leftover: string[] = [];
   const at = (i: number, w: string[]) => w.every((x, j) => toks[i + j] === x);
+  /* An article of one or two words at j (French de la is the partitive, not the preposition de). */
+  const artAt = (j: number): { kind: "indefinite" | "definite" | "partitive"; n: number } | undefined => {
+    const m = lex.multi.find(a => at(j, a.words));
+    if (m) return { kind: m.kind, n: m.words.length };
+    const k = lex.articles.get(toks[j]);
+    return k ? { kind: k, n: 1 } : undefined;
+  };
   let i = 0;
   while (i < toks.length) {
     const ph = lex.phrases.find(p => at(i, p.words));
     if (ph) { list.push({ t: "phrase", word: ph.words.join(" "), concept: ph.concept, role: ph.role, zone, size: ph.words.length }); i += ph.words.length; continue; }
-    const pr = lex.preps.find(p => at(i, p.words));
+    /* A word that is both an article and an adposition (Portuguese a) is the article at the start of a clause. */
+    const lead = artAt(i);
+    const pr = lead && (lead.n > 1 || (i === 0 && zone === "before")) ? undefined : lex.preps.find(p => at(i, p.words));
     if (pr) {
       const j = i + pr.words.length;
       const pron = lex.pronouns.get(toks[j]);
       if (pron && j < toks.length) { list.push({ t: "pron", word: toks[j], concept: pron.concept, uses: pron.uses, adp: pr.adp, zone, size: j + 1 - i }); i = j + 1; continue; }
-      const art = lex.articles.get(toks[j]);
-      const k = art ? j + 1 : j;
+      const art = artAt(j);
+      const k = art ? j + art.n : j;
       if (k < toks.length && !lex.closed.has(toks[k])) {
-        list.push({ t: "np", word: toks[k], ...(art ? { article: art } : {}), adp: pr.adp, zone, size: k + 1 - i });
+        list.push({ t: "np", word: toks[k], ...(art ? { article: art.kind } : {}), adp: pr.adp, zone, size: k + 1 - i });
         i = k + 1; continue;
       }
       leftover.push(toks[i]); i++; continue;
@@ -790,19 +905,15 @@ function chunks(pack: Pack2, lex: Lex, toks: string[], zone: string): { list: Ch
     const erg = pron ? lex.posts.find(p => p.erg && at(i + 1, p.words)) : undefined;
     if (pron && erg) { list.push({ t: "pron", word: toks[i], concept: pron.concept, uses: new Set<PronounUse>(["ergative"]), zone, size: 1 + erg.words.length }); i += 1 + erg.words.length; continue; }
     if (pron) { list.push({ t: "pron", word: toks[i], concept: pron.concept, uses: pron.uses, zone, size: 1 }); i++; continue; }
-    const art = lex.articles.get(toks[i]);
-    const k = art ? i + 1 : i;
+    const art = lead;
+    const k = art ? i + art.n : i;
     if (k < toks.length && !lex.closed.has(toks[k])) {
-      let w = toks[k], adp: string | undefined, erg = false, j = k + 1, alt: string | undefined;
+      let w = toks[k], adp: string | undefined, erg = false, j = k + 1;
       const post = lex.posts.find(p => at(j, p.words));
       const suffix = post ? undefined : lex.suffixes.find(s => w.endsWith(s) && w.length > s.length);
       if (post) { adp = post.adp; erg = !!post.erg; j += post.words.length; }
       else if (suffix) { w = w.slice(0, -suffix.length); adp = suffix; }
-      else if (lex.caseRoles.length) {
-        const forms = lemmatize2(pack, w).filter(o => o.lemma !== w && o.form.startsWith("case."));
-        alt = lex.caseRoles.find(c => forms.some(o => o.form === "case." + c.kase))?.adp;
-      }
-      list.push({ t: "np", word: w, ...(art ? { article: art } : {}), ...(adp ? { adp } : {}), ...(erg ? { erg } : {}), ...(alt ? { alt } : {}), zone, size: j - i });
+      list.push({ t: "np", word: w, ...(art ? { article: art.kind } : {}), ...(adp ? { adp } : {}), ...(erg ? { erg } : {}), zone, size: j - i });
       i = j; continue;
     }
     leftover.push(toks[i]); i++;
@@ -813,6 +924,7 @@ function chunks(pack: Pack2, lex: Lex, toks: string[], zone: string): { list: Ch
 /** Split elided words ("l'eau" → "le eau") and undo contractions ("al" → "a el"). */
 function expand(pack: Pack2, keys: string[]): string[] {
   const back = new Map(Object.entries(pack.contractions ?? {}).map(([pair, joined]) => [joined, pair.split(" ")]));
+  for (const [w, other] of Object.entries(pack.beforeVowel ?? {})) back.set(other, [w]);
   const out: string[] = [];
   for (const raw of keys) {
     const k = raw.replace(/’/g, "'");
@@ -879,12 +991,16 @@ function readTokens(pack: Pack2, lex: Lex, input: string[], questionMark: boolea
   const hits: { hit: Hit; f: Features; agrees: Agree[]; verbal: boolean; zero: boolean; lemma: string }[] = [];
   const lemmas = new Set<string>();
   for (const t of toks) {
-    /* A closed-class word may still be an irregular verb form (Urdu کیا: the question word, and the past of کرنا). */
+    /* A closed-class word is a verb only as a whole irregular form (French a, the verb avoir and its auxiliary). */
     const closed = lex.closed.has(t);
-    for (const c of lemmatize2(pack, t)) {
-      if (!isVerbLabel(c.form) || lex.reserved.has(c.lemma)) continue;
-      if (!closed || (c.lemma !== t && pack.irregular[c.lemma]?.[c.form] !== undefined)) lemmas.add(c.lemma);
+    /* A verb may end in a suffix clitic (Arabic يعرفني, شكروني): its lemma is found from the word without it. */
+    const bases = [t];
+    if (!closed && pack.clitics?.place === "suffix") for (const c of lex.clitics.keys()) if (t.endsWith(c) && t.length > c.length + 1) {
+      const b = t.slice(0, -c.length);
+      bases.push(b, ...Object.entries(pack.clitics.join ?? {}).filter(([, to]) => b.endsWith(to)).map(([end, to]) => b.slice(0, b.length - to.length) + end));
     }
+    for (const b of bases) for (const c of lemmatize2(pack, b)) if (isVerbLabel(c.form) && !lex.reserved.has(c.lemma) &&
+      (!closed || (c.agree !== undefined && pack.irregular[c.lemma]?.[c.form]?.[c.agree] === t))) lemmas.add(c.lemma);
     if (lemmas.size > 24) break;
   }
   for (const lemma of lemmas) for (const pat of patternsFor(pack, lemma)) for (let s = 0; s < toks.length; s++) {
@@ -894,41 +1010,26 @@ function readTokens(pack: Pack2, lex: Lex, input: string[], questionMark: boolea
     for (const hit of matchAt(pack, lex, pat.words, toks, s)) if (hit.pred) hits.push({ hit, f: pat.f, agrees: pat.agrees, verbal: false, zero: pat.zero, lemma: "" });
   }
   /* The best reading leaves the fewest words over; then a verb beats a copula, and a copula beats none; then the
-     shorter lemma wins, because its ending explains more of the word (खाएगी: खाना + एगी, not खाएगना + ी). */
-  let best: (Shaped & { lemma: number }) | undefined;
+     longer verb group wins (French a mangé is one verb, not the verb a with the object mangé); then the shorter
+     lemma wins, because its ending explains more of the word (खाएगी: खाना + एगी, not खाएगना + ी). */
+  let best: (Shaped & { lemma: number; span: number }) | undefined;
   for (const h of hits) {
     const read = analyse(pack, lex, toks, h, act);
     if (!read) continue;
-    const lemma = h.lemma.length;
-    if (!best || read.cost < best.cost || (read.cost === best.cost && (read.rank > best.rank || (read.rank === best.rank && lemma < best.lemma)))) best = { ...read, lemma };
+    const lemma = h.lemma.length, span = h.hit.end - h.hit.start;
+    if (!best || read.cost < best.cost || (read.cost === best.cost && (read.rank > best.rank || (read.rank === best.rank &&
+      (span > best.span || (span === best.span && lemma < best.lemma)))))) best = { ...read, lemma, span };
   }
   return best;
 }
 
-type Found = { hit: Hit; f: Features; agrees: Agree[]; verbal: boolean; zero: boolean };
-function analyse(pack: Pack2, lex: Lex, toks: string[], h: Found, act: "state" | "ask"): Shaped | undefined {
+function analyse(pack: Pack2, lex: Lex, toks: string[], h: { hit: Hit; f: Features; agrees: Agree[]; verbal: boolean; zero: boolean }, act: "state" | "ask"): Shaped | undefined {
   const { hit } = h;
-  const left = chunks(pack, lex, toks.slice(0, hit.start), "before");
-  const mid = hit.gap ? chunks(pack, lex, toks.slice(hit.gap[0], hit.gap[1]), "before") : { list: [], leftover: [] };
-  const right = chunks(pack, lex, toks.slice(hit.end), "after");
+  const left = chunks(lex, toks.slice(0, hit.start), "before");
+  const mid = hit.gap ? chunks(lex, toks.slice(hit.gap[0], hit.gap[1]), "before") : { list: [], leftover: [] };
+  const right = chunks(lex, toks.slice(hit.end), "after");
   const leftover = [...left.leftover, ...mid.leftover, ...right.leftover];
   const all = [...left.list, ...mid.list, ...right.list];
-  /* A word that may be the case form of a role marked by a case alone (Bengali ঘরে, locative of ঘর) is read both
-     bare and in that role, except the first word, which may be the subject (VSO aside). The reading with the fewest
-     words left over wins, then the one with more such roles. */
-  const alts = all.filter((c, i) => c.t === "np" && !!c.alt && (i > 0 || pack.order === "VSO")).slice(0, 4);
-  let best: (Shaped & { n: number }) | undefined;
-  for (let mask = 0; mask < 1 << alts.length; mask++) {
-    const list = all.map(c => { const i = alts.indexOf(c); return i >= 0 && ((mask >> i) & 1) && c.t === "np" ? { ...c, adp: c.alt } : c; });
-    const read = assign(pack, lex, toks, h, act, list, [...leftover]);
-    const n = bits(mask);
-    if (read && (!best || read.cost < best.cost || (read.cost === best.cost && n > best.n))) best = { ...read, n };
-  }
-  return best && { shape: best.shape, cost: best.cost, rank: best.rank };
-}
-
-function assign(pack: Pack2, lex: Lex, toks: string[], h: Found, act: "state" | "ask", all: Chunk[], leftover: string[]): Shaped | undefined {
-  const { hit } = h;
   const subjectZone = pack.order === "VSO" ? "after" : "before";
   const objectZone = pack.order === "SVO" || pack.order === "VSO" ? "after" : "before";
   const obliqueBefore = (pack.obliques ?? (pack.order === "SOV" ? "before-verb" : "after-verb")) !== "after-verb";
@@ -940,13 +1041,24 @@ function assign(pack: Pack2, lex: Lex, toks: string[], h: Found, act: "state" | 
     take(all.find(c => free(c) && c.t === "pron" && !c.adp && c.uses.has("subject") && c.zone === subjectZone)) ??
     take(all.find(c => free(c) && c.t === "np" && !c.adp && c.zone === subjectZone));
   const ergative = !!subject && ((subject.t === "np" && !!subject.erg) || (subject.t === "pron" && subject.uses.has("ergative") && !subject.uses.has("subject")));
+  /* Roles marked by case alone (Russian dative, instrumental; Bengali locative). The object is a bare noun that is
+     not only a form of such a case (книгу Пете: книгу); a noun that is only such a form is left for that role
+     (ছেলে ঘরে থাকে: ঘরে is where, not what). */
+  const bareRoles = Object.entries(pack.roles).filter(([, v]) => bareCase(v) !== undefined).map(([r, v]) => ({ role: r, kase: bareCase(v)! }));
+  const inCase = (w: string, kase: string) => lemmatize2(pack, w).some(o => o.form === "case." + kase && o.lemma !== w);
+  const bareOnly = (w: string) => bareRoles.some(b => inCase(w, b.kase)) &&
+    !lemmatize2(pack, w).some(o => o.lemma !== w && (o.form === "plural" || (!!pack.objectCase && o.form === "case." + pack.objectCase)));
+  const bareNps = all.filter(c => free(c) && c.t === "np" && !c.adp && c.zone === objectZone);
   let object: Chunk | { t: "clitic"; word: string; concept: string } | undefined =
     take(all.find(c => free(c) && c.t === "pron" && !c.adp && c.uses.has("object") && c.zone === objectZone)) ??
-    take(all.find(c => free(c) && c.t === "np" && !c.adp && c.zone === objectZone));
+    take(bareRoles.length ? bareNps.find(c => !bareOnly(c.word)) : bareNps[0]);
   /* A one-word phrase that is also the object form (Hindi मुझे) is the object when there is no other. */
   if (!object) object = take(all.find(c => free(c) && c.t === "phrase" && !!lex.pronouns.get(c.word)?.uses.has("object") && c.zone === objectZone));
   const marker = pack.nameObject?.word;
   if (!object && marker) object = take(all.find(c => free(c) && (c.t === "np" || c.t === "pron") && c.adp === marker && c.zone === objectZone));
+  /* French pas de pain: in a negative clause, the negative article's word before a bare noun marks the object. */
+  const negArt = pack.articles?.negative;
+  if (!object && negArt && h.f.polarity === "negative") object = take(all.find(c => free(c) && c.t === "np" && c.adp === negArt && !c.article && c.zone === objectZone));
   const shape: ClauseShape = { obliques: [], polarity: h.f.polarity, modality: h.f.modality, act, tense: h.f.tense, leftover };
   const roleAdp = (role: string) => adpOf(pack.roles[role]);
   const cliticRoles = (pack.clitics?.roles ?? []).filter(r => r !== "object" && pack.roles[r] !== "object");
@@ -973,13 +1085,18 @@ function assign(pack: Pack2, lex: Lex, toks: string[], h: Found, act: "state" | 
       used.add(c);
       if (c.t === "pron") shape.obliques.push({ prep: c.adp, word: c.word, pronoun: c.concept });
       else shape.obliques.push({ prep: c.adp, word: c.word, ...articleOf(c, "oblique") });
+      continue;
+    }
+    if (c.t === "np" && !c.adp && !c.article && c.zone === obliqueZone) {
+      const b = bareRoles.find(x => !shape.obliques.some(o => o.prep === "*" + x.kase) && inCase(c.word, x.kase));
+      if (b) { used.add(c); shape.obliques.push({ prep: "*" + b.kase, word: c.word, article: false }); }
     }
   }
   for (const c of all) if (free(c)) leftover.push(...c.word.split(" "));
   if (!subject) return undefined;
   shape.subject = subject.t === "np" ? { word: subject.word, ...articleOf(subject, "subject") } : { word: subject.word, article: false, pronoun: subject.concept };
   if (object) shape.object = object.t === "np" ? { word: object.word, ...articleOf(object, "object") } : { word: object.word, article: false, pronoun: object.concept };
-  if (h.verbal) shape.predicate = { word: toks[hit.main!], kind: "verb", article: false };
+  if (h.verbal) shape.predicate = { word: hit.mainWord ?? toks[hit.main!], kind: "verb", article: false };
   else shape.predicate = { word: hit.pred!.word, kind: "adjective-or-noun", article: hit.pred!.article === "indefinite" };
   /* Agreement: the verb agrees with the subject, or in the ergative past with the object. */
   if (ergative && !(h.verbal && h.f.tense === "past" && h.f.modality === "asserted" && object)) return undefined;

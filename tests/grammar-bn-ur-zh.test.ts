@@ -194,7 +194,7 @@ describe("Bengali pack", () => {
     expect(n).toBeGreaterThan(300);
   });
   it("reads a locative as a location, and a first word that looks like one as the subject", () => {
-    expect(read("bn", nfc("ছেলে ঘরে থাকে।"))).toMatchObject({ subject: { word: nfc("ছেলে") }, obliques: [{ prep: "-loc", word: nfc("ঘরে") }], leftover: [] });
+    expect(read("bn", nfc("ছেলে ঘরে থাকে।"))).toMatchObject({ subject: { word: nfc("ছেলে") }, obliques: [{ prep: "*loc", word: nfc("ঘরে") }], leftover: [] });
     expect(read("bn", nfc("ছেলে ভাত খায়।"))).toMatchObject({ subject: { word: nfc("ছেলে") }, object: { word: nfc("ভাত") }, obliques: [] });
   });
   it("only reads its own script, and keeps romanised Bengali away from the pack", () => {
