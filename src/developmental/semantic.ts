@@ -1,3 +1,4 @@
+import type { Meaning, Value } from "./mir.ts";
 // Experimental semantic contract. No automatic trust promotion.
 export type Entity={id:string;label:string;kind:"individual"|"class"|"unknown"};
 export type Proposition={subject:string;predicate:string;object:string;polarity:"positive"|"negative";modality:"asserted"|"possible"|"hypothetical"|"unknown";scope:string;time:string};
@@ -19,6 +20,26 @@ export class SemanticMemory{
   const m=c.meaning,s=c.source;
   if(this.claims.size>=8192||this.claims.has(c.id)||![c.id,m.subject,m.predicate,m.object,m.scope,m.time,s.id,s.revision,s.span].every(field)||!this.entities.has(m.subject)||!this.entities.has(m.object)||!["positive","negative"].includes(m.polarity)||!["asserted","possible","hypothetical","unknown"].includes(m.modality)||!["reported","candidate"].includes(c.state)||!Array.isArray(c.parents)||c.parents.length>32||c.parents.some(p=>!this.claims.has(p))||(c.parents.length>0&&c.state!=="candidate"))throw new Error("Invalid claim");
   this.claims.set(c.id,clone(c));
+ }
+ exportSource(source: string, revision: string) {
+  if (!field(source) || !field(revision)) throw Error("Invalid semantic source");
+  const records: {id: string; meaning: Meaning}[] = [];
+  for (const claim of this.claims.values()) {
+   if (claim.source.id !== source || claim.source.revision !== revision || claim.state !== "reported") continue;
+   const m = claim.meaning;
+   const reference = (id: string): Value => {
+    const entity = this.entities.get(id)!;
+    return entity.kind === "unknown" ? {kind:"unresolved",label:entity.label} :
+     {kind:entity.kind === "class" ? "class" : "entity",id};
+   };
+   const roles = [{name:"subject",value:reference(m.subject)}, {name:"object",value:reference(m.object)}];
+   if (m.time !== "unspecified") roles.push({name:"time",value:{kind:"unresolved",label:m.time}});
+   const meaning: Meaning = {version:1,proposition:{kind:"statement",polarity:m.polarity,
+    modality:m.modality === "asserted" ? "reported" : m.modality,scope:m.scope,
+    content:{kind:"relation",name:m.predicate,roles}}};
+   records.push({id:claim.id,meaning});
+  }
+  return records;
  }
  invalidate(source:string,revision:string){
   if(!field(source)||!field(revision))throw new Error("Invalid source");

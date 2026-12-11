@@ -28,6 +28,10 @@
     "site",
     "scripts/research-playground.ts",
     "scripts/research-experiment.ts",
+    "scripts/examiner.ts",
+    "scripts/freeze-exam.ts",
+    "scripts/frozen-learner.ts",
+    "scripts/approve-release.ts",
     "scripts/research-mcp.ts"
   ],
   "exclude": [

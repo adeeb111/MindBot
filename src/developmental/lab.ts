@@ -9,7 +9,8 @@ export class DevelopmentalLab {
   private patterns = new Map<string, Pattern>();
   private blocked = new Set<string>();
   private observations: Example[] = [];
-  constructor(private readonly enabled = true) {}
+  private readonly enabled: boolean;
+  constructor(enabled = true) { this.enabled = enabled; }
   observe(e: Example): boolean {
     if (!this.enabled || this.observations.length >= 1000 || ![e.text,e.relation,e.subject,e.object].every(valid)) return false;
     const words = tokens(e.text), a = tokens(e.subject), b = tokens(e.object);

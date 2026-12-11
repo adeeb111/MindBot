@@ -31,8 +31,38 @@ export class SQLiteStore implements LocalStore {
           ) STRICT;
           PRAGMA user_version=1;
         `);
-      } else if (version !== 1) {
+      } else if (version !== 1 && version !== 2) {
         throw new Error("Unsupported memory database version");
+      }
+      if (version !== 2) {
+        this.db.exec(`
+          CREATE TABLE evidence_dependencies (
+            namespace TEXT NOT NULL, source TEXT NOT NULL, revision TEXT NOT NULL,
+            evidence TEXT NOT NULL, kind TEXT NOT NULL, dependent TEXT NOT NULL,
+            PRIMARY KEY(namespace, source, revision, evidence, kind, dependent)
+          ) WITHOUT ROWID, STRICT;
+          CREATE VIEW dependency_rows AS
+            SELECT m.namespace, json_extract(r.value,'$.source') AS source,
+              json_extract(r.value,'$.revision') AS revision, json_extract(r.value,'$.id') AS evidence,
+              'lesson' AS kind, l.key AS dependent
+            FROM cognitive_memory m, json_each(m.body,'$.dependencies') l, json_each(l.value) r
+            UNION ALL
+            SELECT m.namespace, json_extract(c.value,'$.source'), json_extract(c.value,'$.revision'),
+              json_extract(c.value,'$.id'), 'clause', json_extract(c.value,'$.id')
+            FROM cognitive_memory m, json_each(m.body,'$.clauses') c;
+          INSERT OR IGNORE INTO evidence_dependencies SELECT * FROM dependency_rows;
+          CREATE TRIGGER insert_dependencies AFTER INSERT ON cognitive_memory BEGIN
+            INSERT OR IGNORE INTO evidence_dependencies SELECT * FROM dependency_rows WHERE namespace=NEW.namespace;
+          END;
+          CREATE TRIGGER update_dependencies AFTER UPDATE ON cognitive_memory BEGIN
+            DELETE FROM evidence_dependencies WHERE namespace=OLD.namespace;
+            INSERT OR IGNORE INTO evidence_dependencies SELECT * FROM dependency_rows WHERE namespace=NEW.namespace;
+          END;
+          CREATE TRIGGER delete_dependencies AFTER DELETE ON cognitive_memory BEGIN
+            DELETE FROM evidence_dependencies WHERE namespace=OLD.namespace;
+          END;
+          PRAGMA user_version=2;
+        `);
       }
       this.db.exec("COMMIT");
     } catch (error) {
@@ -75,6 +105,12 @@ export class SQLiteStore implements LocalStore {
         ).run(body, checksum, this.namespace, current);
     if (result.changes !== 1) throw new Error("Stale cognitive memory writer");
     this.generation = current + 1;
+  }
+
+  dependents(source: string, revision: string, evidence: string) {
+    return this.db.prepare(
+      "SELECT kind, dependent FROM evidence_dependencies WHERE namespace=? AND source=? AND revision=? AND evidence=? ORDER BY kind, dependent"
+    ).all(this.namespace, source, revision, evidence);
   }
 
   close(): void {
