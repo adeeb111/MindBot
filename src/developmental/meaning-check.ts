@@ -6,7 +6,7 @@
 // the grammar pack's own clause reader. It shares no code with the generator or the model's parser, so a fault in
 // either cannot also pass this check.
 import { tokenize } from "./script.ts";
-import { lemmatize, PACKS, readClause, type GrammarPack } from "./grammar.ts";
+import { adpositionOf, isPack2, lemmatize, packFor, pronounOf, readClause, type AnyPack } from "./grammar.ts";
 import type { Consolidated, LangMeaning, LanguageObservation } from "./language.ts";
 
 export type SentenceCheck = { ok: true } | { ok: false; problems: string[] };
@@ -55,16 +55,17 @@ export class MeaningChecker {
       const [lang, form, concept] = key.split("\u0001");
       this.glosses.get(lang)?.get(form)?.delete(concept);
     }
-    /* A translation pair teaches the other side's meaning when the side in a pack language can be read here,
-       with the grammar pack and raw evidence only. */
+    /* A translation pair teaches the other side's meaning when one side can be read here with its grammar pack and
+       raw evidence only, whether or not the other side has a pack. */
     const derived: [string, Utterance][] = [];
     for (const o of observations) {
       if (o.kind !== "aligned" || !o.text) continue;
       const sides: [string, string, string, string][] = [[o.pair.lang, o.pair.text, o.lang, o.text], [o.lang, o.text, o.pair.lang, o.pair.text]];
       for (const [known, knownText, other, otherText] of sides) {
-        if (!PACKS[known] || PACKS[other]) continue;
+        if (!packFor(known, knownText)) continue;
         const meaning = this.readWithPack(known, knownText);
-        if (meaning) derived.push([other, { keys: tokenize(otherText).map(t => t.key), meaning }]);
+        if (!meaning) continue;
+        derived.push([other, { keys: tokenize(otherText).map(t => t.key), meaning }]);
         break;
       }
     }
@@ -80,7 +81,7 @@ export class MeaningChecker {
   /** Read a sentence in a pack language with the pack's clause reader and raw word evidence only. Returns nothing
    *  unless every word has exactly one evidenced concept. */
   readWithPack(lang: string, text: string): LangMeaning | undefined {
-    const pack = PACKS[lang];
+    const pack = packFor(lang, text);
     if (!pack) return undefined;
     const shape = readClause(pack, tokenize(text).map(t => t.key), QUESTION.test(text));
     if (!shape?.predicate || !shape.subject || shape.leftover.length) return undefined;
@@ -100,7 +101,7 @@ export class MeaningChecker {
       roles[named("object")] = object;
     }
     for (const o of shape.obliques) {
-      const role = Object.entries(pack.roles).find(([r, v]) => typeof v === "object" && v.prep === o.prep && !(r in roles))?.[0];
+      const role = Object.entries(pack.roles).find(([r, v]) => adpositionOf(v) === o.prep && !(r in roles))?.[0];
       const c = one(o.word);
       if (!role || !c) return undefined;
       roles[role] = c;
@@ -111,7 +112,7 @@ export class MeaningChecker {
 
   /** One form for a word: with a grammar pack, its first lemma ("eats" and "ate" become "eat"). */
   private norm(lang: string, key: string): string {
-    const pack = PACKS[lang];
+    const pack = packFor(lang, key);
     return pack ? lemmatize(pack, key)[0]?.lemma ?? key : key;
   }
 
@@ -163,11 +164,14 @@ export class MeaningChecker {
     if (cached) return cached;
     const out = new Set<string>();
     this.memo.set(id, out);
-    const pack = PACKS[lang];
+    const pack = packFor(lang, key);
     const forms = pack ? [key, ...lemmatize(pack, key).map(l => l.lemma)] : [key];
     for (const f of forms) for (const c of this.glosses.get(lang)?.get(f) ?? []) out.add(c);
-    if (pack) for (const [concept, p] of Object.entries(pack.pronouns)) if (p.subject === key || p.object === key) out.add(concept);
-    for (const c of this.linksOf(lang).get(this.norm(lang, key)) ?? []) out.add(c);
+    const pronoun = pack ? pronounOf(pack, key) : undefined;
+    if (pronoun) out.add(pronoun);
+    /* Under an engine 2 pack a form may have several lemmas (comió: comer, comiar), so links are looked up by each. */
+    const linked = pack && isPack2(pack) ? [this.norm(lang, key), ...lemmatize(pack, key).map(l => l.lemma)] : [this.norm(lang, key)];
+    for (const k of new Set(linked)) for (const c of this.linksOf(lang).get(k) ?? []) out.add(c);
     return out;
   }
 
@@ -182,11 +186,11 @@ export class MeaningChecker {
   check(lang: string, text: string, intended: LangMeaning): SentenceCheck {
     const keys = tokenize(text).map(t => t.key);
     if (!keys.length) return { ok: false, problems: ["empty sentence"] };
-    const pack = PACKS[lang];
+    const pack = packFor(lang, text);
     return pack ? this.checkWithPack(pack, lang, text, keys, intended) : this.checkFromEvidence(lang, text, keys, intended);
   }
 
-  private checkWithPack(pack: GrammarPack, lang: string, text: string, keys: string[], m: LangMeaning): SentenceCheck {
+  private checkWithPack(pack: AnyPack, lang: string, text: string, keys: string[], m: LangMeaning): SentenceCheck {
     const problems: string[] = [];
     const shape = readClause(pack, keys, QUESTION.test(text));
     if (!shape?.predicate || !shape.subject) return { ok: false, problems: ["the grammar cannot read the sentence"] };
@@ -203,7 +207,7 @@ export class MeaningChecker {
     const used = new Set<number>();
     for (const [role, concept] of Object.entries(m.roles)) {
       const how = pack.roles[role];
-      const place = how === "subject" || how === "object" ? how : how ? "prep:" + how.prep : undefined;
+      const place = how === "subject" || how === "object" ? how : how ? "prep:" + adpositionOf(how) : undefined;
       const i = slots.findIndex((s, n) => !used.has(n) && (place === undefined ? !s.place.startsWith("prep:") : s.place === place) &&
         this.conceptsFor(lang, s.word).has(concept));
       if (i < 0) { problems.push("no word for " + role + " " + concept + " in the right place"); continue; }

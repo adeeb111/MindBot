@@ -4,7 +4,11 @@
 // It holds no content vocabulary. Nouns, verbs, adjectives and names, with their meanings, are learned; the pack
 // lets MindBot inflect and arrange them, the way a child applies grammar to words it has picked up.
 //
-// English is the first pack. Other languages are added as data in the same shape (see docs/LANGUAGE-V2.md).
+// English is the first pack and keeps its own engine here. Other languages are packs for the general engine in
+// grammar-engine.ts (`engine: 2`), added as data (see docs/GRAMMAR-PACKS.md).
+import { closedWords2, generate2, inScript, isPack2, lemmatize2, pronounOf2, readClause2, validPack2, type Pack2 } from "./grammar-engine.ts";
+import { SPANISH } from "./grammar-es.ts";
+import { HINDI } from "./grammar-hi.ts";
 
 /** One inflection rule: when the base form matches `when`, drop `drop` characters from its end and add `add`. */
 export type Inflect = { when: string; drop: number; add: string };
@@ -75,9 +79,20 @@ export const ENGLISH: GrammarPack = Object.freeze({
   vowels: "aeiou"
 } satisfies GrammarPack);
 
-export const PACKS: Readonly<Record<string, GrammarPack>> = Object.freeze({ en: ENGLISH });
+/** Any pack: English's own shape, or a pack for the general engine. */
+export type AnyPack = GrammarPack | Pack2;
+export const PACKS: Readonly<Record<string, AnyPack>> = Object.freeze({ en: ENGLISH, es: SPANISH, hi: HINDI });
+export { isPack2 };
 
-export function validPack(p: unknown): p is GrammarPack {
+/** The pack for a language, when a text is written in the pack's script. English declares no script. */
+export function packFor(lang: string, value: string): AnyPack | undefined {
+  const pack = PACKS[lang];
+  if (!pack) return undefined;
+  return !isPack2(pack) || inScript(pack, value) ? pack : undefined;
+}
+
+export function validPack(p: unknown): p is AnyPack {
+  if (isPack2(p)) return validPack2(p);
   if (!p || typeof p !== "object") return false;
   const g = p as GrammarPack;
   const word = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 32;
@@ -135,9 +150,17 @@ export function pluralOf(pack: GrammarPack, lemma: string) {
   return pack.irregular.nouns[lemma] ?? apply(pack.morphology.plural, lemma);
 }
 
-/** Every way a surface form could come from a base form under this pack, most specific first. */
-export function lemmatize(pack: GrammarPack, form: string): { lemma: string; form: "base" | "thirdSingular" | "past" | "plural" }[] {
-  const out: ReturnType<typeof lemmatize> = [];
+/** Every way a surface form could come from a base form under this pack, most specific first. English labels are
+ *  base, thirdSingular, past and plural; engine 2 packs label a form by its table (present, past, future, stem,
+ *  infinitive, a ".neg" table), plural, case.<name> or adjective, with the agreement key. */
+export function lemmatize(pack: GrammarPack, form: string): { lemma: string; form: "base" | "thirdSingular" | "past" | "plural" }[];
+export function lemmatize(pack: AnyPack, form: string): readonly { lemma: string; form: string; agree?: string }[];
+export function lemmatize(pack: AnyPack, form: string): readonly { lemma: string; form: string; agree?: string }[] {
+  if (isPack2(pack)) return lemmatize2(pack, form);
+  return lemmatize1(pack, form);
+}
+function lemmatize1(pack: GrammarPack, form: string): { lemma: string; form: "base" | "thirdSingular" | "past" | "plural" }[] {
+  const out: { lemma: string; form: "base" | "thirdSingular" | "past" | "plural" }[] = [];
   const adapter = adapters.get(pack.code);
   if (adapter) {
     const found = adapter.lemmas(form);
@@ -167,7 +190,11 @@ export function lemmatize(pack: GrammarPack, form: string): { lemma: string; for
 // ---------------------------------------------------------------------------------------------------------------
 // A clause, independent of language, built from learned words.
 
-export type NounPhrase = { word: string; kind: "name" | "noun" | "pronoun"; number: "sg" | "pl"; pronoun?: string; mass?: boolean };
+/** `word` is the word as known (a plural noun may already be plural). `lemma`, when given, is its singular base,
+ *  which engine 2 packs inflect for number and case. */
+export type NounPhrase = { word: string; kind: "name" | "noun" | "pronoun"; number: "sg" | "pl"; pronoun?: string; mass?: boolean; lemma?: string;
+  /** A gender learned from agreement, used by engine 2 packs in place of their gender rules. */
+  gender?: "m" | "f" | "n" };
 export type Clause = {
   predicate: { lemma: string; kind: "verb" | "adjective" | "noun" };
   args: Record<string, NounPhrase>;
@@ -188,7 +215,8 @@ function agreement(pack: GrammarPack, np?: NounPhrase): Agreement {
 }
 
 /** Arrange and inflect a clause under a pack. Returns the words, or why it cannot. */
-export function generate(pack: GrammarPack, clause: Clause): { words: string[]; sentence: string } | { error: string } {
+export function generate(pack: AnyPack, clause: Clause): { words: string[]; sentence: string } | { error: string } {
+  if (isPack2(pack)) return generate2(pack, clause);
   const subjectRole = Object.keys(clause.args).find(r => pack.roles[r] === "subject");
   const objectRole = Object.keys(clause.args).find(r => pack.roles[r] === "object");
   const others = Object.keys(clause.args).filter(r => r !== subjectRole && r !== objectRole);
@@ -231,19 +259,25 @@ export function generate(pack: GrammarPack, clause: Clause): { words: string[]; 
 }
 
 /** Read a clause shape under a pack. Content words are left as surface forms; the caller maps them to meanings. */
+/** `mass` (engine 2) marks a noun read with a partitive article, or with the article a pack gives plural and mass
+ *  nouns in that position. An oblique's `prep` is its adposition, before or after the noun. */
 export type ClauseShape = {
-  subject?: { word: string; article: boolean; pronoun?: string };
+  subject?: { word: string; article: boolean; pronoun?: string; mass?: boolean };
   predicate?: { word: string; kind: "verb" | "adjective-or-noun"; article: boolean };
-  object?: { word: string; article: boolean };
-  obliques: { prep: string; word: string }[];
+  object?: { word: string; article: boolean; pronoun?: string; mass?: boolean };
+  obliques: { prep: string; word: string; pronoun?: string; article?: boolean; mass?: boolean }[];
   polarity: "positive" | "negative";
   modality: "asserted" | "possible";
   act: "state" | "ask";
   tense: "present" | "past" | "future";
   verbForm?: "base" | "thirdSingular" | "past";
+  /** Engine 2: the genders the verb's form allows for the noun it agrees with (the subject, or the object in the
+   *  ergative past). One gender is evidence of the noun's gender. */
+  agreement?: { with: "subject" | "object"; genders: ("m" | "f" | "n")[] };
   leftover: string[];
 };
-export function readClause(pack: GrammarPack, keys: string[], questionMark: boolean): ClauseShape | undefined {
+export function readClause(pack: AnyPack, keys: string[], questionMark: boolean): ClauseShape | undefined {
+  if (isPack2(pack)) return readClause2(pack, keys, questionMark);
   const words = [...keys];
   const out: ClauseShape = { obliques: [], polarity: "positive", modality: "asserted", act: questionMark ? "ask" : "state", tense: "present", leftover: [] };
   const copulas = new Set([...Object.values(pack.copula.present), ...Object.values(pack.copula.past)]);
@@ -300,4 +334,27 @@ export function readClause(pack: GrammarPack, keys: string[], questionMark: bool
     } else out.leftover.push(w);
   }
   return out;
+}
+
+/** The closed-class words of a pack: grammar, not content. */
+export function closedWords(p: AnyPack): Set<string> {
+  if (isPack2(p)) return closedWords2(p);
+  const set = new Set<string>();
+  for (const table of [p.copula.present, p.copula.past, p.support.present, p.support.past]) for (const w of Object.values(table)) set.add(w);
+  for (const w of [p.modals.possible, p.modals.future, p.negation, p.articles.indefinite, p.articles.definite, p.articles.beforeVowel, p.question.particle, "be"]) if (w) set.add(w);
+  for (const pr of Object.values(p.pronouns)) { set.add(pr.subject); set.add(pr.object); }
+  for (const r of Object.values(p.roles)) if (typeof r === "object") set.add(r.prep);
+  return set;
+}
+
+/** The pronoun concept a word is a form of, under a pack. */
+export function pronounOf(p: AnyPack, w: string): string | undefined {
+  if (isPack2(p)) return pronounOf2(p, w);
+  return Object.entries(p.pronouns).find(([, pr]) => pr.subject === w || pr.object === w)?.[0];
+}
+
+/** The adposition that marks a role, before or after the noun; none for subject and object. */
+export function adpositionOf(spec: AnyPack["roles"][string] | undefined): string | undefined {
+  if (!spec || typeof spec !== "object") return undefined;
+  return "prep" in spec ? spec.prep : spec.post;
 }

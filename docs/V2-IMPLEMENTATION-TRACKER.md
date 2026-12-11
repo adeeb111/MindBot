@@ -128,7 +128,7 @@ The Node SDK can import a reported revision from legacy SemanticMemory into mana
 ### Added in this round
 
 - **Language learning** (`src/developmental/language.ts`, `script.ts`). Learns word meanings, word order and function words from example sentences in any script. Segments spaced and unspaced scripts. Keeps closed-book conclusions after a source is closed and drops them when a word they rest on is forgotten. Memory is validated on open, so a tampered snapshot is rejected.
-- **English grammar pack** (`grammar.ts`). Data, not code: verb forms, plurals, articles and agreement, so learned words form sentences. Only English ships. Other languages are learned from examples; packs for the top 10 languages are not written yet.
+- **Grammar packs** (`grammar.ts`, `grammar-engine.ts`). Data, not code: verb forms, plurals, articles and agreement, so learned words form sentences. English, Spanish and Hindi ship. English keeps its first engine; Spanish and Hindi use the general engine (engine 2), which reads by synthesis and is built to take Chinese, Arabic, French, Bengali, Portuguese, Russian and Urdu as data only. Those seven packs are not written yet. See docs/GRAMMAR-PACKS.md.
 - **Language Academy** (`academy.ts`). Sleep review consolidates and demotes learned items within a time budget and can be stopped. An optional Mentor can answer gaps; it is off by default and weighted below the user's own text.
 - **Perception SDK** (`src/sdk/perception.ts`, `tesseract-ocr.ts`). OCR and document reading sit outside the core as a host adapter. Page, pixel, pass and time budgets are hard limits. A slow OCR language list returns empty after 2 s instead of hanging. PDFBrick ships 21 OCR languages, not the 37 the spec assumed.
 - **Chat page**. Short bubbles, Seen under the newest message only, typing dots, jump to latest, the last 2000 messages kept and paged, thumbs up or down that change which reply styles are used. File reads share one 4 s limit and the reply says when files were skipped.
@@ -160,7 +160,7 @@ The Ask Academy scores 0/20 on its safety group (requests like combining files a
 | --- | --- | --- |
 | 1 | Complete V2 architecture | Partly. Core, education, SDK and app layers are separated and merged. Legacy semantic stores are only partly migrated. |
 | 2 | Foundational English education and linguistic resources | Partly. English grammar pack and examples-based learning work. No large lexicon ships; NextKB was checked (CC BY 4.0, needs attribution) and is too big for a 4 GB machine. |
-| 3 | Multilingual learning mechanisms | Partly. Any script can be learned from examples and aligned translations. No grammar packs beyond English. |
+| 3 | Multilingual learning mechanisms | Partly. Any script can be learned from examples and aligned translations. Grammar packs for English, Spanish and Hindi; seven more of the top 10 are not written. |
 | 4 | PDFBrick OCR and document extraction | Partly. The SDK adapter and budgets are done. It has not been run inside PDFBrick. |
 | 5 | Portable education packages | Started. Grammar packs are validated data. No pack format for sharing learned memory yet. |
 | 6 | Stabilize the shared SDK | Partly. Perception and research APIs are in place. No versioned API contract yet. |
@@ -201,7 +201,7 @@ Adeeb's full checklist (11 December 2026). Each phase below should be its own ta
 | 1 | Genesis: innate reasoning (abduction, analogy, counterfactuals, time, space, units, probability, part-whole, causation vs correlation) | Done in code, Phase 1 (`reasoning.ts`, `genesis.ts` v2 units) | P0 |
 | 2 | MIR: universal meaning (nested propositions, tense, events, quantifiers, beliefs, multi-entity relations, independent validation) | Done in code, Phase 1 (attitudes, exceptions, time on statements) | P0 |
 | 3 | Foundational education (English, maths, logic, science, geography, time, common sense, computing), compact and license-checked | Partial: 7 CC0 subject packages (release 1.1.0, about 2,250 facts) and foundations-english (384 lessons), pinned in `education/`. Not yet enough depth to pass a school-level exam | P1 |
-| 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial: Phase 4 added `langtools.ts` (direction, language runs in mixed text, learned affixes, idioms) and a test that transliterated text is identified once taught. Grammar packs exist for English only; packs for 10 languages are not written | P1 |
+| 4 | Universal language acquisition (identification, morphology, idioms, no-space scripts, RTL, mixed and transliterated text, packs for 10 languages) | Partial: Phase 4 added `langtools.ts` (direction, language runs in mixed text, learned affixes, idioms) and a test that transliterated text is identified once taught. Grammar packs exist for English, Spanish and Hindi (general engine, docs/GRAMMAR-PACKS.md); packs for the other seven of the top 10 are not written | P1 |
 | 5 | Perception (PDFBrick OCR in place, tables, headings, spreadsheets, slides, HTML/JSON/CSV, code, logs, large documents) | Done in code, Phase 4 (`sdk/formats.ts`: CSV, JSON, HTML, Markdown, code comments and names, logs, host-opened tables and slides, reading in pieces). Opening xlsx/pptx files stays the host's job | P1 |
 | 6 | Scholar: learning from ordinary paragraphs across documents | Done in code, Phase 3 (`paragraphs.ts`: eight English sentence shapes, plurals, negation, hedges skipped, cross-document counts and disputes). Other languages and complex sentences are not read | P1 |
 | 7 | Cognitive Compiler: learning reasoning rules, exceptions, multi-step patterns, as declarative data only | Done in code, Phase 3 (`compiler.ts`: same, inverse, property and two-step rules with learned exceptions, held-out check) | P0 |
@@ -229,7 +229,7 @@ After it: 54 test files, 319 tests pass. Ask Academy open 180/200 (safety needs 
 Conversation Academy open 52/52, sealed 46/52. All unchanged.
 
 Still open, and why:
-- Grammar packs for 10 languages: only English has one. Writing accurate packs needs per-language work and checking.
+- Grammar packs for 10 languages: English, Spanish and Hindi have one. The general engine takes the other seven as data, but each needs per-language work and checking by a speaker.
 - Foundational education depth: seven small packages; no English lessons; far from school-level.
 - New modules (packages, compiler, scholar, conversation, procedures, mentor) are in the SDK but not wired into Ask
   or the chat page, so the Academy scores don't use them yet.

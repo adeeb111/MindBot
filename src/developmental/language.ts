@@ -7,7 +7,7 @@
 // Documents are data. Nothing here executes, follows or routes text.
 import { identifier, list } from "./mir.ts";
 import { detectScripts, foldKey, tokenize, type Script, type Token } from "./script.ts";
-import { generate, lemmatize, PACKS, readClause, type Clause, type GrammarPack, type NounPhrase } from "./grammar.ts";
+import { adpositionOf, closedWords, generate, isPack2, lemmatize, packFor, PACKS, readClause, type AnyPack, type Clause, type NounPhrase } from "./grammar.ts";
 import { MeaningChecker } from "./meaning-check.ts";
 
 export type Op = "not" | "possible" | "ask";
@@ -204,6 +204,11 @@ export class LanguageModel {
   /** Grammar facts learned about content words by reading labelled sentences with a grammar pack. */
   readonly predClass = new Map<string, Map<string, "verb" | "adjective" | "noun">>();
   readonly frames = new Map<string, Map<string, { subject?: string; object?: string }>>();
+  /** In a script without capitals, how often a word was marked as a name (right before an engine 2 pack's
+   *  name-object or ergative marker) or used as a bare object, per language. */
+  readonly nameUse = new Map<string, Map<string, { name: number; noun: number }>>();
+  /** Genders of nouns and names learned from verb agreement under an engine 2 pack, per language. */
+  readonly genderUse = new Map<string, Map<string, Map<"m" | "f" | "n", number>>>();
   readonly items: Item[] = [];
   readonly derivedLabels: number;
 
@@ -470,13 +475,29 @@ export class LanguageModel {
   /** With a grammar pack, read the labelled sentences to learn each predicate's word class (verb, adjective or
    *  noun) and which role its subject and object take. */
   private learnGrammarUse() {
-    this.predClass.clear(); this.frames.clear(); this.bare.clear();
+    this.predClass.clear(); this.frames.clear(); this.bare.clear(); this.nameUse.clear(); this.genderUse.clear();
     const votes = new Map<string, Map<string, number>>();
     for (const item of this.items) {
-      const pack = PACKS[item.lang];
+      const pack = packFor(item.lang, item.keys.join(" "));
       if (!pack) continue;
       const shape = readClause(pack, item.keys, item.meaning.act === "ask");
+      if (isPack2(pack) && (pack.nameObject || pack.ergative)) {
+        const uses = this.nameUse.get(item.lang) ?? new Map<string, { name: number; noun: number }>();
+        const use = (w: string) => { let u = uses.get(w); if (!u) { u = { name: 0, noun: 0 }; uses.set(w, u); } return u; };
+        const markers = new Set([pack.ergative?.word, pack.nameObject?.place === "after" ? pack.nameObject.word : undefined].filter(Boolean));
+        item.keys.forEach((k, i) => { if (caseless(k) && markers.has(item.keys[i + 1])) use(k).name++; });
+        const o = shape?.object;
+        if (o && !o.pronoun && caseless(o.word) && !markers.has(item.keys[item.keys.indexOf(o.word) + 1])) use(o.word).noun++;
+        this.nameUse.set(item.lang, uses);
+      }
       if (!shape?.predicate || shape.leftover.length) continue;
+      const agreed = shape.agreement && shape.agreement.genders.length === 1 ? (shape.agreement.with === "subject" ? shape.subject : shape.object) : undefined;
+      if (agreed && !agreed.pronoun) {
+        const byLang = this.genderUse.get(item.lang) ?? new Map<string, Map<"m" | "f" | "n", number>>();
+        const g = byLang.get(agreed.word) ?? new Map<"m" | "f" | "n", number>();
+        const gender = shape.agreement!.genders[0];
+        g.set(gender, (g.get(gender) ?? 0) + 1); byLang.set(agreed.word, g); this.genderUse.set(item.lang, byLang);
+      }
       const cls = shape.predicate.kind === "verb" ? "verb" : shape.predicate.article ? "noun" : "adjective";
       const k = item.lang + "\u0001" + item.meaning.predicate;
       const v = votes.get(k) ?? new Map<string, number>();
@@ -489,11 +510,12 @@ export class LanguageModel {
         if (said(shape.object)) f.object ??= role;
       }
       frame.set(item.meaning.predicate, f); this.frames.set(item.lang, frame);
-      for (const w of [shape.subject, shape.object, ...shape.obliques.map(o => ({ word: o.word, article: false }))]) {
+      for (const w of [shape.subject, shape.object, ...shape.obliques.map(o => ({ word: o.word, article: o.article ?? false, mass: o.mass, pronoun: o.pronoun }))]) {
         if (!w || ("pronoun" in w && w.pronoun)) continue;
         const usage = this.bare.get(item.lang) ?? new Map<string, { bare: number; article: number }>();
         const u = usage.get(w.word) ?? { bare: 0, article: 0 };
-        if (w.article) u.article++; else u.bare++;
+        /* A mass or partitive article (engine 2 packs) counts as bare: the noun is used as a mass noun. */
+        if (w.article && !w.mass) u.article++; else u.bare++;
         usage.set(w.word, u); this.bare.set(item.lang, usage);
       }
     }
@@ -509,11 +531,13 @@ export class LanguageModel {
     const senses = this.senses.get(lang);
     const direct = senses?.get(key)?.map(s => s.concept) ?? [];
     if (direct.length) return direct;
-    const pack = PACKS[lang];
+    const pack = packFor(lang, key);
     const out = new Set<string>();
     if (pack && senses) {
       for (const { lemma } of lemmatize(pack, key)) for (const s of senses.get(lemma) ?? []) out.add(s.concept);
-      if (!out.size) for (const [form, list] of senses) if (lemmatize(pack, form).some(l => l.lemma === key || (key.length > 2 && lemmatize(pack, key).some(k => k.lemma === l.lemma)))) for (const s of list) out.add(s.concept);
+      /* Short words match through a shared lemma only under an engine 2 pack, whose forms (a Hindi stem like खा) can be
+         two characters long; English keeps its guard against short words. */
+      if (!out.size) for (const [form, list] of senses) if (lemmatize(pack, form).some(l => l.lemma === key || ((key.length > 2 || isPack2(pack)) && lemmatize(pack, key).some(k => k.lemma === l.lemma)))) for (const s of list) out.add(s.concept);
     }
     if (!out.size) for (const a of this.analyse(key, [lang], lang)) if (a.concept) out.add(a.concept);
     return [...out];
@@ -732,7 +756,7 @@ export class LanguageModel {
     if (!tokens.length) return { state: "empty" };
     const id = this.identify(value);
     const prefer = options.lang ?? id.lang;
-    if (prefer && PACKS[prefer]) {
+    if (prefer && packFor(prefer, value)) {
       const read = this.packParse(value, tokens, prefer, id);
       if (read) return read;
     }
@@ -843,7 +867,7 @@ export class LanguageModel {
     const pred = conceptOf(shape.predicate, "predicate");
     const subject = conceptOf(shape.subject, "entity");
     const object = conceptOf(shape.object, "entity");
-    const obliques = shape.obliques.map(o => ({ prep: o.prep, concepts: conceptOf({ word: o.word }, "entity") }));
+    const obliques = shape.obliques.map(o => ({ prep: o.prep, concepts: conceptOf({ word: o.word, ...(o.pronoun ? { pronoun: o.pronoun } : {}) }, "entity") }));
     if (unknown.length) return { state: "unknown-words", unknown, tokens: tokensOut, identified: id };
     const one = (v: string | string[] | undefined) => typeof v === "string" ? [v] : v ?? [];
     const preds = one(pred);
@@ -856,7 +880,7 @@ export class LanguageModel {
         if (oc) roles[frame.object ?? pack.defaults.object] = oc;
         let ok = Object.keys(roles).length === (oc ? 2 : 1);
         for (const o of obliques) {
-          const role = Object.entries(pack.roles).find(([r, v]) => typeof v === "object" && v.prep === o.prep && !(r in roles))?.[0];
+          const role = Object.entries(pack.roles).find(([r, v]) => adpositionOf(v) === o.prep && !(r in roles))?.[0];
           const c = one(o.concepts);
           if (!role || c.length !== 1) { ok = false; break; }
           roles[role] = c[0];
@@ -877,7 +901,7 @@ export class LanguageModel {
   }
 
   /** Say a meaning with the language's grammar pack from learned words, then read it back. */
-  private packRealize(meaning: LangMeaning, lang: string, pack: GrammarPack): RealizeResult {
+  private packRealize(meaning: LangMeaning, lang: string, pack: AnyPack): RealizeResult {
     const wordFor = (c: string, kind: Kind) => {
       if (kind === "entity" && pack.pronouns[c]) return c;
       const options: { key: string; s: Sense }[] = [];
@@ -889,29 +913,61 @@ export class LanguageModel {
     const missing = [meaning.predicate, ...Object.values(meaning.roles)].filter((c, i) => !wordFor(c, i === 0 ? "predicate" : "entity"));
     if (missing.length) return { state: "missing-words", concepts: [...new Set(missing)] };
     const known = this.lexicon.get(lang);
+    const v2 = isPack2(pack);
+    /* Engine 2 packs label verb forms by table (present, past, stem ...); English by thirdSingular and past. */
+    const verbLabel = (f: string) => v2 ? !["base", "plural", "adjective"].includes(f) && !f.startsWith("case.") : f === "thirdSingular" || f === "past";
     const lemmaOf = (form: string) => {
       const options = lemmatize(pack, form);
-      return options.find(o => o.form !== "plural" && o.lemma !== form && (known?.has(o.lemma) || o.form === "thirdSingular" || o.form === "past"))?.lemma ?? form;
+      return options.find(o => o.form !== "plural" && o.lemma !== form && (known?.has(o.lemma) || verbLabel(o.form)))?.lemma ?? form;
     };
+    /* An adjective is said in its base form and agrees with the subject (engine 2): alta → alto. */
+    const adjectiveOf = (form: string) => {
+      const options = lemmatize(pack, form).filter(o => o.form === "adjective" && o.lemma !== form);
+      return (options.find(o => known?.has(o.lemma)) ?? options[0])?.lemma ?? form;
+    };
+    /* In a script without capitals, a word is a name or a noun only by how it was used; `guess` decides the rest. */
+    const status = (key: string) => {
+      const u = v2 && caseless(key) ? this.nameUse.get(lang)?.get(key) : undefined;
+      return !u || u.name === u.noun ? undefined : u.name > u.noun;
+    };
+    let guess = false;
     const np = (c: string): NounPhrase => {
       if (pack.pronouns[c]) return { word: c, kind: "pronoun", number: pack.pronouns[c].number, pronoun: c };
       const key = wordFor(c, "entity")!;
       const d = this.display.get(lang)?.get(key);
-      const name = !!d && (d.seen > 0 ? d.capitalized / d.seen >= 0.8 : d.lower === 0 && d.surface !== key);
-      const plural = !name && lemmatize(pack, key).some(o => o.form === "plural" && (known?.has(o.lemma) || pack.irregular.nouns[o.lemma] === key || (/s$/.test(key) && !/(ss|us|is)$/.test(key))));
+      const name = (!!d && (d.seen > 0 ? d.capitalized / d.seen >= 0.8 : d.lower === 0 && d.surface !== key)) || (status(key) ?? (v2 && caseless(key) && guess));
+      let plural: boolean, lemma: string | undefined;
+      if (isPack2(pack)) {
+        /* A plural whose singular was seen, or whose ending the pack takes as plural; an oblique or other case form
+           whose base form was seen is said from that base. */
+        const options = lemmatize(pack, key);
+        const pl = options.find(o => o.form === "plural" && o.lemma !== key && (known?.has(o.lemma) || (!!pack.nouns.pluralGuess && new RegExp(pack.nouns.pluralGuess, "u").test(key))));
+        const cased = options.find(o => o.form.startsWith("case.") && o.lemma !== key && known?.has(o.lemma));
+        plural = !name && (!!pl || cased?.agree === "pl");
+        lemma = name ? undefined : pl?.lemma ?? cased?.lemma;
+      } else plural = !name && lemmatize(pack, key).some(o => o.form === "plural" && (known?.has(o.lemma) || pack.irregular.nouns[o.lemma] === key || (/s$/.test(key) && !/(ss|us|is)$/.test(key))));
       const usage = this.bare.get(lang)?.get(key);
       const mass = !name && !plural && !!usage && usage.bare > usage.article;
-      return { word: name ? d!.surface : key, kind: name ? "name" : "noun", number: plural ? "pl" : "sg", ...(mass ? { mass: true } : {}) };
+      const genders = [...(this.genderUse.get(lang)?.get(key) ?? [])].sort((a, b) => b[1] - a[1]);
+      const gender = genders.length && (genders.length === 1 || genders[0][1] > genders[1][1]) ? genders[0][0] : undefined;
+      return { word: name ? d?.surface ?? key : key, kind: name ? "name" : "noun", number: plural ? "pl" : "sg", ...(mass ? { mass: true } : {}), ...(lemma ? { lemma } : {}), ...(gender ? { gender } : {}) };
     };
     const kind = this.predClass.get(lang)?.get(meaning.predicate) ?? "verb";
     const predWord = wordFor(meaning.predicate, "predicate")!;
     const clause: Clause = {
-      predicate: { lemma: kind === "verb" ? lemmaOf(predWord) : predWord, kind },
+      predicate: { lemma: kind === "verb" ? lemmaOf(predWord) : kind === "adjective" && v2 ? adjectiveOf(predWord) : predWord, kind },
       args: Object.fromEntries(Object.entries(meaning.roles).map(([r, c]) => [r, np(c)])),
       polarity: meaning.polarity, modality: meaning.modality, act: meaning.act, tense: meaning.tense ?? "present"
     };
     const out = generate(pack, clause);
     if ("error" in out) return { state: "no-construction" };
+    if (v2 && Object.values(meaning.roles).some(c => !pack.pronouns[c] && caseless(wordFor(c, "entity")!) && status(wordFor(c, "entity")!) === undefined)) {
+      /* Some word could be a name or a noun and nothing learned says which. Say the sentence only when both readings
+         give the same words (a name takes no case ending and may take a marker; a noun may not). */
+      guess = true;
+      const other = generate(pack, { ...clause, args: Object.fromEntries(Object.entries(meaning.roles).map(([r, c]) => [r, np(c)])) });
+      if ("error" in other || other.sentence !== out.sentence) return { state: "no-construction" };
+    }
     const back = this.parse(out.sentence, { lang, record: false });
     if (back.state === "parsed" && JSON.stringify(sorted(back.meaning)) === JSON.stringify(sorted(meaning))) {
       return { state: "realized", text: out.sentence, construction: lang + "\u0001grammar", seenWithTheseMarkers: true };
@@ -934,8 +990,11 @@ export class LanguageModel {
 
   private compose(meaning: LangMeaning, lang: string): RealizeResult {
     if (!validMeaning(meaning)) return { state: "invalid" };
-    if (PACKS[lang]) {
-      const said = this.packRealize(meaning, lang, PACKS[lang]);
+    const pack = PACKS[lang];
+    /* An engine 2 pack is used only for a language learned in the pack's script (not romanised text). */
+    const script = [...(this.scripts.get(lang) ?? [])].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (pack && (!isPack2(pack) || script === pack.script)) {
+      const said = this.packRealize(meaning, lang, pack);
       if (said.state === "realized" || said.state === "missing-words") return said;
     }
     const roles = Object.keys(meaning.roles).sort();
@@ -1020,19 +1079,15 @@ export type RealizeResult =
   | { state: "missing-words"; concepts: string[] }
   | { state: "no-operator"; op: Op };
 
+/** A word in a script without capital letters (Devanagari, Arabic, Han). */
+const caseless = (w: string) => w.toLowerCase() === w.toUpperCase();
 const closedCache = new Map<string, Set<string>>();
 /** The closed-class words of a language's grammar pack, or none when it has no pack. */
 export function closedClass(lang: string): Set<string> {
   let set = closedCache.get(lang);
   if (set) return set;
   const p = PACKS[lang];
-  set = new Set<string>();
-  if (p) {
-    for (const table of [p.copula.present, p.copula.past, p.support.present, p.support.past]) for (const w of Object.values(table)) set.add(w);
-    for (const w of [p.modals.possible, p.modals.future, p.negation, p.articles.indefinite, p.articles.definite, p.articles.beforeVowel, p.question.particle, "be"]) if (w) set.add(w);
-    for (const pr of Object.values(p.pronouns)) { set.add(pr.subject); set.add(pr.object); }
-    for (const r of Object.values(p.roles)) if (typeof r === "object") set.add(r.prep);
-  }
+  set = p ? new Set(closedWords(p)) : new Set<string>();
   closedCache.set(lang, set);
   return set;
 }
