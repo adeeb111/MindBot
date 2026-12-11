@@ -26,6 +26,8 @@ export interface MindBot {
   indexing(): IndexInfo;
 }
 
+/* what a turn says when something inside it failed */
+const FAILED = 'Something went wrong while answering that. Try again, or ask it another way.';
 /* one turn at a time, for every MindBot on the page */
 let line: Promise<unknown> = Promise.resolve();
 /* turns being answered or waiting: indexing steps back while there are any */
@@ -68,18 +70,23 @@ export function createMindBot(o: {
     /* indexing runs outside the turn line, so a long pass never holds up an answer; it steps back while turns run */
     index: (job, io) => indexing().run(job, io),
     indexing: () => indexing().info(),
-    respond: (text, src) => inTurn(host, space, async () => withNext(text, await answer(text, src))),
-    feedback: (reply, up) => inTurn(host, space, async () => { rate(reply, up); }),
+    /* MindBot is a side feature: whatever goes wrong inside a turn, the host gets a reply, never a throw */
+    respond: (text, src) => inTurn(host, space, async () => {
+      try { return withNext(text, await answer(text, src)); } catch { return { kind: 'none', text: FAILED } as Reply; }
+    }),
+    feedback: (reply, up) => inTurn(host, space, async () => { try { rate(reply, up); } catch { /* not kept */ } }),
+    /* each part is forgotten even when another part fails (a research refresh that throws, no storage in Node) */
     forget: () => inTurn(host, space, async () => {
-      await research?.refresh?.();
-      if (research?.engine || made) await (await engine()).clear();
-      dialogue?.reset();
-      local.clear();
-      session.clear();
+      const step = async (f: () => unknown) => { try { await f(); } catch { /* the rest still goes */ } };
+      await step(() => research?.refresh?.());
+      if (research?.engine || made) await step(async () => (await engine()).clear());
+      await step(() => dialogue?.reset());
+      await step(() => local.clear());
+      await step(() => session.clear());
       /* (a made engine keeps its memory in the namespace just cleared: it reads it again, empty, so it may save) */
       if (made && !research?.engine) await made.then(m => m.open()).catch(() => undefined);
-      indexing().forget();
-      try { indexedDB.deleteDatabase(`${space}-ask`); } catch { /* none */ }
+      await step(() => indexing().forget());
+      await step(() => indexedDB.deleteDatabase(`${space}-ask`));
     }),
   };
   async function answer(text: string, src: Sources): Promise<Reply> {

@@ -78,6 +78,10 @@ const NUMBER_KIND: Record<string, string> = { prime: 'prime number', odd: 'odd n
 /** "a planet", "an odd number" */
 export const kind = (c: string) => { const w = NUMBER_KIND[c] ?? shown(c); return `${article(w)} ${w}`; };
 const upFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** A name as the person typed it, with capitals for places, months and days when they typed none ("france" →
+ *  "France", "the united states" → "the United States"). */
+const asTyped = (typed: string, cap: boolean) => !cap || /\p{Lu}/u.test(typed) ? typed
+  : typed.split(' ').map(w => (SMALL.has(w) ? w : upFirst(w))).join(' ');
 
 /* which relations name places, months and days, so their names are written with capitals */
 const CAP_DOMAINS = new Set(['geography', 'time']);
@@ -120,7 +124,7 @@ const NOT: Record<string, (a: string, b: string) => string> = {
 /** A fact in words, for answers and for the steps of a reasoned answer. `given` holds names as the person typed them. */
 export function phrase(a: Atom, negative = false, cap = false, given: Record<string, string> = {}): string {
   const [x, y] = a.args;
-  const side = (id: string, i: number) => given[id] ?? (a.relation === 'member' && i === 1 ? kind(id) : a.relation === 'subclass' && i === 1 ? kind(id)
+  const side = (id: string, i: number) => (i === 0 && (a.relation === 'stands-for' || a.relation === 'default-port') && id.length <= 6 ? id.toUpperCase() : undefined) ?? given[id] ?? (a.relation === 'member' && i === 1 ? kind(id) : a.relation === 'subclass' && i === 1 ? kind(id)
     : a.relation === 'stands-for' && i === 0 ? id.toUpperCase() : a.relation === 'chemical-formula' && i === 1 ? formula(id)
       : a.relation === 'chemical-symbol' && i === 1 ? id : shown(id, cap || (a.relation === 'capital-of' || a.relation === 'located-in' || a.relation === 'borders' || a.relation === 'lives-in' || a.relation === 'comes-from')));
   const words = negative ? NOT[a.relation] : SAY[a.relation];
@@ -205,7 +209,9 @@ function yesNo(g: General, rels: string[], xs: string[], ys: string[], typed: { 
       const r = report(g, a);
       if (!r.fact || (r.state !== 'positive-support' && r.state !== 'negative-support')) continue;
       const p = from(g, r.fact), cap = CAP_DOMAINS.has(p.domain);
-      const tx = rel === 'subclass' ? typed.x.replace(/^(?:a|an|the)\s+/i, '') : typed.x, ty = rel === 'subclass' ? typed.y.replace(/^(?:a|an|the)\s+/i, '') : typed.y;
+      /* a name found only in another form ("whales" as "whale") is said in the package's form, not as typed */
+      const said = (t: string, id: string) => slug(t) === id ? asTyped(t, cap) : rel === 'member' ? `${article(shown(id))} ${shown(id, cap)}` : shown(id, cap);
+      const tx = said(rel === 'subclass' ? typed.x.replace(/^(?:a|an|the)\s+/i, '') : typed.x, x), ty = said(rel === 'subclass' ? typed.y.replace(/^(?:a|an|the)\s+/i, '') : typed.y, y);
       const given = { [a.args[0]]: a.args[0] === x ? tx : ty, ...(rel === 'member' || rel === 'subclass' ? {} : { [a.args[1]]: a.args[1] === y ? ty : tx }) };
       const answer = { atom: a, package: { id: p.id, title: p.title } };
       if (r.state === 'positive-support') return { ...answer, negative: false, text: `Yes. ${upFirst(phrase(a, false, cap, given))}. ${credit(p.title)}` };
@@ -229,7 +235,8 @@ function find(g: General, rel: string, side: 0 | 1, givens: string[], typed: str
     const sure = hits.filter(h => report(g, h.f.atom).state === 'positive-support').slice(0, 3);
     if (!sure.length) continue;
     const p = from(g, sure[0].f), cap = CAP_DOMAINS.has(p.domain);
-    const text = sure.map(h => phrase(h.a, false, cap, { [given]: typed.replace(/^(?:a|an)\s+/i, '') })).join('; ');
+    const name = slug(typed) === given ? asTyped(typed.replace(/^(?:a|an)\s+/i, ''), cap) : undefined;
+    const text = sure.map(h => phrase(h.a, false, cap, name === undefined ? {} : { [given]: name })).join('; ');
     let extra = '';
     if (rel === 'days-in-month') { const leap = (g.byRel.get('days-in-month-leap-year') ?? []).find(f => !f.negative && f.atom.args[0] === given); if (leap) extra = ` (${leap.atom.args[1]} in a leap year)`; }
     return { atom: sure[0].a, negative: false, package: { id: p.id, title: p.title }, text: `${upFirst(text)}${extra}. ${credit(p.title)}` };
@@ -256,8 +263,11 @@ function superlative(g: General, q: string): GeneralAnswer | null {
  *  follow-up such as "and Japan?" or "what about Spain?" is read as the same question about something else. */
 export async function askGeneral(text: string, asked?: Asked | null): Promise<(GeneralAnswer & { asked?: Asked }) | null> {
   try {
-    const more = asked ? /^\s*(?:and|what about|how about|and what about)\s+(?:for\s+|the\s+)?([\p{L}\p{N}][\p{L}\p{N} .'’-]{0,40}?)\s*[?!.]*\s*$/iu.exec(text) : null;
-    const q = plainQuestion(text.slice(0, 200));
+    /* a question is short: a long text is never read here (and every pattern below stays cheap on 200 characters) */
+    const head = text.trim();
+    if (head.length > 200) return null;
+    const more = asked ? /^\s*(?:and|what about|how about|and what about)\s+(?:for\s+)?([\p{L}\p{N}][\p{L}\p{N} .'’-]{0,44}?)[\s?!.]*$/iu.exec(head) : null;
+    const q = plainQuestion(head);
     if (!q || q.split(' ').length > 14) return null;
     /* only questions: a statement is never answered from a package */
     if (!more && !/^(?:what|which|who|where|how|is|are|does|do|name|capital|on|in)\b/i.test(q)) return null;

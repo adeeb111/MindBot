@@ -8,8 +8,9 @@
    - Names like ".report.pdf.icloud" are iCloud placeholders and are skipped by name.
    - Links are never followed, so nothing outside a granted folder is reached.
    - Before a read, the file is checked again the same way; a file that changed into a placeholder is not opened. */
-import { lstat, opendir, readFile, realpath } from "node:fs/promises";
-import { join, relative, isAbsolute } from "node:path";
+import { constants } from "node:fs";
+import { lstat, open, opendir, realpath } from "node:fs/promises";
+import { basename, dirname, join, relative, isAbsolute } from "node:path";
 import { isPlaceholderName, type IndexEntry, type IndexJob, type IndexContent } from "./restraint.ts";
 
 type StatLike = { size: number; blocks?: number; isFile(): boolean; isSymbolicLink(): boolean };
@@ -41,9 +42,13 @@ export async function* walkGranted(roots: readonly string[], options: WalkOption
   const max = options.maxEntries ?? 20000, depthMax = options.maxDepth ?? 16, every = options.yieldEvery ?? 200;
   const stat = options.stat ?? ((p: string) => lstat(p));
   let n = 0;
+  const seen = new Set<string>();
   for (const root of roots) {
     let top: string;
     try { top = await realpath(root); } catch { continue; }
+    /* a folder granted twice (or under two names) is listed once */
+    if (seen.has(top)) continue;
+    seen.add(top);
     const stack: [string, number][] = [[top, 0]];
     while (stack.length) {
       const [dir, depth] = stack.pop()!;
@@ -77,18 +82,35 @@ export async function* walkGranted(roots: readonly string[], options: WalkOption
 
 /** Reads one listed file, after checking again that it is a plain local file inside a granted folder. */
 export async function readLocal(path: string, o: { roots: readonly string[]; maxBytes: number; isLocal?: (path: string) => boolean | undefined; stat?: (path: string) => Promise<StatLike> }): Promise<Uint8Array> {
+  if (isPlaceholderName(path)) throw new Error("cloud placeholder");
+  /* inside a granted folder by where its folder really is: a folder swapped for a link since the listing (a link to
+     somewhere else) is caught here, since lstat below looks only at the last part of the path */
+  let real: string;
+  try { real = join(await realpath(dirname(path)), basename(path)); } catch { throw new Error("outside the granted folders"); }
   const inside = await Promise.all(o.roots.map(async r => {
-    try { const top = await realpath(r), rel = relative(top, path); return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel); } catch { return false; }
+    try { const top = await realpath(r), rel = relative(top, real); return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel); } catch { return false; }
   }));
   if (!inside.some(Boolean)) throw new Error("outside the granted folders");
-  if (isPlaceholderName(path)) throw new Error("cloud placeholder");
   const s = await (o.stat ?? ((p: string) => lstat(p)))(path);
   if (s.isSymbolicLink() || !s.isFile()) throw new Error("not a plain file");
   let said: boolean | undefined;
   try { said = o.isLocal?.(path); } catch { said = false; }
   if (said === false || (said !== true && statIsLocal(s) !== true)) throw new Error("not on this device");
   if (s.size > o.maxBytes) throw new Error("too big");
-  return new Uint8Array(await readFile(path));
+  /* never more than was checked: a file that grew since (or was swapped for a link) is not read whole into memory */
+  const handle = await open(real, typeof constants.O_NOFOLLOW === "number" ? constants.O_RDONLY | constants.O_NOFOLLOW : "r");
+  try {
+    const buf = new Uint8Array(Math.min(s.size, o.maxBytes) + 1);
+    let n = 0;
+    for (;;) {
+      const { bytesRead } = await handle.read(buf, n, buf.length - n, n);
+      if (bytesRead === 0) break;
+      n += bytesRead;
+      if (n === buf.length) break;
+    }
+    if (n > s.size) throw new Error(n > o.maxBytes ? "too big" : "changed while being read");
+    return buf.subarray(0, n);
+  } finally { await handle.close(); }
 }
 
 /** An index job over granted folders: list with walkGranted, read with readLocal, give each file to take. */
