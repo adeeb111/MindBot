@@ -106,6 +106,8 @@ export const ARABIC: Pack2 = Object.freeze({
     },
     marked: { adjective: "acc", noun: "accn" }
   },
+  /* the construct state: the owned noun takes no article (عاصمة فرنسا) */
+  genitive: { bare: true },
   modals: { possible: { verb: "قد", follows: "finite", place: "before" } },
   negation: { word: { present: "لا", past: "ما", future: "لن" }, place: "before-verb" },
   particles: ["سوف"],

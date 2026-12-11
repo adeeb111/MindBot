@@ -51,6 +51,9 @@ export const CHINESE: Pack2 = Object.freeze({
       noun: { present: "是", "present.neg": "不 是" }
     }
   },
+  /* 法国在欧洲, 法国不在亚洲; 法国的首都 */
+  place: { forms: { present: "", "present.neg": "不" } },
+  genitive: { post: "的", before: true },
   modals: {
     possible: { word: "可能", follows: "finite", place: "before" },
     future: { word: "会", follows: "finite", place: "before" }

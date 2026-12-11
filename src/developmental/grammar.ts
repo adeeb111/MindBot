@@ -207,7 +207,10 @@ export type NounPhrase = { word: string; kind: "name" | "noun" | "pronoun"; numb
   /** A gender learned from agreement, used by engine 2 packs in place of their gender rules. */
   gender?: "m" | "f" | "n" };
 export type Clause = {
-  predicate: { lemma: string; kind: "verb" | "adjective" | "noun" };
+  /** kind "place": "X is in Y", the copula for a place (Spanish estar) with the `location` argument as its
+   *  complement. A noun predicate may give its `gender` (una maestra), be `definite` (la capital) and have an owner
+   *  `of` (the capital of France), said with the pack's genitive. */
+  predicate: { lemma: string; kind: "verb" | "adjective" | "noun" | "place"; gender?: "m" | "f" | "n"; definite?: boolean; of?: NounPhrase };
   args: Record<string, NounPhrase>;
   polarity: "positive" | "negative";
   modality: "asserted" | "possible";
@@ -255,8 +258,13 @@ export function generate(pack: AnyPack, clause: Clause): { words: string[]; sent
       aux = slot(clause.tense === "past" ? pack.support.past : pack.support.present, agree); main = [p.lemma];
     } else main = [inflectVerb(pack, p.lemma, clause.tense === "past" ? "past" : agree.person === 3 && agree.number === "sg" ? "thirdSingular" : "base")];
   } else {
-    /* A noun complement agrees in number with the subject: "a cat" for one, "cats" for more than one. */
-    const complement = p.kind !== "noun" ? [p.lemma] : agree.number === "pl" ? [pluralOf(pack, p.lemma)] : [article(pack, p.lemma), p.lemma];
+    /* A noun complement agrees in number with the subject: "a cat" for one, "cats" for more than one. A place takes
+       its location argument as the complement ("France is in Europe"). */
+    const owner = p.kind === "noun" && p.of ? ["of", ...(p.of.kind === "pronoun" ? [] : [p.of.word])] : [];
+    if (p.of && p.of.kind === "pronoun") return { error: "no owner pronoun" };
+    const complement = p.kind === "place" ? [] : p.kind !== "noun" ? [p.lemma] : agree.number === "pl" ? [...(p.definite || p.of ? [pack.articles.definite] : []), pluralOf(pack, p.lemma), ...owner]
+      : [p.definite || p.of ? pack.articles.definite : article(pack, p.lemma), p.lemma, ...owner];
+    if (p.kind === "place" && !clause.args.location) return { error: "no place" };
     const be = slot(clause.tense === "past" ? pack.copula.past : pack.copula.present, agree);
     if (clause.modality === "possible") { aux = pack.modals.possible; main = ["be", ...complement]; }
     else if (clause.tense === "future") { aux = pack.modals.future; main = ["be", ...complement]; }
@@ -370,4 +378,42 @@ export function pronounOf(p: AnyPack, w: string): string | undefined {
 export function adpositionOf(spec: AnyPack["roles"][string] | undefined): string | undefined {
   if (!spec || typeof spec !== "object") return undefined;
   return "prep" in spec ? spec.prep : roleAdposition(spec);
+}
+
+/** Two clauses said as one sentence: "Japón es un país y está en Asia", "Japan is in Asia, and its capital is
+ *  Tokyo". `conj` is the joining word (y, and, but, 而, و). `drop`: the second clause leaves out its subject when it
+ *  is the first clause's (Spanish, Hindi, Chinese, French with a shared verb phrase); `subject` puts other words in
+ *  place of the second clause's subject ("it", "its capital"). `comma` writes a comma before the joining word. The
+ *  words come from `generate`, so a clause the pack cannot say gives null, never a guess. In English the pronoun I
+ *  is written with a capital (the engine itself keeps the lower case its fixture pins). */
+export function joinClauses(pack: AnyPack, first: Clause, second: Clause, how: { conj: string; drop?: boolean; subject?: string; comma?: boolean }): string | null {
+  try {
+    if (!how.conj || how.conj.length > 16) return null;
+    const a = generate(pack, first);
+    const subjectRole = (c: Clause) => Object.keys(c.args).find(r => (isPack2(pack) ? own(pack.roles, r) : own(pack.roles, r)) === "subject");
+    const r2 = subjectRole(second);
+    if (!r2) return null;
+    const shared = how.drop ? second.args[r2] : undefined;
+    const c2 = how.subject ? { ...second, args: { ...second.args, [r2]: { word: how.subject, kind: "name" as const, number: "sg" as const } } } : second;
+    const b = generate(pack, c2);
+    if ("error" in a || "error" in b) return null;
+    let rest = [...b.words];
+    if (shared) {
+      /* the subject's words, as the second clause said them, are left out once */
+      const said = shared.kind === "pronoun" ? [] : shared.word.split(" ");
+      const at = rest.findIndex((_, i) => said.length > 0 && said.every((w, j) => rest[i + j] === w));
+      if (at < 0) return null;
+      rest.splice(at, said.length);
+      if (!rest.length) return null;
+    }
+    const spaced = !(isPack2(pack) && pack.spaces === false);
+    const stop = isPack2(pack) ? pack.stop ?? "." : ".";
+    let head = a.words.join(spaced ? " " : "");
+    if (how.comma) head += isPack2(pack) && pack.code === "zh" ? "，" : ",";
+    /* Arabic و is written joined to the word after it */
+    const tail = how.conj === "و" ? "و" + rest.join(" ") : (spaced && !/^[，、]$/.test(how.conj) ? how.conj + " " : how.conj) + rest.join(spaced ? " " : "");
+    let text = head + (spaced ? " " : "") + tail;
+    if (!isPack2(pack)) text = text.replace(/(^|\s)i(?=\s|$)/g, "$1I");
+    return text.charAt(0).toLocaleUpperCase() + text.slice(1) + stop;
+  } catch { return null; }
 }

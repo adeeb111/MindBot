@@ -103,6 +103,9 @@ export const SPANISH: Pack2 = Object.freeze({
   verbs: { present, past, future, infinitive: { other: [{ when: INF, add: "" }] } },
   irregular: IRREGULAR,
   copula: { lemma: "ser", forms: { present: p4("soy", "eres", "es", "son"), past: p4("era", "eras", "era", "eran"), future: p4("seré", "serás", "será", "serán") } },
+  /* a place takes estar, not ser: Francia está en Europa */
+  place: { lemma: "estar", forms: { present: p4("estoy", "estás", "está", "están"), past: p4("estaba", "estabas", "estaba", "estaban"), future: p4("estaré", "estarás", "estará", "estarán") } },
+  genitive: { prep: "de" },
   modals: { possible: { verb: "poder", follows: "infinitive", place: "before" } },
   negation: { word: "no", place: "before-finite" },
   question: { strategy: "intonation", open: "¿", mark: "?" },

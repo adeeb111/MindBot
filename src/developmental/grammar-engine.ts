@@ -110,6 +110,14 @@ export type Pack2 = {
   objectCase?: string;
   /** A word said in another form before a vowel, still as its own word (Russian о → об). */
   beforeVowel?: Record<string, string>;
+  /** "X is in Y": the copula for a place when it is not the usual one (Spanish and Portuguese estar), with its verb
+   *  `lemma` after a modal, and the way the place is marked when it is not the location role's (French en). */
+  place?: { lemma?: string; forms?: Record<string, Forms>; role?: Role2 };
+  /** "the capital of France": how a noun takes an owner. `prep` before the owner (de), `post` after it (Chinese 的,
+   *  Hindi का/की by the head's gender), `case` for the owner (Russian genitive Франции), `before`: the owner comes
+   *  before the head (法国的首都). `bare`: the head takes no definite article (Arabic عاصمة فرنسا). None of prep, post
+   *  and case: the owner just follows the head. */
+  genitive?: { prep?: string; post?: Forms; case?: string; before?: boolean; bare?: boolean };
   /** Fixed words that a verb table puts beside the verb (Arabic سوف): never read as the main verb. */
   particles?: string[];
   /** Adjective agreement for copular predicates, keyed by number and gender. */
@@ -225,7 +233,22 @@ function checkPack2(p: unknown): p is Pack2 {
       (g.clitics.withModal === undefined || g.clitics.withModal === "before-main") && pairs(g.clitics.join, 0))) &&
     (g.objectCase === undefined || (typeof g.objectCase === "string" && !!n.cases?.[g.objectCase])) && pairs(g.beforeVowel, 0) &&
     (g.particles === undefined || (Array.isArray(g.particles) && g.particles.length <= 8 && g.particles.every(x => word(x)))) &&
-    pronounsOk && adps.length <= 32;
+    pronounsOk && adps.length <= 32 && placeOk(g) && genitiveOk(g);
+}
+function placeOk(g: Pack2) {
+  const p = g.place;
+  if (p === undefined) return true;
+  const roleOk = (v: Role2 | undefined) => v === undefined || (!!v && typeof v === "object" && (("prep" in v && word(v.prep, 2)) || ("post" in v && word(v.post, 2)) ||
+    (!("prep" in v) && !("post" in v) && typeof v.case === "string" && !!g.nouns?.cases?.[v.case])) && (v.case === undefined || !!g.nouns?.cases?.[v.case]));
+  return record(p, 3) && Object.keys(p).every(k => ["lemma", "forms", "role"].includes(k)) && (p.lemma === undefined || word(p.lemma)) &&
+    (p.forms === undefined || (record(p.forms, 8) && Object.entries(p.forms).every(([n, f]) => /^(present|past|future)(\.neg)?$/.test(n) && formsOk(f)))) && roleOk(p.role);
+}
+function genitiveOk(g: Pack2) {
+  const x = g.genitive;
+  if (x === undefined) return true;
+  return record(x, 5) && Object.keys(x).every(k => ["prep", "post", "case", "before", "bare"].includes(k)) && (x.prep === undefined || word(x.prep, 1)) &&
+    (x.post === undefined || formsOk(x.post, 0)) && (x.case === undefined || (typeof x.case === "string" && !!g.nouns?.cases?.[x.case])) &&
+    (x.before === undefined || typeof x.before === "boolean") && (x.bare === undefined || typeof x.bare === "boolean");
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -453,7 +476,7 @@ function negationWord(pack: Pack2, tense: Tense) {
 }
 
 /** `marked` is the complement in the case `copula.marked` gives, used when a copula word or a modal is said. */
-function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective" | "noun" }, f: Features, keys: readonly string[],
+function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective" | "noun" | "place" }, f: Features, keys: readonly string[],
   complement: string[], clitics: string[], marked?: string[]): Built {
   const negative = f.polarity === "negative";
   let before: string[] = [], fin: string[] = [], after: string[] = [], usedNeg = false, main: string | undefined, lateClitics = false;
@@ -486,17 +509,18 @@ function buildVerb(pack: Pack2, pred: { lemma: string; kind: "verb" | "adjective
       main = fin.filter(w => !helper(w) && !aux.has(w)).pop() ?? fin.find(w => !helper(w)) ?? fin[0];
     }
   } else {
-    const forms = pack.copula.byKind?.[pred.kind] ?? pack.copula.forms;
+    const forms = (pred.kind === "place" ? pack.place?.forms : pack.copula.byKind?.[pred.kind]) ?? pack.copula.forms;
+    const copulaLemma = (pred.kind === "place" ? pack.place?.lemma : undefined) ?? pack.copula.lemma;
     const byModal = f.tense === "future" && forms.future === undefined;
     if (f.modality === "possible" || byModal) {
       const m = f.modality === "possible" ? pack.modals.possible : pack.modals.future;
-      if (!m || !pack.copula.lemma) return { error: "no copula verb after a modal" };
+      if (!m || !copulaLemma) return { error: "no copula verb after a modal" };
       if (f.modality === "possible" && byModal && !m.verb) return { error: "no future with a possible modal" };
       const mf = modalFinite(pack, m, f.modality === "possible" ? f.tense : "present", negative, keys);
       if (!mf) return { error: "no modal form for " + f.tense };
       /* After a modal that takes a finite verb, a zero present copula is said as the copula verb (Arabic قد يكون). */
       const zero = pick(forms.present, keys);
-      const cop = m.follows === "finite" ? (zero === "" ? verbForm(pack, pack.copula.lemma, "present", keys) ?? zero : zero) : verbForm(pack, pack.copula.lemma, m.follows, ["other"]);
+      const cop = m.follows === "finite" ? (zero === "" ? verbForm(pack, copulaLemma, "present", keys) ?? zero : zero) : verbForm(pack, copulaLemma, m.follows, ["other"]);
       if (cop === undefined) return { error: "no copula form after a modal" };
       usedNeg = mf.neg;
       const cw = cop === "" ? [] : cop.split(" ");
@@ -612,8 +636,22 @@ export function generate2(pack: Pack2, clause: Clause): { words: string[]; sente
     } else object = noun(obj, "object", pack.objectCase);
   }
   const obliques: string[] = [];
+  const placeWords: string[] = [];
+  if (p.kind === "place" && !args.location) return { error: "no place" };
   for (const r of others) {
     const np = args[r];
+    if (p.kind === "place" && r === "location") {
+      /* the place is the complement, marked as the pack marks a place */
+      const spec = (pack.place?.role ?? pack.roles.location) as { prep?: string; post?: string; case?: string; join?: boolean };
+      if (typeof spec !== "object") return { error: "no way to say a place" };
+      if (np.kind === "pronoun") return { error: "no place pronoun" };
+      const words = noun(np, "oblique", spec.case);
+      const adp = (spec.prep ?? spec.post ?? "").split(" ").filter(Boolean);
+      if (spec.prep) placeWords.push(...adp, ...words);
+      else if (spec.join) placeWords.push(...words.slice(0, -1), (words[words.length - 1] + spec.post).normalize("NFC"));
+      else placeWords.push(...words, ...adp);
+      continue;
+    }
     if (isClitic(r, np)) continue;
     const spec = pack.roles[r] as { prep?: string; post?: string; case?: string; join?: boolean };
     const adp = (spec.prep ?? spec.post ?? "").split(" ").filter(Boolean);
@@ -634,15 +672,34 @@ export function generate2(pack: Pack2, clause: Clause): { words: string[]; sente
   }
 
   let complement: string[] = [], markedComplement: string[] | undefined;
-  const markCase = p.kind === "verb" ? undefined : pack.copula.marked?.[p.kind];
+  const markCase = p.kind === "verb" || p.kind === "place" ? undefined : pack.copula.marked?.[p.kind];
   if (p.kind === "adjective") {
     complement = [adjForm(pack, p.lemma, sAgr.adjNumber, sAgr.gender)];
     if (markCase) markedComplement = [adjCaseForm(pack, p.lemma, markCase, sAgr.adjNumber, sAgr.gender)];
   } else if (p.kind === "noun") {
-    const g = genderOf(pack, p.lemma);
-    complement = sAgr.number === "pl" ? [pluralOf2(pack, p.lemma)] : [...(pack.articles?.predicate !== false ? article(pack, "indefinite", "sg", g) : []), p.lemma];
-    if (markCase) markedComplement = [...complement.slice(0, -1), caseForm(pack, p.lemma, markCase, sAgr.number, g)];
-  }
+    const g = p.gender ?? genderOf(pack, p.lemma);
+    const gen = pack.genitive;
+    if (p.of && !gen) return { error: "no genitive" };
+    if (p.of && p.of.kind === "pronoun") return { error: "no owner pronoun" };
+    /* "la capital": definite when asked or when it has an owner, unless the pack's genitive leaves the head bare */
+    const definite = (p.definite || !!p.of) && !gen?.bare;
+    const art = definite ? article(pack, "definite", sAgr.number, g) : sAgr.number === "pl" ? [] : pack.articles?.predicate !== false ? article(pack, "indefinite", "sg", g) : [];
+    const head = sAgr.number === "pl" ? pluralOf2(pack, p.lemma, g) : p.lemma;
+    let owner: string[] = [];
+    if (p.of && gen) {
+      const o = p.of;
+      const ow = gen.case ? (o.kind === "name" ? (pack.nouns.names ? caseForm(pack, o.word, gen.case, "sg", o.gender ?? genderOf(pack, o.word, true), true) : o.word) : caseForm(pack, nounBase(pack, o), gen.case, o.number, o.gender)) : o.word;
+      const post = gen.post === undefined ? undefined : pick(gen.post, nounKeys(sAgr.number, g));
+      if (gen.post !== undefined && !post) return { error: "no genitive for gender " + g };
+      owner = [...(gen.prep ? gen.prep.split(" ") : []), ow, ...(post ? [post] : [])];
+    }
+    const before = !!gen?.before;
+    complement = before ? [...owner, ...art, head] : [...art, head, ...owner];
+    if (markCase) {
+      const m = caseForm(pack, p.lemma, markCase, sAgr.number, g);
+      markedComplement = before ? [...owner, ...art, m] : [...art, m, ...owner];
+    }
+  } else if (p.kind === "place") complement = placeWords;
   const f: Features = { tense: clause.tense, polarity: clause.polarity, modality: clause.modality };
   const built = buildVerb(pack, p, f, verbKeys(vAgr), complement, clitics, markedComplement);
   if ("error" in built) return built;
