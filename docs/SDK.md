@@ -23,6 +23,12 @@ Each MindBot has its own host and its own namespace. Turns run one at a time acr
 | `indexing` | Limits for indexing the app's files (7 days between full indexes unless set). | `{ indexing: { maxFilesPerPass: 50 } }` |
 | `idleMs` | Quiet time before what it built to answer is let go. 5 minutes by default, 0 keeps it. One setting for the page. | `{ idleMs: 120_000 }` |
 | `mentor` | Teachers for the mentor desk. Remote teachers are refused unless `allowRemote`. `agreement` is how many must agree (default 1). | `{ mentor: { teachers: [myTeacher], agreement: 2 } }` |
+| `folder` | The folder index on disk (`FolderIndex`, below). Questions search it and load only the files that may answer. | `{ folder: new FolderIndex(idbPages()) }` |
+| `memory` | The memory governor: ceilings by mode in MB (`BUDGET_MB` unless set); `heap: true` also counts the Node heap grown since the MindBot was made. | `{ memory: { budgets: { normal: 24 } } }` |
+| `autoStudy` | Study on its own when idle: after this MindBot's quiet spell plus `afterMs` (5 min), one slice at a time `gapMs` apart (5 s), within the learning ceiling, never during a turn. On unless false. | `{ autoStudy: false }` |
+
+`idleMs` is now per MindBot: each has its own quiet spell, mode and study. What modules share (general knowledge,
+word tables) is let go when every MindBot is dormant.
 
 ### Methods
 
@@ -35,11 +41,33 @@ Each MindBot has its own host and its own namespace. Turns run one at a time acr
 | `indexing()` | Where indexing stands: last full index, next allowed, today's use, a pause. | `bot.indexing().lastFull` |
 | `study({ slices?, sample?, now? })` | Idle study of the curriculum built from the education packages. At most 8 slices a call. Waits while a turn is waiting or `host.busy()` is true. | `await bot.study({ slices: 2 })` |
 | `curriculum({ now? })` | Items studied, what is next, what is due, levels per subject, words kept, claims. | `(await bot.curriculum()).next` |
+| `memory()` | The governor's view: `{ mode, estimateMB, ceilingMB, shed, sheds }`. Over the ceiling it sheds the folder index's pages, the passage caches, then general knowledge and word tables, and refuses to start study (`waited: 'memory'`). | `bot.memory().estimateMB` |
 | `claim({ atom, negative?, source })` | Queues a claim for the mentor desk. It is never answered as fact until enough teachers agree. | `await bot.claim({ atom: { relation: "capital-of", args: ["ottawa", "canada"] }, source: "notes.txt" })` |
 
 Also exported: `respond` (one turn without an instance), `setHost`, `host`, `DEFAULT_INDEX_POLICY`,
 `isPlaceholderName`, and the types `Host`, `Reply`, `Sources`, `Doc`, `Passage`, `Item`, `Source`, `Frame`,
 `Evidence`, `Gap` and the indexing types.
+
+### The folder index
+
+`src/folder-index.ts` keeps the person's indexed files on disk, not in memory: pieces, a word list paged by first
+letter, and postings, in a page store. A question loads the word-list pages its words need, those words' postings,
+and the best few files (only the pages of a long file that hold its best pieces), and scores them with the index's
+figures for every file, so the passages found are those a search over every file in memory finds.
+
+```ts
+import { FolderIndex, idbPages } from "./src/folder-index.ts";   /* browser, desktop WebView */
+import { sqlitePages } from "./src/node.ts";                      /* Node */
+const folder = new FolderIndex(sqlitePages(join(dataDir, "mindbot.db")));
+await folder.add({ path, name, modified, units });   /* or addMany(docs); remove(path), has(path), list() */
+const bot = createMindBot({ space: "myapp", folder });
+await bot.respond("what is the deposit?", { docs: async () => [], attached: [], model: false });
+```
+
+`search(question, k)` gives passages directly; `around(question)` the files a question may be about; `all()` every
+file (used for questions about all of them, such as a sum of invoices); `flush()` writes what waits; `shed()` lets
+the working set go; `memoryPages()` and `keptPages(store)` are other page stores. A message's `Sources` may also
+carry `index` itself.
 
 ### Host
 

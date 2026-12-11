@@ -108,6 +108,11 @@ export class Capped<V> {
   }
   get bytes() { return this.used; }
   clear() { this.m.clear(); this.used = 0; }
+  /** A new budget (the memory governor lowers it under pressure, modes.ts); what is over it goes, oldest first. */
+  cap(budget: number) {
+    this.budget = Math.max(0, budget);
+    for (const [ok, ov] of this.m) { if (this.used <= this.budget) break; this.m.delete(ok); this.used -= this.cost(ov); }
+  }
 }
 
 // ---- learning: on unless you turn it off. What it learns: the flows you run and the words you use for bricks

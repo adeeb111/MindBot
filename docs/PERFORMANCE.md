@@ -227,6 +227,51 @@ and source); the site and desktop builds are minified already. More forced colle
 This is the code an ES module system keeps once imported, and the next step is a lazier split of the chat modules,
 not more data packing.
 
+## A large folder, a governor, and per-MindBot modes
+
+Measured on 11 December 2026, Node 22, shared 4-core cloud machine, with `tests/memory-folder.test.ts` and
+`tests/memory-peak.test.ts`. Own memory is private resident memory (RssAnon) over a Node process that never imported
+MindBot. "Between questions" is after the turns with garbage collected (as `memory-budget.test.ts` measures);
+"highest" is sampled every millisecond by a worker thread, which keeps sampling while a turn runs (the older tests
+sample on the main thread, which cannot see inside a turn). Synthetic folders of text files of varied sizes
+(`tests/budget/folder-gen.mjs`); questions ask for a fact held by one file, from the first to the last.
+
+| Folder | Before: every file in memory (`docs()`) | After: folder index on disk (`folder`) |
+| --- | --- | --- |
+| Empty | | +10.4 between / +18.1 highest |
+| 200 files | +32.0 between / +77.6 highest | +22.2 / +48.1 (a noisy run; 1,000 files cost less) |
+| 1,000 files | +40.2 between / +369.7 highest | +15.6 / +43.7 |
+
+Highest while answering an ordinary conversation (no folder): +21.6 MB. Highest during a study pass (in its worker):
++41.3 MB; deep study +81.6 MB. All within their budgets (30, 64, 128 MB).
+
+What changed:
+
+- **The folder index on disk** (`src/folder-index.ts`). Files go in once (`add`, `addMany`; `remove`, `has`, `list`
+  by path); a question loads the word-list pages its words start with, the postings of those words, and the best 18
+  files, a long file only in the 8-unit pages that hold its best pieces. The files loaded are searched with the
+  index's figures for all its files (`find.ts` `Corpus`), so passages score exactly as among every file
+  (`tests/folder-index.test.ts` compares the two). The working set (recent pages, unflushed writes) is capped at
+  2 MB. Pages: SQLite (`node.ts` `sqlitePages`, a flush is one transaction), IndexedDB (`idbPages`), or memory.
+- **Caches that only save time are bounded by the mode.** The passage cache could grow to 64 MB and meaning numbers
+  to 48 MB, more than the whole normal budget; each turn now caps them at 40% and 20% of the normal ceiling. Files the
+  folder index loaded are not cached (their pages differ per question). A quiet spell lets them go, with the Intl
+  formatters and compiled expressions.
+- **A runtime governor** (`modes.ts` `Governor`, `bot.memory()`). After each turn and each study slice it compares
+  its estimate (the folder index's working set and the passage caches; with `memory: { heap: true }` also the Node
+  heap grown since the MindBot was made) with the mode's ceiling and, over it, sheds the folder index's pages, the
+  caches, then general knowledge and word tables. Study does not start (and a pass stops) while over the learning
+  ceiling. Off by default, the heap figure: in a host with more than MindBot in it, the heap is not MindBot's alone.
+- **Per-MindBot modes.** Mode, quiet spell and study state belong to each `createMindBot`; what modules share is let
+  go only when every MindBot is dormant. Turns still run one at a time across all of them.
+- **Study when idle** (`autoStudy`, on unless false): after the quiet spell and 5 more minutes, one slice at a time,
+  5 s apart, never during a turn, stopping when a slice has nothing to do. One unref'd timer at most.
+
+Not reached: the highest figure while answering from 1,000 files (+43.7 MB) is over the 30 MB normal budget, though
+what stays between questions (+15.6 MB) is within it. Most of it is V8's heap growing with a turn's short-lived
+garbage and the C allocator keeping what SQLite and the compiler freed; the file text itself is a few hundred KB. A
+question about every file (a sum of all invoices) still loads every file for that turn.
+
 ## What this does and doesn't show
 
 - It imitates a small laptop by limiting cores and memory. It is not a run on a real 4 GB dual-core machine, which is

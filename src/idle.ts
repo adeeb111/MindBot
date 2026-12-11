@@ -30,3 +30,19 @@ export function setQuiet(ms: number) {
   if (timer !== undefined) touch();
 }
 export const quietMs = () => quiet;
+
+/** One MindBot's own quiet spell (createMindBot): after `ms` with no turn of that MindBot, `then` runs (0: never).
+ *  One unref'd timer at most; it never keeps a process alive. */
+export class Quiet {
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  ms: number;
+  private then: () => void;
+  constructor(ms: number, then: () => void) { this.ms = Number.isFinite(ms) && ms >= 0 ? ms : 5 * 60_000; this.then = then; }
+  touch() {
+    this.stop();
+    if (!(this.ms > 0)) return;
+    this.timer = setTimeout(() => { this.timer = undefined; this.then(); }, this.ms);
+    (this.timer as { unref?: () => void }).unref?.();
+  }
+  stop() { if (this.timer !== undefined) { clearTimeout(this.timer); this.timer = undefined; } }
+}

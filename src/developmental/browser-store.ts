@@ -62,3 +62,33 @@ export class BrowserStore implements LocalStore {
     this.db.close();
   }
 }
+
+/** Pages for the folder index (folder-index.ts) in IndexedDB, for a browser or the desktop app's WebView: one database
+ *  per name, one object store; a flush is one transaction, keys by prefix through a key range. */
+export function idbPages(name = "mindbot-folder"): import("../folder-index.ts").PageStore {
+  let opening: Promise<IDBDatabase> | null = null;
+  const db = () => opening ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const r = indexedDB.open(name, 1);
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("pages")) r.result.createObjectStore("pages"); };
+    r.onsuccess = () => { const d = r.result; d.onclose = () => { opening = null; }; d.onversionchange = () => { d.close(); opening = null; }; resolve(d); };
+    r.onerror = () => { opening = null; reject(r.error); };
+  });
+  const ask = <T>(work: (s: IDBObjectStore) => IDBRequest<T>) => db().then(d => new Promise<T>((resolve, reject) => {
+    const q = work(d.transaction("pages").objectStore("pages"));
+    q.onsuccess = () => resolve(q.result);
+    q.onerror = () => reject(q.error);
+  }));
+  return {
+    get: async k => { const v = await ask(s => s.get(k) as IDBRequest<unknown>); return typeof v === "string" ? v : null; },
+    write: async changes => {
+      const d = await db();
+      await new Promise<void>((resolve, reject) => {
+        const t = d.transaction("pages", "readwrite"), s = t.objectStore("pages");
+        for (const [k, v] of changes) { if (v === null) s.delete(k); else s.put(v, k); }
+        t.oncomplete = () => resolve();
+        t.onerror = t.onabort = () => reject(t.error);
+      });
+    },
+    keys: async prefix => (await ask(s => s.getAllKeys(IDBKeyRange.bound(prefix, prefix + "￿")))).map(String),
+  };
+}

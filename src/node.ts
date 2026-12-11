@@ -27,3 +27,25 @@ export function sqliteStorage(path: string): KeptStore & { close(): void } {
     close: () => { try { db.close(); } catch { /* already closed */ } },
   };
 }
+
+/** Pages for the folder index (folder-index.ts) in a SQLite file at `path` (the app's own data directory; it may be
+ *  the same file as sqliteStorage's, in a table of its own). A flush is one transaction. Throws only when the file
+ *  cannot be opened. */
+export function sqlitePages(path: string, table = 'folder_pages'): import('./folder-index.ts').PageStore & { close(): void } {
+  if (!path || path === ':memory:') throw new Error('sqlitePages needs a file path the app chose');
+  if (!/^[a-z_][a-z0-9_]{0,40}$/.test(table)) throw new Error('sqlitePages: a plain table name');
+  const db = new DatabaseSync(resolve(path));
+  /* (a small page cache: the index keeps its own working set, under its own cap) */
+  db.exec(`PRAGMA busy_timeout=2000; PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA cache_size=-512; CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID`);
+  const get = db.prepare(`SELECT value FROM ${table} WHERE key = ?`), set = db.prepare(`INSERT INTO ${table} (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`);
+  const del = db.prepare(`DELETE FROM ${table} WHERE key = ?`), list = db.prepare(`SELECT key FROM ${table} WHERE key >= ? AND key < ? ORDER BY key`);
+  return {
+    get: k => { const r = get.get(k) as { value?: string } | undefined; return typeof r?.value === 'string' ? r.value : null; },
+    write: changes => {
+      db.exec('BEGIN');
+      try { for (const [k, v] of changes) { if (v === null) del.run(k); else set.run(k, v); } db.exec('COMMIT'); } catch (e) { try { db.exec('ROLLBACK'); } catch { /* already ended */ } throw e; }
+    },
+    keys: prefix => (list.all(prefix, prefix + '￿') as { key: string }[]).map(r => r.key),
+    close: () => { try { db.close(); } catch { /* already closed */ } },
+  };
+}

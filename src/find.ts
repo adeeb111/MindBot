@@ -8,6 +8,7 @@ import { distance, plain } from './words';
 import { alike, type Meaning } from './meaning';
 import { Capped, RAM_BUDGET } from './memory';
 import { datesIn } from './when';
+import { onIdle } from './idle.ts';
 
 export interface Doc { path: string; name: string; modified?: number; /** how much more this entry counts (an everyday command over a rare one) */ boost?: number; /** which version of an open file this is (it has no date of its own) */ rev?: string; /** answers only when it has every word of the question (the built-in packs: general text that would fit too much) */ strict?: boolean; units: { where: string; page?: number; text: string }[] }
 export interface Passage { path: string; name: string; /** the file's version (when it last changed), so an answer can tell when its source has changed since */ modified?: number; where: string; page?: number; text: string; score: number; covered: number; /** the share of the question's weight it holds: its rare words count most (0 to 1) */ sure?: number; /** every word of the question is in it, or its source answers only then */ all?: boolean; strict?: boolean; /** the rarest word it shares with the question, 0 to 1 */ rare?: number; hits?: number; /** words matched as written, not by a spelling guess */ exact?: number; /** the question names it: a word of its title is in the question */ named?: boolean; /** how near in meaning (0 to 1), with the meaning model */ near?: number; /** how near its nearest sentence is */ line?: number }
@@ -46,10 +47,13 @@ const chunked = new Capped<Chunk[]>(RAM_BUDGET.pieces, l => l.reduce((n, c) => n
 function chunks(d: Doc): Chunk[] {
   /* a file's pieces are remembered while it is unchanged (the packs are thousands of entries, read on every question) */
   const key = `${d.path}\u0000${d.modified ?? ''}\u0000${d.rev ?? ''}\u0000${d.units.length}\u0000${d.name}`;
-  const had = d.path ? chunked.get(key) : undefined;
+  /* (not a file the folder index loaded for this question: it gives only the pages a question needs, cheap to read
+     again, and keeping them would fill the cache with pages asked for once) */
+  const keep = !!d.path && !turnCorpus?.paths.has(d.path);
+  const had = keep ? chunked.get(key) : undefined;
   if (had) return had.map(c => ({ ...c, d }));
   const out = made(d);
-  if (d.path) chunked.set(key, out);
+  if (keep) chunked.set(key, out);
   return out;
 }
 function made(d: Doc): Chunk[] {
@@ -83,13 +87,32 @@ function match(q: string, vocab: Map<string, number>): string[] {
   return best.slice(0, 3);
 }
 
-/** The passages that best fit the question, best first. `covered` is the share of the question's words the passage
- *  has (1 = all of them). Fixed words are reported, so the answer can say "read as". */
-export function retrieve(docs: Doc[], question: string, k = 6, m?: Meaning | null): Passage[] & { fixed: [string, string][]; absent: string[] } {
-  const all = docs.flatMap(chunks);
-  const df = new Map<string, number>();
-  for (const c of all) for (const w of c.tf.keys()) df.set(w, (df.get(w) ?? 0) + 1);
-  const qs = [...new Set(terms(question))], fixed: [string, string][] = [];
+/** What the folder index (folder-index.ts) knows of all its files, for scoring a question over only the few files it
+ *  loaded: how many pieces it has and their total length, the words the question may use (in the order they were first
+ *  indexed) with how many pieces hold each, and the paths of the files it loaded. With it, a passage scores exactly as
+ *  it would with every file of the index loaded. */
+export interface Corpus { N: number; len: number; df: Map<string, number>; paths: Set<string> }
+/* the folder index's figures for the turn being answered (chat.ts sets them; turns run one at a time) */
+let turnCorpus: Corpus | null = null;
+/** Sets (or clears, with null) the folder index's figures for the turn being answered. */
+export const useCorpus = (c: Corpus | null) => { turnCorpus = c; };
+
+/** The pieces of a file as the search reads them: where each is, its text, its words and their counts, its length in
+ *  words (the folder index keeps these on disk). */
+export const pieces = (d: Doc): { where: string; page?: number; text: string; tf: Map<string, number>; len: number }[] => made(d);
+
+/** Every word whose first letter a question word may lead the search to (itself, the words that ask the same thing,
+ *  and words your own files use with it), so the folder index can load just those pages of its word list. */
+export function reach(q: string): string[] {
+  const out = [q, ...(SAME[q] ?? []), ...related(q).map(([w]) => w)];
+  for (const k of Object.keys(SAME)) if (k.length >= 5 && q.length >= 5 && q.slice(0, 5) === k.slice(0, 5)) out.push(...SAME[k]);
+  return out;
+}
+
+/** The words of the files each word of the question is matched to (itself, a spelling fix, words that ask the same,
+ *  and learned related words with their weight), from the files' word list `df` (in the order first seen). */
+export function groupsOf(qs: string[], df: Map<string, number>) {
+  const fixed: [string, string][] = [];
   /* a synonym is a word's beginning ("terminat" is terminate, terminates, termination): the words the files have */
   const vocab = [...df.keys()], lw = new Map<string, number>();
   const each = qs.map(q => { const g = match(q, df); if (g.length && g[0] !== q) fixed.push([q, g[0]]); const syn = SAME[q] ?? SAME[g[0] ?? ''] ?? SAME[Object.keys(SAME).find(k => k.length >= 5 && q.length >= 5 && q.slice(0, 5) === k.slice(0, 5)) ?? ''] ?? [];
@@ -97,8 +120,23 @@ export function retrieve(docs: Doc[], question: string, k = 6, m?: Meaning | nul
     const own = related(g[0] ?? q).filter(([w]) => df.has(w) && !g.includes(w));
     for (const [w, s] of own) lw.set(w, Math.min(lw.get(w) ?? 1, s));
     return [...g, ...syn.flatMap(x => vocab.filter(w => w.startsWith(x)).slice(0, 6)), ...own.map(([w]) => w)]; });
+  return { each, fixed, lw };
+}
+
+/** The passages that best fit the question, best first. `covered` is the share of the question's words the passage
+ *  has (1 = all of them). Fixed words are reported, so the answer can say "read as". `corpus`: the folder index's
+ *  figures, when `docs` holds only the files it loaded for this question (useCorpus sets them for a turn). */
+export function retrieve(docs: Doc[], question: string, k = 6, m?: Meaning | null, corpus: Corpus | null = turnCorpus): Passage[] & { fixed: [string, string][]; absent: string[] } {
+  const all = docs.flatMap(chunks);
+  /* the index's figures count only when some of these pieces came from it (attached files alone do not) */
+  const ix = corpus && all.some(c => corpus.paths.has(c.d.path)) ? corpus : null;
+  const df = new Map<string, number>(ix ? ix.df : undefined);
+  let restN = 0, restLen = 0;
+  for (const c of all) { if (ix?.paths.has(c.d.path)) continue; restN++; restLen += c.len; for (const w of c.tf.keys()) df.set(w, (df.get(w) ?? 0) + 1); }
+  const qs = [...new Set(terms(question))];
+  const { each, fixed, lw } = groupsOf(qs, df);
   const groups = each.filter(g => g.length);
-  const N = all.length || 1, avg = all.reduce((n, c) => n + c.len, 0) / N;
+  const N = ix ? ix.N + restN || 1 : all.length || 1, avg = ix ? (ix.len + restLen) / N : all.reduce((n, c) => n + c.len, 0) / N;
   const idf = (w: string) => Math.log(1 + (N - (df.get(w) ?? 0) + 0.5) / ((df.get(w) ?? 0) + 0.5));
   /* each word of the question weighs what it is worth: a rare word much, a common one little; a word no file has at
      all weighs half (it may be a way of asking, not what is asked about) */
@@ -119,7 +157,7 @@ export function retrieve(docs: Doc[], question: string, k = 6, m?: Meaning | nul
     if (!hit && !(near !== undefined && near >= NEAR_LOW)) continue;
     /* in a few pieces of text no word can be rare, so a word that labels a value there ("deposit" in "Security deposit:
        $500") counts as one the question is about */
-    if (hit && rare < 0.6 && all.length < 8 && !c.d.strict) {
+    if (hit && rare < 0.6 && (ix ? N : all.length) < 8 && !c.d.strict) {
       const labels = factsOfText(c.d.path, c.text).flatMap(f => f.field.split(' '));
       if (qs.some(q => labels.some(l => l === q || (q.length >= 4 && l.startsWith(q))))) rare = 1;
     }
@@ -156,7 +194,11 @@ const MEANING_MOST = 150_000;
 const vecs = new Capped<Int8Array>(RAM_BUDGET.meaning, v => v.byteLength + 96);
 /** Working memory in use, in bytes. */
 export const ramUsed = () => ({ pieces: chunked.bytes, meaning: vecs.bytes });
-export function freeRam() { chunked.clear(); vecs.clear(); }
+export function freeRam() { chunked.clear(); vecs.clear(); names.clear(); }
+/* a quiet spell lets them go too (idle.ts): they are only for speed */
+onIdle(freeRam);
+/** The budgets of the two caches, in bytes (the memory governor lowers them under pressure and puts them back). */
+export function capRam(pieces: number, meaning: number) { chunked.cap(pieces); vecs.cap(meaning); }
 function vecOf(m: Meaning, c: Chunk): Int8Array {
   const key = `${c.d.path}\u0000${c.where}\u0000${c.d.modified ?? ''}\u0000${c.d.rev ?? ''}\u0000${c.text.length}\u0000${c.text.slice(0, 40)}`;
   let v = vecs.get(key);
