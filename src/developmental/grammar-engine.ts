@@ -129,6 +129,10 @@ export type Pack2 = {
 };
 
 export const isPack2 = (p: unknown): p is Pack2 => !!p && typeof p === "object" && (p as { engine?: unknown }).engine === 2;
+/** A pack's own entry for a key. Keys come from learned words and callers, so "constructor" or "__proto__" must not
+ *  reach Object.prototype. */
+export const own = <T>(table: Readonly<Record<string, T>> | undefined, key: string): T | undefined =>
+  table && Object.hasOwn(table, key) ? table[key] : undefined;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Validation: packs are data, so their size and patterns are bounded.
@@ -140,10 +144,12 @@ const text = (v: unknown, max = 32, spaces = 0): v is string => typeof v === "st
   /^[\p{L}\p{M}\p{N}' ‌‍]*$/u.test(v) && v.split(" ").length - 1 <= spaces && !/^ | $/.test(v);
 const word = (v: unknown, spaces = 0) => text(v, 32, spaces) && (v as string).length > 0;
 const keyOk = (k: string) => /^[a-z0-9.]{1,12}$/.test(k);
-/** Rule patterns are data, so they are kept to anchors, classes, alternations and simple repeats (*, +, ? after a
- *  letter or a class, never after a group), and are only tested on words of up to 64 characters. */
+/** Rule patterns are data, so they are kept to anchors, classes, alternations and at most two simple repeats (*, +, ?
+ *  after a letter or a class, never after a group), and are only tested on words of up to 64 characters. More repeats
+ *  can backtrack for minutes on one word (a*a*a*a*a*b). */
 function safePattern(pattern: string) {
   if (pattern.length > 64 || !/^[\p{L}\p{M}()|[\]^$*+?]*$/u.test(pattern) || /\)[*+?]|[*+?]{2}|^[*+?]|[(|][*+?]/u.test(pattern)) return false;
+  if ((pattern.match(/[*+?]/g) ?? []).length > 2) return false;
   try { new RegExp(pattern, "u"); return true; } catch { return false; }
 }
 const addOk = (a: unknown) => typeof a === "string" && (a.startsWith(" ") ? word(a.slice(1)) : text(a, 24, 1));
@@ -160,7 +166,11 @@ const genderOk = (g: unknown) => g === "m" || g === "f" || g === "n";
 const modalOk = (m: Modal2 | undefined) => !!m && (m.verb === undefined || word(m.verb)) && (m.word === undefined || formsOk(m.word)) &&
   (m.verb !== undefined || m.word !== undefined) && ["infinitive", "stem", "finite"].includes(m.follows) && ["before", "after"].includes(m.place);
 
+/** A pack is data from outside: anything malformed, even a null where an object belongs, is refused, never thrown. */
 export function validPack2(p: unknown): p is Pack2 {
+  try { return checkPack2(p); } catch { return false; }
+}
+function checkPack2(p: unknown): p is Pack2 {
   if (!isPack2(p)) return false;
   const g = p;
   try { if (JSON.stringify(g).length > 262144) return false; } catch { return false; }
@@ -226,7 +236,10 @@ const fits = (pattern: string | undefined, value: string) => {
   if (!pattern) return true;
   if (value.length > 64) return false;
   let r = regex.get(pattern);
-  if (!r) { r = new RegExp(pattern, "u"); regex.set(pattern, r); }
+  if (!r) {
+    if (regex.size >= 4096) regex.clear();
+    r = new RegExp(pattern, "u"); regex.set(pattern, r);
+  }
   return r.test(value);
 };
 function applyRules(rules: readonly Rule[] | undefined, base: string): string | undefined {
@@ -242,14 +255,14 @@ function applyRules(rules: readonly Rule[] | undefined, base: string): string | 
 function tableForm(table: Table | undefined, keys: readonly string[], base: string): string | undefined {
   if (!table) return undefined;
   for (const k of keys) {
-    const out = applyRules(table[k], base);
+    const out = applyRules(own(table, k), base);
     if (out !== undefined) return out;
   }
   return undefined;
 }
 function pick(forms: Forms | undefined, keys: readonly string[]): string | undefined {
   if (forms === undefined || typeof forms === "string") return forms;
-  for (const k of keys) if (k in forms) return forms[k];
+  for (const k of keys) if (Object.hasOwn(forms, k)) return forms[k];
   return undefined;
 }
 
@@ -259,13 +272,13 @@ const nounKeys = (number: "sg" | "pl", gender: Gender) => [`${number}.${gender}`
 
 export function genderOf(pack: Pack2, value: string, name = false): Gender {
   const w = value.toLowerCase();
-  const listed = pack.gender.words?.[w];
+  const listed = own(pack.gender.words, w);
   if (listed) return listed;
   for (const r of [...(name ? pack.gender.names ?? [] : []), ...pack.gender.rules]) if (fits(r.when, w)) return r.gender;
   return pack.gender.default;
 }
 export function verbForm(pack: Pack2, lemma: string, table: string, keys: readonly string[]): string | undefined {
-  const irregular = pick(pack.irregular[lemma]?.[table], keys);
+  const irregular = pick(own(own(pack.irregular, lemma), table), keys);
   return irregular ?? tableForm(pack.verbs[table], keys, lemma);
 }
 /** The finite form for a tense; with a negative clause, the ".neg" table when the pack has one. */
@@ -284,13 +297,13 @@ function modalFinite(pack: Pack2, m: Modal2, tense: Tense, negative: boolean, ke
   return w ? { text: w, neg: false } : undefined;
 }
 export function pluralOf2(pack: Pack2, lemma: string, gender = genderOf(pack, lemma)): string {
-  const irregular = pack.nouns.irregular?.[lemma]?.plural;
+  const irregular = own(own(pack.nouns.irregular, lemma), "plural");
   if (irregular) return irregular;
   return tableForm(pack.nouns.plural, nounKeys("pl", gender), lemma) ?? lemma;
 }
 /** A noun's case form. A name (with `nouns.names`) tries the keys "name.sg.m" and "name.sg" before the noun keys. */
 function caseForm(pack: Pack2, lemma: string, kase: string, number: "sg" | "pl", gender = genderOf(pack, lemma), name = false): string {
-  const irregular = name ? undefined : pack.nouns.irregular?.[lemma]?.[kase + "." + number];
+  const irregular = name ? undefined : own(own(pack.nouns.irregular, lemma), kase + "." + number);
   if (irregular) return irregular;
   const keys = name ? [`name.${number}.${gender}`, `name.${number}`, ...nounKeys(number, gender)] : nounKeys(number, gender);
   return tableForm(pack.nouns.cases?.[kase], keys, lemma) ?? (number === "pl" && !name ? pluralOf2(pack, lemma, gender) : lemma);
@@ -323,6 +336,27 @@ function undo(r: Rule, token: string): string | undefined {
 const keyNumber = (k: string): "sg" | "pl" | undefined => { const b = k.replace(/^name\./, ""); return b.startsWith("pl") ? "pl" : b.startsWith("sg") ? "sg" : undefined; };
 const keyGender = (k: string): Gender | undefined => { const g = k.split(".").pop(); return g === "m" || g === "f" || g === "n" ? g : undefined; };
 
+/** Irregular verb forms by each token that finds them, in the pack's order, made once per pack. A form is found by
+ *  itself, by its first or last word, and, when it has more than one word, by its first word that is not a negation
+ *  word or a particle (لن يقولوا: يقولوا). */
+const irregularIndexes = new WeakMap<Pack2, Map<string, [lemma: string, table: string, key: string][]>>();
+function irregularIndex(pack: Pack2) {
+  let index = irregularIndexes.get(pack);
+  if (index) return index;
+  index = new Map();
+  const neg = pack.negation.word, helpers = new Set([...(typeof neg === "string" ? [neg] : Object.values(neg)), pack.negation.after ?? "", ...(pack.particles ?? [])]);
+  for (const [lemma, tables] of Object.entries(pack.irregular)) for (const [t, keys] of Object.entries(tables)) for (const [k, f] of Object.entries(keys)) {
+    const ws = f.split(" ");
+    for (const w of new Set([f, ws[0], ws[ws.length - 1], ws.find(x => !helpers.has(x))])) {
+      if (w === undefined) continue;
+      const list = index.get(w);
+      if (list) list.push([lemma, t, k]); else index.set(w, [[lemma, t, k]]);
+    }
+  }
+  irregularIndexes.set(pack, index);
+  return index;
+}
+
 export function lemmatize2(pack: Pack2, token: string): readonly Lemma2[] {
   let cache = lemmaCache.get(pack);
   if (!cache) { cache = new Map(); lemmaCache.set(pack, cache); }
@@ -332,12 +366,7 @@ export function lemmatize2(pack: Pack2, token: string): readonly Lemma2[] {
   const add = (lemma: string, form: string, agree?: string) => {
     if (!out.some(o => o.lemma === lemma && o.form === form && o.agree === agree)) out.push({ lemma, form, ...(agree ? { agree } : {}) });
   };
-  /* A listed form of more than one word is found by its first word that is not a negation word or a particle (لن يقولوا: يقولوا). */
-  const neg = pack.negation.word, helpers = new Set([...(typeof neg === "string" ? [neg] : Object.values(neg)), pack.negation.after ?? "", ...(pack.particles ?? [])]);
-  for (const [lemma, tables] of Object.entries(pack.irregular)) for (const [t, keys] of Object.entries(tables)) for (const [k, f] of Object.entries(keys)) {
-    const ws = f.split(" ");
-    if (f === token || ws[0] === token || ws[ws.length - 1] === token || ws.find(w => !helpers.has(w)) === token) add(lemma, t, k);
-  }
+  for (const [lemma, t, k] of irregularIndex(pack).get(token) ?? []) add(lemma, t, k);
   for (const [t, table] of Object.entries(pack.verbs)) for (const [k, rules] of Object.entries(table)) for (const r of rules) {
     const lemma = undo(r, token);
     if (!lemma) continue;
@@ -371,8 +400,11 @@ export function lemmatize2(pack: Pack2, token: string): readonly Lemma2[] {
     if (adjForm(pack, lemma, num, g) === token) add(lemma, "adjective", k);
   }
   add(token, "base");
-  if (cache.size >= 8192) cache.clear();
-  cache.set(token, out);
+  /* Only word-sized tokens are kept, so a long paste cannot fill the cache. */
+  if (token.length <= 64) {
+    if (cache.size >= 8192) cache.clear();
+    cache.set(token, out);
+  }
   return out;
 }
 
@@ -385,7 +417,7 @@ function nounBase(pack: Pack2, np: NounPhrase): string {
 }
 function agreementOf(pack: Pack2, np?: NounPhrase): Agree {
   if (!np) return { person: 3, number: "sg", gender: pack.gender.default, adjNumber: "sg" };
-  const pr = np.kind === "pronoun" && np.pronoun ? pack.pronouns[np.pronoun] : undefined;
+  const pr = np.kind === "pronoun" && np.pronoun ? own(pack.pronouns, np.pronoun) : undefined;
   if (pr) return { person: pr.person, number: pr.number, gender: pr.gender ?? "m", adjNumber: pr.agreeNumber ?? pr.number };
   return { person: 3, number: np.number, gender: np.gender ?? genderOf(pack, nounBase(pack, np), np.kind === "name"), adjNumber: np.number };
 }
@@ -525,12 +557,12 @@ function article(pack: Pack2, kind: "indefinite" | "definite" | "partitive", num
 
 export function generate2(pack: Pack2, clause: Clause): { words: string[]; sentence: string } | { error: string } {
   const args = clause.args;
-  const subjectRole = Object.keys(args).find(r => pack.roles[r] === "subject");
-  const objectRole = Object.keys(args).find(r => pack.roles[r] === "object");
+  const subjectRole = Object.keys(args).find(r => own(pack.roles, r) === "subject");
+  const objectRole = Object.keys(args).find(r => own(pack.roles, r) === "object");
   const others = Object.keys(args).filter(r => r !== subjectRole && r !== objectRole);
-  for (const r of others) if (typeof pack.roles[r] !== "object") return { error: "no way to say role " + r };
+  for (const r of others) if (typeof own(pack.roles, r) !== "object") return { error: "no way to say role " + r };
   if (!subjectRole) return { error: "no subject" };
-  for (const np of Object.values(args)) if (np.kind === "pronoun" && (!np.pronoun || !pack.pronouns[np.pronoun])) return { error: "no pronoun " + np.pronoun };
+  for (const np of Object.values(args)) if (np.kind === "pronoun" && (!np.pronoun || !own(pack.pronouns, np.pronoun))) return { error: "no pronoun " + np.pronoun };
   const subj = args[subjectRole], obj = objectRole ? args[objectRole] : undefined;
   const p = clause.predicate;
   const sAgr = agreementOf(pack, subj);
@@ -645,17 +677,17 @@ function contract(pack: Pack2, input: string[]): string[] {
   const words = [...input];
   const contractAll = () => {
     if (pack.contractions) for (let i = 0; i + 1 < words.length; i++) {
-      const joined = pack.contractions[words[i] + " " + words[i + 1]];
+      const joined = own(pack.contractions, words[i] + " " + words[i + 1]);
       if (joined) words.splice(i, 2, joined);
     }
   };
   if (!pack.elideFirst) contractAll();
   if (pack.elision) for (let i = 0; i + 1 < words.length; i++) {
-    const short = pack.elision[words[i]];
+    const short = own(pack.elision, words[i]);
     if (short && pack.vowels.includes(words[i + 1].charAt(0).toLowerCase())) words.splice(i, 2, short + words[i + 1]);
   }
   if (pack.beforeVowel) for (let i = 0; i + 1 < words.length; i++) {
-    const other = pack.beforeVowel[words[i]];
+    const other = own(pack.beforeVowel, words[i]);
     if (other && pack.vowels.includes(words[i + 1].charAt(0).toLowerCase())) words[i] = other;
   }
   if (pack.elideFirst) contractAll();
@@ -682,13 +714,23 @@ type Lex = {
   suffixes: string[];
   /** The closed-class words, longest first, for splitting text written without spaces. */
   byLength: string[];
+  /** The longest verb ending a suffix clitic changes (clitics.join), for the quick start test in canStart. */
+  joinCut: number;
 };
 const lexCache = new WeakMap<Pack2, Lex>();
 
-function agreements(pack: Pack2): Agree[] {
+/** Every agreement a pack's verbs can show, with its keys, made once per pack (patterns are made for each of them). */
+const agreeCache = new WeakMap<Pack2, { a: Agree; keys: string[] }[]>();
+function agreements(pack: Pack2): readonly { a: Agree; keys: string[] }[] {
+  const ready = agreeCache.get(pack);
+  if (ready) return ready;
   const genders = new Set<Gender>(["m", "f", pack.gender.default, ...pack.gender.rules.map(r => r.gender)]);
-  const out: Agree[] = [];
-  for (const person of [1, 2, 3] as const) for (const number of ["sg", "pl"] as const) for (const gender of genders) out.push({ person, number, gender, adjNumber: number });
+  const out: { a: Agree; keys: string[] }[] = [];
+  for (const person of [1, 2, 3] as const) for (const number of ["sg", "pl"] as const) for (const gender of genders) {
+    const a: Agree = { person, number, gender, adjNumber: number };
+    out.push({ a, keys: verbKeys(a) });
+  }
+  agreeCache.set(pack, out);
   return out;
 }
 const FEATURES: Features[] = TENSES.flatMap(tense => (["positive", "negative"] as const).flatMap(polarity =>
@@ -710,13 +752,10 @@ function lexicon(pack: Pack2): Lex {
     forms(m.word);
     if (m.verb) {
       reserved.add(m.verb);
-      for (const t of Object.keys(pack.verbs)) for (const a of agrees) words(verbForm(pack, m.verb, t, verbKeys(a)));
+      for (const t of Object.keys(pack.verbs)) for (const { keys } of agrees) words(verbForm(pack, m.verb, t, keys));
     }
   }
-  for (const table of Object.values(pack.verbs)) for (const rules of Object.values(table)) for (const r of rules) {
-    for (const w of (r.pre ?? "").split(" ").slice(0, -1)) words(w);
-    for (const w of r.add.split(" ").slice(1)) words(w);
-  }
+  for (const w of auxWords(pack)) words(w);
   const neg = pack.negation.word;
   if (typeof neg === "string") words(neg); else for (const v of Object.values(neg)) words(v);
   words(pack.negation.after);
@@ -767,17 +806,18 @@ function lexicon(pack: Pack2): Lex {
   closed.delete("");
   multi.sort(longest);
   const lex: Lex = { closed, pronouns, phrases, preps, posts, articles, multi, clitics, reserved, copula: [],
-    suffixes: [...suffixes].sort((a, b) => b.length - a.length), byLength: [...closed].sort((a, b) => b.length - a.length) };
+    suffixes: [...suffixes].sort((a, b) => b.length - a.length), byLength: [...closed].sort((a, b) => b.length - a.length),
+    joinCut: Math.max(0, ...Object.keys(pack.clitics?.join ?? {}).map(e => e.length)) };
   /* Copula patterns do not depend on a learned word, so they are made once. */
   const seen = new Map<string, Lex["copula"][number]>();
-  for (const kind of ["adjective", "noun"] as const) for (const f of FEATURES) for (const a of agrees) {
-    const b = buildVerb(pack, { lemma: "", kind }, f, verbKeys(a), [P_SLOT], []);
+  for (const kind of ["adjective", "noun"] as const) FEATURES.forEach((f, fi) => { for (const { a, keys } of agrees) {
+    const b = buildVerb(pack, { lemma: "", kind }, f, keys, [P_SLOT], []);
     if ("error" in b) continue;
-    const k = b.words.join(" ") + "|" + JSON.stringify(f);
+    const k = b.words.join(" ") + "|" + fi;
     const have = seen.get(k);
     const negs = new Set([negationWord(pack, f.tense), pack.negation.after]);
     if (have) have.agrees.push(a); else seen.set(k, { words: b.words, f, agrees: [a], zero: b.words.every(w => w === P_SLOT || negs.has(w)) });
-  }
+  } });
   lex.copula = [...seen.values()];
   lexCache.set(pack, lex);
   return lex;
@@ -801,13 +841,14 @@ function patternsFor(pack: Pack2, lemma: string) {
   if (hit) return hit;
   const seen = new Map<string, { words: string[]; main?: string; f: Features; agrees: Agree[] }>();
   const slot = pack.clitics?.place === "before-finite" ? [C_SLOT] : [];
-  for (const f of FEATURES) for (const a of agreements(pack)) {
-    const b = buildVerb(pack, { lemma, kind: "verb" }, f, verbKeys(a), [], slot);
+  const agrees = agreements(pack);
+  FEATURES.forEach((f, fi) => { for (const { a, keys } of agrees) {
+    const b = buildVerb(pack, { lemma, kind: "verb" }, f, keys, [], slot);
     if ("error" in b) continue;
-    const k = b.words.join(" ") + "|" + JSON.stringify(f);
+    const k = b.words.join(" ") + "|" + fi;
     const have = seen.get(k);
     if (have) have.agrees.push(a); else seen.set(k, { words: b.words, ...(b.main ? { main: b.main } : {}), f, agrees: [a] });
-  }
+  } });
   const out = [...seen.values()];
   if (cache.size >= 2048) cache.clear();
   cache.set(lemma, out);
@@ -864,6 +905,16 @@ function matchAt(pack: Pack2, lex: Lex, pattern: string[], toks: string[], start
   };
   walk(0, start, [], undefined, undefined);
   return out;
+}
+
+/** Whether a pattern can match from a token, by its first word alone: matchAt takes a word there only when it is that
+ *  word, or, with suffix clitics, a word that starts with it less the ending a clitic may change. Most starts fail
+ *  this test, so readTokens skips them without walking the pattern. */
+function canStart(pack: Pack2, lex: Lex, pattern: readonly string[], tok: string | undefined): boolean {
+  const first = pattern[0];
+  if (first === undefined || first === P_SLOT || first === C_SLOT || tok === first) return true;
+  if (tok === undefined || pack.clitics?.place !== "suffix") return false;
+  return tok.startsWith(first.slice(0, Math.max(0, first.length - lex.joinCut)));
 }
 
 type Chunk =
@@ -1000,13 +1051,28 @@ function readTokens(pack: Pack2, lex: Lex, input: string[], questionMark: boolea
       bases.push(b, ...Object.entries(pack.clitics.join ?? {}).filter(([, to]) => b.endsWith(to)).map(([end, to]) => b.slice(0, b.length - to.length) + end));
     }
     for (const b of bases) for (const c of lemmatize2(pack, b)) if (isVerbLabel(c.form) && !lex.reserved.has(c.lemma) &&
-      (!closed || (c.agree !== undefined && pack.irregular[c.lemma]?.[c.form]?.[c.agree] === t))) lemmas.add(c.lemma);
+      (!closed || (c.agree !== undefined && own(own(own(pack.irregular, c.lemma), c.form), c.agree) === t))) lemmas.add(c.lemma);
     if (lemmas.size > 24) break;
   }
-  for (const lemma of lemmas) for (const pat of patternsFor(pack, lemma)) for (let s = 0; s < toks.length; s++) {
+  /* Where each token stands, so a pattern that starts with a word is tried only where that word is (same order as
+     trying every start). */
+  const at = new Map<string, number[]>(), every = toks.map((_, i) => i);
+  toks.forEach((t, i) => { const list = at.get(t); if (list) list.push(i); else at.set(t, [i]); });
+  const starts = (words: readonly string[]) => {
+    const first = words[0];
+    if (pack.clitics?.place === "suffix") {
+      /* Each word of the pattern must begin some token (a clitic may follow it and change its ending). */
+      if (!words.every(w => w === P_SLOT || w === C_SLOT || at.has(w) || toks.some(t => canStart(pack, lex, [w], t)))) return [];
+      return every.filter(s => canStart(pack, lex, words, toks[s]));
+    }
+    /* Without suffix clitics a pattern's words match only themselves, so each must be in the sentence. */
+    if (!words.every(w => w === P_SLOT || w === C_SLOT || at.has(w))) return [];
+    return first === undefined || first === P_SLOT || first === C_SLOT ? every : at.get(first)!;
+  };
+  for (const lemma of lemmas) for (const pat of patternsFor(pack, lemma)) for (const s of starts(pat.words)) {
     for (const hit of matchAt(pack, lex, pat.words, toks, s, pat.main)) if (hit.main !== undefined) hits.push({ hit, f: pat.f, agrees: pat.agrees, verbal: true, zero: false, lemma });
   }
-  for (const pat of lex.copula) for (let s = 0; s < toks.length; s++) {
+  for (const pat of lex.copula) for (const s of starts(pat.words)) {
     for (const hit of matchAt(pack, lex, pat.words, toks, s)) if (hit.pred) hits.push({ hit, f: pat.f, agrees: pat.agrees, verbal: false, zero: pat.zero, lemma: "" });
   }
   /* The best reading leaves the fewest words over; then a verb beats a copula, and a copula beats none; then the
@@ -1060,8 +1126,8 @@ function analyse(pack: Pack2, lex: Lex, toks: string[], h: { hit: Hit; f: Featur
   const negArt = pack.articles?.negative;
   if (!object && negArt && h.f.polarity === "negative") object = take(all.find(c => free(c) && c.t === "np" && c.adp === negArt && !c.article && c.zone === objectZone));
   const shape: ClauseShape = { obliques: [], polarity: h.f.polarity, modality: h.f.modality, act, tense: h.f.tense, leftover };
-  const roleAdp = (role: string) => adpOf(pack.roles[role]);
-  const cliticRoles = (pack.clitics?.roles ?? []).filter(r => r !== "object" && pack.roles[r] !== "object");
+  const roleAdp = (role: string) => adpOf(own(pack.roles, role));
+  const cliticRoles = (pack.clitics?.roles ?? []).filter(r => r !== "object" && own(pack.roles, r) !== "object");
   const clitics = [...hit.clitics];
   if (!object && clitics.length) { const w = clitics.pop()!; object = { t: "clitic", word: w, concept: lex.clitics.get(w)! }; }
   for (const w of clitics) {

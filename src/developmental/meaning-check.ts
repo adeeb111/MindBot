@@ -7,6 +7,7 @@
 // either cannot also pass this check.
 import { tokenize } from "./script.ts";
 import { adpositionOf, isPack2, lemmatize, packFor, pronounOf, readClause, type AnyPack } from "./grammar.ts";
+import { own } from "./grammar-engine.ts";
 import type { Consolidated, LangMeaning, LanguageObservation } from "./language.ts";
 
 export type SentenceCheck = { ok: true } | { ok: false; problems: string[] };
@@ -90,7 +91,7 @@ export class MeaningChecker {
     if (!predicate) return undefined;
     /* Role names for subject and object come from taught sentences with the same predicate, else the pack. */
     const frame = (this.utterances.get(lang) ?? []).find(u => u.meaning.predicate === predicate)?.meaning.roles ?? {};
-    const named = (place: "subject" | "object") => Object.keys(frame).find(r => pack.roles[r] === place) ?? pack.defaults[place];
+    const named = (place: "subject" | "object") => Object.keys(frame).find(r => own(pack.roles, r) === place) ?? pack.defaults[place];
     const roles: Record<string, string> = {};
     const subject = one(shape.subject.word);
     if (!subject) return undefined;
@@ -206,7 +207,7 @@ export class MeaningChecker {
     if (slots.length !== Object.keys(m.roles).length) problems.push("the sentence has " + slots.length + " participants, the meaning " + Object.keys(m.roles).length);
     const used = new Set<number>();
     for (const [role, concept] of Object.entries(m.roles)) {
-      const how = pack.roles[role];
+      const how = own(pack.roles, role);
       const place = how === "subject" || how === "object" ? how : how ? "prep:" + adpositionOf(how) : undefined;
       const i = slots.findIndex((s, n) => !used.has(n) && (place === undefined ? !s.place.startsWith("prep:") : s.place === place) &&
         this.conceptsFor(lang, s.word).has(concept));

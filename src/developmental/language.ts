@@ -8,6 +8,7 @@
 import { identifier, list } from "./mir.ts";
 import { detectScripts, foldKey, tokenize, type Script, type Token } from "./script.ts";
 import { adpositionOf, closedWords, generate, isPack2, lemmatize, packFor, PACKS, readClause, type AnyPack, type Clause, type NounPhrase } from "./grammar.ts";
+import { own as ownEntry } from "./grammar-engine.ts";
 import { MeaningChecker } from "./meaning-check.ts";
 
 export type Op = "not" | "possible" | "ask";
@@ -903,7 +904,7 @@ export class LanguageModel {
   /** Say a meaning with the language's grammar pack from learned words, then read it back. */
   private packRealize(meaning: LangMeaning, lang: string, pack: AnyPack): RealizeResult {
     const wordFor = (c: string, kind: Kind) => {
-      if (kind === "entity" && pack.pronouns[c]) return c;
+      if (kind === "entity" && ownEntry(pack.pronouns, c)) return c;
       const options: { key: string; s: Sense }[] = [];
       for (const [key, list] of this.senses.get(lang) ?? []) for (const s of list) if (s.concept === c && (this.kinds.get(c)?.has(kind) || (kind === "entity" && !this.kinds.get(c)?.size))) options.push({ key, s });
       const rank = (s: Sense) => ({ taught: 3, qualified: 2, consolidated: 2, candidate: 1 })[s.status];
@@ -932,7 +933,7 @@ export class LanguageModel {
     };
     let guess = false;
     const np = (c: string): NounPhrase => {
-      if (pack.pronouns[c]) return { word: c, kind: "pronoun", number: pack.pronouns[c].number, pronoun: c };
+      { const pr = ownEntry(pack.pronouns, c); if (pr) return { word: c, kind: "pronoun", number: pr.number, pronoun: c }; }
       const key = wordFor(c, "entity")!;
       const d = this.display.get(lang)?.get(key);
       const name = (!!d && (d.seen > 0 ? d.capitalized / d.seen >= 0.8 : d.lower === 0 && d.surface !== key)) || (status(key) ?? (v2 && caseless(key) && guess));
@@ -961,7 +962,7 @@ export class LanguageModel {
     };
     const out = generate(pack, clause);
     if ("error" in out) return { state: "no-construction" };
-    if (v2 && Object.values(meaning.roles).some(c => !pack.pronouns[c] && caseless(wordFor(c, "entity")!) && status(wordFor(c, "entity")!) === undefined)) {
+    if (v2 && Object.values(meaning.roles).some(c => !ownEntry(pack.pronouns, c) && caseless(wordFor(c, "entity")!) && status(wordFor(c, "entity")!) === undefined)) {
       /* Some word could be a name or a noun and nothing learned says which. Say the sentence only when both readings
          give the same words (a name takes no case ending and may take a marker; a noun may not). */
       guess = true;

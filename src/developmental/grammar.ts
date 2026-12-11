@@ -6,7 +6,7 @@
 //
 // English is the first pack and keeps its own engine here. Other languages are packs for the general engine in
 // grammar-engine.ts (`engine: 2`), added as data (see docs/GRAMMAR-PACKS.md).
-import { closedWords2, generate2, inScript, isPack2, lemmatize2, pronounOf2, readClause2, roleAdposition, validPack2, type Pack2 } from "./grammar-engine.ts";
+import { closedWords2, generate2, inScript, isPack2, lemmatize2, own, pronounOf2, readClause2, roleAdposition, validPack2, type Pack2 } from "./grammar-engine.ts";
 import { SPANISH } from "./grammar-es.ts";
 import { HINDI } from "./grammar-hi.ts";
 import { FRENCH } from "./grammar-fr.ts";
@@ -101,6 +101,9 @@ export function packFor(lang: string, value: string): AnyPack | undefined {
 
 export function validPack(p: unknown): p is AnyPack {
   if (isPack2(p)) return validPack2(p);
+  try { return validPack1(p); } catch { return false; }
+}
+function validPack1(p: unknown): p is GrammarPack {
   if (!p || typeof p !== "object") return false;
   const g = p as GrammarPack;
   const word = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 32;
@@ -149,13 +152,13 @@ export function inflectVerb(pack: GrammarPack, lemma: string, form: "base" | "th
   if (form === "base") return lemma;
   const fromAdapter = adapters.get(pack.code)?.verb(lemma, form);
   if (safeWord(fromAdapter)) return fromAdapter.toLowerCase();
-  const irregular = pack.irregular.verbs[lemma]?.[form];
+  const irregular = own(own(pack.irregular.verbs, lemma), form);
   return irregular ?? apply(pack.morphology[form], lemma);
 }
 export function pluralOf(pack: GrammarPack, lemma: string) {
   const fromAdapter = adapters.get(pack.code)?.plural(lemma);
   if (safeWord(fromAdapter)) return fromAdapter.toLowerCase();
-  return pack.irregular.nouns[lemma] ?? apply(pack.morphology.plural, lemma);
+  return own(pack.irregular.nouns, lemma) ?? apply(pack.morphology.plural, lemma);
 }
 
 /** Every way a surface form could come from a base form under this pack, most specific first. English labels are
@@ -218,18 +221,20 @@ function article(pack: GrammarPack, word: string) {
 
 function agreement(pack: GrammarPack, np?: NounPhrase): Agreement {
   if (!np) return { person: 3, number: "sg" };
-  if (np.kind === "pronoun" && np.pronoun) return { person: pack.pronouns[np.pronoun].person, number: pack.pronouns[np.pronoun].number };
+  const pr = np.kind === "pronoun" && np.pronoun ? own(pack.pronouns, np.pronoun) : undefined;
+  if (pr) return { person: pr.person, number: pr.number };
   return { person: 3, number: np.number };
 }
 
 /** Arrange and inflect a clause under a pack. Returns the words, or why it cannot. */
 export function generate(pack: AnyPack, clause: Clause): { words: string[]; sentence: string } | { error: string } {
   if (isPack2(pack)) return generate2(pack, clause);
-  const subjectRole = Object.keys(clause.args).find(r => pack.roles[r] === "subject");
-  const objectRole = Object.keys(clause.args).find(r => pack.roles[r] === "object");
+  const subjectRole = Object.keys(clause.args).find(r => own(pack.roles, r) === "subject");
+  const objectRole = Object.keys(clause.args).find(r => own(pack.roles, r) === "object");
   const others = Object.keys(clause.args).filter(r => r !== subjectRole && r !== objectRole);
-  for (const r of others) if (typeof pack.roles[r] !== "object") return { error: "no way to say role " + r };
+  for (const r of others) if (typeof own(pack.roles, r) !== "object") return { error: "no way to say role " + r };
   if (!subjectRole) return { error: "no subject" };
+  for (const a of Object.values(clause.args)) if (a.kind === "pronoun" && a.pronoun && !own(pack.pronouns, a.pronoun)) return { error: "no pronoun " + a.pronoun };
   const np = (role: string, position: "subject" | "object") => {
     const a = clause.args[role];
     if (a.kind === "pronoun" && a.pronoun) return [pack.pronouns[a.pronoun][position]];
@@ -294,6 +299,7 @@ export function readClause(pack: AnyPack, keys: string[], questionMark: boolean)
   const auxKind = (w: string) => copulas.has(w) ? "copula" : supports.has(w) ? "support" : modals.has(w) ? "modal" : undefined;
   const pronounOf = (w: string) => Object.entries(pack.pronouns).find(([, p]) => p.subject === w || p.object === w)?.[0];
   const isArticle = (w: string) => w === pack.articles.indefinite || w === pack.articles.beforeVowel || w === pack.articles.definite;
+  const prep = new Set(Object.values(pack.roles).flatMap(r => typeof r === "object" ? [r.prep] : []));
   let aux: string | undefined;
   const setAux = (w: string) => {
     aux = w;
@@ -329,10 +335,8 @@ export function readClause(pack: AnyPack, keys: string[], questionMark: boolean)
       if (forms.some(f => f.form === "past")) out.tense = "past";
       out.verbForm = forms[0]?.form === "plural" ? "base" : forms[0]?.form as ClauseShape["verbForm"];
     }
-    const prep = new Set(Object.values(pack.roles).flatMap(r => typeof r === "object" ? [r.prep] : []));
     if (words.length && !prep.has(words[0])) out.object = takeNoun();
   }
-  const prep = new Set(Object.values(pack.roles).flatMap(r => typeof r === "object" ? [r.prep] : []));
   while (words.length) {
     const w = words.shift()!;
     if (prep.has(w)) {
