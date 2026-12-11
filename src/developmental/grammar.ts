@@ -9,6 +9,8 @@
 import { closedWords2, generate2, inScript, isPack2, lemmatize2, pronounOf2, readClause2, validPack2, type Pack2 } from "./grammar-engine.ts";
 import { SPANISH } from "./grammar-es.ts";
 import { HINDI } from "./grammar-hi.ts";
+import { FRENCH } from "./grammar-fr.ts";
+import { PORTUGUESE } from "./grammar-pt.ts";
 
 /** One inflection rule: when the base form matches `when`, drop `drop` characters from its end and add `add`. */
 export type Inflect = { when: string; drop: number; add: string };
@@ -81,7 +83,7 @@ export const ENGLISH: GrammarPack = Object.freeze({
 
 /** Any pack: English's own shape, or a pack for the general engine. */
 export type AnyPack = GrammarPack | Pack2;
-export const PACKS: Readonly<Record<string, AnyPack>> = Object.freeze({ en: ENGLISH, es: SPANISH, hi: HINDI });
+export const PACKS: Readonly<Record<string, AnyPack>> = Object.freeze({ en: ENGLISH, es: SPANISH, hi: HINDI, fr: FRENCH, pt: PORTUGUESE });
 export { isPack2 };
 
 /** The pack for a language, when a text is written in the pack's script. English declares no script. */
