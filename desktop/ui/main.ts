@@ -1,9 +1,14 @@
 // The desktop app's window: MindBot (src/) with the chat page's screen (site/chat-view.ts), learning from folders
 // the person picks. The app's Rust side (desktop/src-tauri) lists and reads those folders; MindBot's indexer
 // (restraint.ts) reads them once, gently, then rests a week before it looks for new or changed files.
-import { createMindBot, type Host, type IndexReport } from '../../src/index';
+import type { Host, IndexReport, MindBot } from '../../src/index';
 import { chatView, esc } from '../../site/chat-view';
 import { Library, idbShelf, type Invoke } from './library';
+import { heapNow, memoryHelp, memoryText, mindbotMemory } from './memory';
+
+/* The script heap before MindBot is loaded: MindBot's own part is what it grows by. The engine is loaded below,
+   as its own chunks, so nothing of it is counted in this baseline. */
+const HEAP_BEFORE = heapNow();
 
 const SPACE = 'desktop';
 /* MindBot's budget: about 30 MB on top of its host. Indexing stops a pass when it has grown the heap by 12 MB. */
@@ -28,6 +33,7 @@ const host: Host = {
 
 const botReady = (async () => {
   await library.load();
+  const { createMindBot } = await import('../../src/index');
   try {
     const [{ BrowserStore }, { MindBotV2 }, { studyTaxonomy }] = await Promise.all([
       import('../../src/developmental/browser-store'),
@@ -50,13 +56,16 @@ const botReady = (async () => {
       prepare: async () => {
         const known = new Set(engine.exportSnapshot().revisions?.map(revision => revision.source));
         let checked = 0;
-        for (const doc of library.docs()) {
+        for (const doc of library.list()) {
           if (known.has(doc.path) || reviewed.has(doc.path)) continue;
           if (checked++ >= 8) break;
           if (reviewed.size >= 2048) reviewed.clear();
           reviewed.add(doc.path);
-          const text = doc.units.map(u => u.text).join('\n');
-          if (text.length > 65536 || doc.units.length > 512) continue;
+          /* judged by the index first, so a file too big to study is never read into memory */
+          if (doc.chars > 65536 + doc.parts * 24 || doc.parts > 512) continue;
+          const units = await library.textOf(doc.path);
+          const text = units?.map(u => u.text).join('\n') ?? '';
+          if (!text || text.length > 65536) continue;
           try { await studyTaxonomy(engine, { source: doc.path, revision: '1', text }, SPACE, hash, undefined, true); }
           catch (error) { if (!(error instanceof Error) || error.message !== 'Sentence budget') throw error; }
         }
@@ -71,7 +80,7 @@ const botReady = (async () => {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const EMPTY = `<div class="empty"><img src="logo.svg" alt="" width="56" height="56"><p><b>Hi, I'm MindBot.</b></p><p>Talk to me, teach me ("when I ask X, say Y"), or give me a folder and ask about what's in it.</p></div>`;
-const view = chatView({ chat: $('chat'), form: $<HTMLFormElement>('ask'), q: $<HTMLTextAreaElement>('q'), bot: botReady, docs: async () => library.docs(), storageKey: 'mindbot.desktop.chat', empty: EMPTY, afterTurn: () => void showState() });
+const view = chatView({ chat: $('chat'), form: $<HTMLFormElement>('ask'), q: $<HTMLTextAreaElement>('q'), bot: botReady, docs: question => library.docsFor(question), storageKey: 'mindbot.desktop.chat', empty: EMPTY, afterTurn: () => void showState() });
 $('q').addEventListener('input', () => { typedAt = Date.now(); });
 
 const ICON = {
@@ -88,12 +97,14 @@ let folders: string[] = [];
 let last: IndexReport | null = null;
 let reading = false;
 
-/** MindBot's own memory in this window, in MB: the script heap where the browser reports it (WebView2 does), else
- *  an estimate from the library. The window itself (WebView2) uses more; that part is the shell, not MindBot. */
-function memoryMB(): { mb: number; exact: boolean } {
-  const heap = (performance as unknown as { memory?: { usedJSHeapSize?: number } }).memory?.usedJSHeapSize;
-  if (typeof heap === 'number' && heap > 0) return { mb: heap / 1048576, exact: true };
-  return { mb: library.bytes / 1048576, exact: false };
+/** MindBot's own part of this window's memory (memory.ts says how it is measured), and its budget. */
+function memoryNow(bot: MindBot) {
+  let engine: { estimateMB?: number; ceilingMB?: number } | null = null;
+  /* bot.memory() is the engine's own estimate, where this version of the engine has it */
+  try { engine = (bot as unknown as { memory?: () => { estimateMB?: number; ceilingMB?: number } }).memory?.() ?? null; } catch { engine = null; }
+  const reading = mindbotMemory({ engine, heapNow: heapNow(), heapBefore: HEAP_BEFORE, libraryBytes: library.bytes });
+  const budget = typeof engine?.ceilingMB === 'number' && engine.ceilingMB > 0 ? engine.ceilingMB : BUDGET_MB;
+  return { reading, budget };
 }
 
 async function showState() {
@@ -101,8 +112,8 @@ async function showState() {
   $('foldercount').textContent = folders.length ? `Folders · ${folders.length}` : 'Folders';
   const parts: string[] = [];
   if (folders.length || library.files) parts.push(`<span class="state-i" title="Files read">${ICON.file}${library.files.toLocaleString()}</span>`);
-  const mem = memoryMB(), memText = mem.mb < 1 ? 'under 1 MB' : `${mem.exact ? '' : '≈'}${Math.round(mem.mb)} MB`;
-  parts.push(`<span class="state-i${mem.mb > BUDGET_MB ? ' over' : ''}" title="MindBot's memory (budget ${BUDGET_MB} MB)">${ICON.memory}${memText}</span>`);
+  const { reading: mem, budget } = memoryNow(bot), memText = memoryText(mem);
+  parts.push(`<span class="state-i${mem.mb > budget ? ' over' : ''}" title="MindBot's own memory (budget ${budget} MB)">${ICON.memory}${memText}</span>`);
   if (reading) parts.push(`<span class="state-i">${ICON.read}Reading</span>`);
   else if (info.paused) parts.push(`<span class="state-i" title="${esc(info.paused)}">${ICON.pause}Paused</span>`);
   else if (info.until) parts.push(`<span class="state-i" title="Next look for new or changed files">${ICON.clock}${day(info.until)}</span>`);
@@ -120,8 +131,8 @@ async function showState() {
     list.append(li);
   }
   const rows: string[] = [];
-  rows.push(`<div class="row">${ICON.memory}Memory ${memText} <span class="meter" title="Of the ${BUDGET_MB} MB budget"><i style="width:${Math.min(100, mem.mb / BUDGET_MB * 100).toFixed(1)}%"></i></span>of ${BUDGET_MB} MB <span class="help" title="What MindBot itself holds in this window: the engine and what it read. The window around it is the app shell and is not counted.">?</span></div>`);
-  rows.push(`<div class="row">${ICON.file}${library.files.toLocaleString()} files read <span class="meter" title="Library space used"><i style="width:${Math.min(100, library.used * 100).toFixed(1)}%"></i></span>${Math.round(library.used * 100)}% <span class="help" title="MindBot keeps up to about 2.5 million characters of text (about 8 MB), so it stays inside its 30 MB budget.">?</span></div>`);
+  rows.push(`<div class="row">${ICON.memory}MindBot ${memText} <span class="meter" title="Of the ${budget} MB budget"><i style="width:${Math.min(100, mem.mb / budget * 100).toFixed(1)}%"></i></span>of ${budget} MB <span class="help" title="${esc(memoryHelp(mem))}">?</span></div>`);
+  rows.push(`<div class="row">${ICON.file}${library.files.toLocaleString()} files read <span class="meter" title="Library space used"><i style="width:${Math.min(100, library.used * 100).toFixed(1)}%"></i></span>${Math.round(library.used * 100)}% <span class="help" title="MindBot keeps up to about 2.5 million characters of text on this PC. Only the files a question needs are read into memory, about 2 MB at most.">?</span></div>`);
   if (info.lastFull) rows.push(`<div class="row">${ICON.clock}Read ${day(info.lastFull)}${info.until ? ` · next look ${day(info.until)}` : ''} <span class="help" title="After reading your folders once, MindBot rests a week before it looks for new or changed files. Check now looks at once.">?</span></div>`);
   const away = Object.entries(library.skipped).filter(([k]) => k === 'placeholder' || k === 'not-local').reduce((n, [, v]) => n + v, 0);
   if (away) rows.push(`<div class="row">${ICON.cloud}${away.toLocaleString()} online-only, not downloaded</div>`);

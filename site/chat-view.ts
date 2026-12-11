@@ -1,18 +1,20 @@
 // The chat screen, shared by the chat page (site/main.ts) and the desktop app (desktop/ui/main.ts): short bubbles,
-// Seen under your newest message, typing dots only while MindBot is really working, thumbs up or down, reply chips,
+// MindBot's mark under your message (👀 while it works, then ✓), typing dots only while it is really working, your
+// 👍 or 👎 on its replies, reply chips,
 // jump to the newest message, and the last 2000 turns kept and drawn a page at a time.
 // Each page gives it its own MindBot, its own files and its own key to keep the chat under.
 import type { MindBot, Reply, Doc } from '../src/index';
+import { MARKS, REACTIONS, markFor, react, type Mark } from './reactions';
 
-export interface Turn { me: string; reply?: Reply; why: string[]; ms: number; /** your thumbs up or down on the reply */ rated?: 'up' | 'down' }
+export interface Turn { me: string; reply?: Reply; why: string[]; ms: number; /** your 👍 or 👎 on the reply */ rated?: 'up' | 'down'; /** the turn went wrong (no done mark) */ failed?: boolean }
 
 export interface ChatViewOptions {
   chat: HTMLElement;
   form: HTMLFormElement;
   q: HTMLTextAreaElement;
   bot: Promise<MindBot>;
-  /** The files MindBot answers from, as it reads them. */
-  docs: () => Promise<Doc[]>;
+  /** The files MindBot answers from, as it reads them. Given the message, so a host can read only what fits it. */
+  docs: (question?: string) => Promise<Doc[]>;
   /** Where the chat is kept (localStorage). */
   storageKey: string;
   /** What an empty chat shows (HTML). */
@@ -79,9 +81,12 @@ function pieces(r: Reply): string[] {
 
 const el = (cls: string, text?: string) => { const e = document.createElement('div'); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-/* Thumbs up or down on a reply: up makes MindBot choose that line more, down less, and asks what to change. */
-const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2l-1.5 6a2 2 0 0 1-2 1.5H7"/></svg>';
-const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13V4h3v9zM17 13l-4 7a2 2 0 0 1-2-2v-4H6a2 2 0 0 1-2-2l1.5-6A2 2 0 0 1 7.5 4H17"/></svg>';
+/** MindBot's mark under a message of yours (👀 or ✓). */
+function markNode(m: Mark): HTMLElement {
+  const n = el(`mark ${m}`, MARKS[m].emoji);
+  n.setAttribute('role', 'img'); n.setAttribute('aria-label', MARKS[m].label); n.title = MARKS[m].label;
+  return n;
+}
 
 export function chatView(o: ChatViewOptions): ChatView {
   const { chat, form, q } = o;
@@ -102,6 +107,8 @@ export function chatView(o: ChatViewOptions): ChatView {
 
   function turnNodes(t: Turn, last: boolean): HTMLElement[] {
     const out: HTMLElement[] = t.me ? [el('msg me', t.me)] : [];
+    const mark = markFor(t, false);
+    if (mark) out.push(markNode(mark));
     if (!t.reply) return out;
     out.push(...replyNodes(t, last));
     return out;
@@ -119,10 +126,12 @@ export function chatView(o: ChatViewOptions): ChatView {
     return out;
   }
 
+  /* Your reaction on a reply, always in view: 👍 makes MindBot choose that line more, 👎 less, and asks what to change. */
   function rating(t: Turn): HTMLElement {
     const row = el('rate');
-    for (const [dir, icon, label] of [['up', UP, 'Good reply'], ['down', DOWN, 'Not a good reply']] as const) {
-      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = icon; b.setAttribute('aria-label', label); b.title = label;
+    for (const dir of ['up', 'down'] as const) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = REACTIONS[dir].emoji;
+      b.setAttribute('aria-label', REACTIONS[dir].label); b.title = REACTIONS[dir].label;
       b.setAttribute('aria-pressed', String(t.rated === dir));
       b.addEventListener('click', () => void rate(t, dir, row));
       row.append(b);
@@ -130,12 +139,14 @@ export function chatView(o: ChatViewOptions): ChatView {
     return row;
   }
   async function rate(t: Turn, dir: 'up' | 'down', row: HTMLElement) {
-    if (!t.reply || t.rated === dir) return;
-    t.rated = dir;
+    if (!t.reply) return;
+    const r = react(t.rated, dir);
+    if (!r.feedback) return;
+    t.rated = r.rated;
     for (const [k, b] of [...row.querySelectorAll('button')].entries()) b.setAttribute('aria-pressed', String((k === 0) === (dir === 'up')));
     keepLog();
     const bot = await o.bot;
-    await bot.feedback('text' in t.reply && typeof t.reply.text === 'string' ? t.reply.text : shown(t.reply).text, dir === 'up');
+    await bot.feedback('text' in t.reply && typeof t.reply.text === 'string' ? t.reply.text : shown(t.reply).text, r.feedback.up);
     if (dir === 'down' && !row.dataset.asked) {
       row.dataset.asked = '1';
       const ask: Turn = { me: '', reply: { kind: 'say', text: 'Thanks for telling me. What should I have said? To teach me, say: when I ask that, say (your answer).' }, why: [], ms: 0 };
@@ -198,15 +209,21 @@ export function chatView(o: ChatViewOptions): ChatView {
     toEnd();
     const prev = [...turns].reverse().find(x => x !== turn && x.me)?.me, last = turns[turns.length - 2]?.reply;
     const t0 = performance.now();
+    let mark: HTMLElement | null = null;
     try {
       const bot = await o.bot;
-      /* "Seen" sits under your newest message only */
-      chat.querySelectorAll('.seen').forEach(n => n.remove());
-      me.after(el('seen', 'Seen'));
-      turn.reply = await bot.respond(text, { docs: o.docs, attached: [], model: false, prev, lastKind: last?.kind, why: turn.why, now: new Date() });
+      /* 👀 under your message as soon as MindBot starts on it */
+      mark = markNode('seen');
+      me.after(mark);
+      turn.reply = await bot.respond(text, { docs: () => o.docs(text), attached: [], model: false, prev, lastKind: last?.kind, why: turn.why, now: new Date() });
     } catch (err) {
+      turn.failed = true;
       turn.reply = { kind: 'none', text: `Something went wrong: ${err instanceof Error ? err.message : String(err)}` };
     }
+    /* then ✓ once it has answered (no mark when it went wrong); only that one mark changes */
+    const done = markFor(turn, false);
+    if (mark && done) mark.replaceWith(markNode(done));
+    else mark?.remove();
     turn.ms = Math.round(performance.now() - t0);
     let nodes: HTMLElement[];
     try { nodes = replyNodes(turn, true); } catch { nodes = [el('msg bot', 'Something went wrong showing this reply.')]; }

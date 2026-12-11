@@ -9,7 +9,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use mindbot_files::{read_text, walk, Limits};
+use mindbot_files::{list, read_text, Limits};
 use serde::Serialize;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -55,7 +55,16 @@ struct Listed {
     why: Option<&'static str>,
 }
 
-const LIMITS: Limits = Limits { max_entries: 20_000, max_depth: 16, max_file_bytes: 2 * 1024 * 1024 };
+/// One listing: the files, and whether every folder was listed in full. The window forgets kept files only from
+/// folders listed in full, so a folder that is offline, unplugged or cut short by a cap loses nothing.
+#[derive(Serialize)]
+struct Listing {
+    files: Vec<Listed>,
+    complete: bool,
+    incomplete: Vec<String>,
+}
+
+const LIMITS: Limits = Limits { max_entries: 20_000, max_depth: 16, max_file_bytes: 2 * 1024 * 1024, max_millis: 120_000 };
 
 #[tauri::command]
 fn folders(state: State<'_, Folders>) -> Vec<String> {
@@ -96,15 +105,18 @@ fn remove_folder(state: State<'_, Folders>, path: String) -> Vec<String> {
     state.texts()
 }
 
-/// Every text file in the picked folders, with whether it may be read. Nothing is opened.
+/// Every text file in the picked folders, with whether it may be read, and whether the listing is complete.
+/// Nothing is opened.
 #[tauri::command]
-async fn list_files(state: State<'_, Folders>) -> Result<Vec<Listed>, String> {
+async fn list_files(state: State<'_, Folders>) -> Result<Listing, String> {
     let roots = state.now();
-    let entries = tauri::async_runtime::spawn_blocking(move || walk(&roots, LIMITS)).await.map_err(|e| e.to_string())?;
-    Ok(entries
+    let got = tauri::async_runtime::spawn_blocking(move || list(&roots, LIMITS)).await.map_err(|e| e.to_string())?;
+    let files = got
+        .files
         .into_iter()
         .map(|e| Listed { path: e.path, root: e.root, size: e.size, modified: e.modified, local: e.local, why: e.why })
-        .collect())
+        .collect();
+    Ok(Listing { files, complete: got.complete, incomplete: got.incomplete })
 }
 
 /// One file's text, checked again first: inside a picked folder, on this device, small enough.

@@ -9,7 +9,8 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
 │ MindBot engine       src/ (createMindBot)           │
 │ indexer              src/developmental/restraint.ts │
 │ library              desktop/ui/library.ts          │
-│   text in IndexedDB, at most ~8 MB in memory        │
+│   index in memory, text in IndexedDB, read per      │
+│   question into a ~2 MB cache                       │
 └───────────────┬─────────────────────────────────────┘
                 │ folders · add_folder · remove_folder
                 │ list_files · read_file
@@ -18,7 +19,8 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
 │ folder dialog        the only way to grant a folder │
 │ lister and reader    desktop/files-core             │
 │   skips online-only files, never follows links,     │
-│   reads only inside picked folders, 2 MB per file   │
+│   reads only inside picked folders, 2 MB per file,  │
+│   says when a listing is incomplete                 │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -30,8 +32,28 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
 - Each pass has caps on files, bytes and memory, works in short slices at about 15% of one core, and stops while
   you type or while it is answering.
 - Online-only files (OneDrive, Dropbox, iCloud, Google Drive) are never opened, so nothing is downloaded.
-- MindBot's budget is about 30 MB on top of the app. The library holds about 2.5 million characters (about 8 MB) at
-  most, and the header shows MindBot's own memory against that budget. Removing a folder forgets what was read there.
+- A read opens the file first, then checks the open file itself: really inside a picked folder, not reached through
+  a link, a plain local file, 2 MB at most. Only that open file is read.
+- Each listing says whether it is complete. Kept files are forgotten only from folders listed in full: a folder that
+  is offline, unplugged, unreadable, too deep or cut short by a cap or the 2-minute limit loses nothing.
+- The library keeps about 2.5 million characters of text on this PC (IndexedDB). Only a small index (names, dates
+  and a compact set of each file's words) stays in memory; a question reads the files that fit it into a cache of
+  about 600,000 characters (about 2 MB). A library smaller than that is read whole.
+- MindBot's budget is about 30 MB on top of the app. The header shows "MindBot about N MB": the engine's own
+  estimate where it gives one, else how much the window's script memory grew since before MindBot loaded. Whole MB
+  only; the small ? says which. Removing a folder forgets what was read there.
+
+## The chat screen
+
+- MindBot puts 👀 under your message as soon as it starts on it, and a small ✓ when it has answered.
+- 👍 and 👎 sit under each reply, always in view. 👍 is a like; 👎 is feedback MindBot learns from, and it asks
+  what it should have said.
+
+## The window's build
+
+`node build-ui.mjs` builds `dist-ui/`: `app.js` (the screen) and `chunks/` (MindBot's stages, each loaded the first
+time it is needed, as in the memory benchmark). All paths are relative; the window's policy allows only its own
+scripts (`script-src 'self'`).
 
 ## Build and run (developers)
 
@@ -48,4 +70,4 @@ npm run app      # a release exe in src-tauri/target/release, no installer
 Building on Windows needs Rust and the Visual Studio C++ build tools. The app itself needs no admin rights: it
 installs per user and uses the WebView2 that Windows 10 and 11 already have.
 
-Tests: `cargo test` in `files-core`, and `tests/desktop-library.test.ts` in the repo's `npm test`.
+Tests: `cargo test` in `files-core`, and `tests/desktop-*.test.ts` in the repo's `npm test`.
