@@ -1,3 +1,5 @@
+import { openResourceReader } from "./resource-reader.ts";
+import { connectTeacher, type TeacherEndpoint } from "./teacher-endpoint.ts";
 import { openQualification, type ReleasePolicy } from "./qualification.ts";
 import { Cortex } from "./cortex.ts";
 import { createHash } from "node:crypto";
@@ -8,6 +10,8 @@ import { SQLiteStore } from "./sqlite-store.ts";
 export type { Document, Extraction } from "./study.ts";
 
 export type RuntimeOptions = {
+  host?: string;
+  teacherOrigins?: readonly string[];
   releases?: ReleasePolicy;
   database: string;
   namespace: string;
@@ -25,7 +29,17 @@ export async function openResearchRuntime(options: RuntimeOptions) {
   }
   const digest = (text: string) => createHash("sha256").update(text).digest("hex");
   const namespace = options.namespace;
+  const host = options.host ?? options.namespace;
+  const teacherOrigins = [...(options.teacherOrigins ?? [])];
   const runtime = {
+    connectLocalResources(resources: Parameters<typeof openResourceReader>[0], localTransport: Parameters<typeof openResourceReader>[1]) {
+      const reader = openResourceReader(resources,localTransport);
+      return { disable: reader.disable, async study(source: string, revision: string, curriculum: string, signal?: AbortSignal) {
+        const document = await reader.read(source,revision,signal);
+        return studyTaxonomy(engine,document,curriculum,digest);
+      }};
+    },
+    connectTeacher: (endpoint: TeacherEndpoint) => connectTeacher(engine, host, teacherOrigins, endpoint),
     engine,
     dependents: (source: string, revision: string, evidence: string) => store.dependents(source, revision, evidence),
     qualifiedQuery: options.releases ? openQualification(engine, namespace, options.releases) : undefined,
@@ -48,6 +62,7 @@ export async function openResearchRuntime(options: RuntimeOptions) {
       return studyTaxonomy(engine, { ...document, curriculumItem: item.id }, options.curriculum, digest);
     },
     close() {
+      engine.setMentor();
       store.close();
     }
   };

@@ -1,6 +1,6 @@
 import { learnProcedure } from "./procedure.ts";
 import { factMeaning, meaningKey } from "./evidence.ts";
-import { learnConstructions, renderQuestion } from "./constructions.ts";
+import { learnConstructions, matchConstruction, renderQuestion } from "./constructions.ts";
 import { induceClause, type ClauseExample, deriveClause, validateClause, type Clause } from "./clauses.ts";
 import { Cortex, type CurriculumItem, type CurriculumRecord } from "./cortex.ts";
 // Experimental V2 vertical slice. No production entrypoint or external I/O.
@@ -366,20 +366,10 @@ export class MindBotV2 {
   for (const rule of learnConstructions(this.state.facts, scope)) patterns.push([rule.template, rule.relation]);
   for (const [template, relation] of patterns) {
    if (blocked.has(key({ relation: "question-construction", args: [template,relation] }))) continue;
-   const pattern = template.trim().toLowerCase().split(/\s+/);
-   if (pattern.length !== words.length || !pattern.includes("{first}") || pattern.length < 2) continue;
-   const args: string[] = [];
-   let matches = true;
-   for (let i = 0; i < pattern.length; i++) {
-    const slot = pattern[i] === "{first}" ? 0 : pattern[i] === "{second}" ? 1 : -1;
-    if (slot < 0) { if (pattern[i] !== words[i]) matches = false; }
-    else if (!/^[a-z][a-z0-9:-]{0,79}$/.test(words[i]) || (args[slot] && args[slot] !== words[i])) matches = false;
-    else args[slot] = words[i];
+   for (const parsed of matchConstruction(template,words,relation)) {
+    if (answer && key(answer) !== key(parsed)) return undefined;
+    answer = parsed;
    }
-   if (!matches) continue;
-   const parsed = { relation, args };
-   if (answer && key(answer) !== key(parsed)) return undefined;
-   answer = parsed;
   }
   return answer;
  }
