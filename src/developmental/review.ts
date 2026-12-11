@@ -142,6 +142,7 @@ export function checkVerdicts(queue: ReviewQueue, file: unknown, today: string):
     seen.add(key);
     accepted.push({ id: r.id as string, digest: r.digest as string, verdict: r.verdict, ...(r.verdict === "wrong" ? { fix: (r.fix as string).trim() } : {}),
       reviewer: r.reviewer.trim(), role: r.role, date: r.date });
+    return accepted.length;
   });
   return { accepted, errors };
 }
