@@ -17,6 +17,20 @@ export interface Understood { steps: WorkStep[]; heard: { said: string; brick: s
 export interface AskBook { name: string; path?: string; modified?: number; sheets: unknown[]; at?: number }
 export interface BookReply { kind: 'book'; book: string; path?: string; ver?: number; sheet?: string; title: string; value?: string; formula?: string; rows?: [string, string][]; of?: number; notes: string[]; from: 'files' | 'model' }
 export type Hidden = 'invisible' | 'white';
+/** A procedure of the app's, as "how do I …?" may answer it (developmental/plan.ts). It is only planned and told,
+ *  never run from chat. */
+export interface HowTo {
+  /** what it does, in the app's words ("export a report"): matched against the question */
+  title: string;
+  /** a developmental/plan.ts Procedure; checked before it is used, and skipped when it isn't valid */
+  procedure: unknown;
+  /** what holds at the end; without it, what its last step changes */
+  goal?: { fact: string; holds: boolean }[];
+  /** what holds at the start */
+  start?: string[];
+  /** each step's plain words, by step id; without one, the step's tool is named */
+  labels?: Record<string, string>;
+}
 
 export interface Host {
   /** what it says when asked what it is ("what's this", "what can you do") */
@@ -54,6 +68,9 @@ export interface Host {
    *  network file), or is unknown (undefined). It must not open the file. Without it, MindBot uses what the listing
    *  says, and skips a file when unsure (developmental/restraint.ts). */
   isLocal?(path: string): boolean | undefined;
+  /** The app's procedures, for "how do I …?" and "what are the steps to …?" (planned to the goal and told, never
+   *  run from chat). */
+  procedures?(): HowTo[];
   /** Lets indexing run in the background (still gently and rarely). Off unless true: without it, MindBot indexes
    *  only when the app asks for a manual pass. */
   backgroundIndexing?: boolean;
