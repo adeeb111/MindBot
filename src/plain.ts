@@ -30,7 +30,7 @@ const KEPT = new Set('y n k b c d v x ar av sed prob cause cos tho owt wif wtf p
 
 let tables: Tables | null = null;
 /* the tables are let go after a quiet spell (idle.ts) and read again on the next message */
-onIdle(() => { tables = null; });
+onIdle(() => { tables = null; slips.clear(); slipsOf = undefined; keptOf = undefined; });
 /** The word tables, read once (about 300 KB, loaded only when Ask first reads a message). */
 export async function loadPlain(): Promise<void> {
   if (tables) return;
@@ -93,6 +93,15 @@ function rankedWords(list: string): (w: string) => number {
 
 /** Words your files use ("Topogram", "SAR-Hmc", a company's name): never "fixed". */
 export function keepWords(words: Iterable<string>) { if (tables) for (const x of words) tables.keep.add(x.toLowerCase()); }
+/* the tables and the word source last kept by keepWordsOf */
+let keptOf: { t: Tables; from: object } | undefined;
+/** keepWords for a word source that does not change (the vocabulary): its words are kept once for each loading of the
+ *  tables, not on every turn. */
+export function keepWordsOf(from: object, words: () => Iterable<string>) {
+  if (!tables || (keptOf?.t === tables && keptOf.from === from)) return;
+  keepWords(words());
+  keptOf = { t: tables, from };
+}
 
 const ABC = 'abcdefghijklmnopqrstuvwxyz';
 /** The known words one edit away: a letter dropped, added, changed, or two swapped. */
@@ -110,6 +119,18 @@ function oneEdit(w: string, known: Lookup): string[] {
 /** The word meant by a slip, when one is clearly meant: the only known word one edit away, or the far more common one. */
 function slip(w: string, t: Tables): string | null {
   if (w.length < 4 || t.known.has(w) || t.names.has(w) || t.keep.has(w)) return null;
+  /* (the neighbours of a word are worked out once for each loading of the tables: a small, bounded memo) */
+  if (slipsOf !== t) { slips.clear(); slipsOf = t; }
+  const memo = slips.get(w);
+  if (memo !== undefined) return memo;
+  if (slips.size >= 256) slips.clear();
+  const r = slipOnce(w, t);
+  slips.set(w, r);
+  return r;
+}
+const slips = new Map<string, string | null>();
+let slipsOf: Tables | undefined;
+function slipOnce(w: string, t: Tables): string | null {
   const c = oneEdit(w, t.known).sort((a, b) => (t.rank.get(a) ?? 1e6) - (t.rank.get(b) ?? 1e6));
   if (!c.length) return null;
   if (c.length === 1) return c[0];

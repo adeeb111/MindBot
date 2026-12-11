@@ -24,6 +24,7 @@ import { askOf, filterBy, totals, KIND_LABEL, showMoney, planOf, runPlan, type F
 import { isPack } from './packs';
 import { docAsk, partOf, summarize, inOwnWords, type Here } from './here';
 import type { WorkStep, Kind } from './host';
+import { dateText, numText } from './fmt';
 
 export interface Cite { path: string; name: string; where: string; page?: number; /** the file's version when it was cited */ ver?: number; /** what the file is and holds ("Invoice · Acme Ltd · $3,100.00 · 4 Mar 2026") */ facts?: string; /** the line the answer came from, to mark when the file opens */ quote?: string; /** text a reader may not see on that page */ hidden?: 'invisible' | 'white' | 'aimed' }
 export type Reply = ({
@@ -181,7 +182,7 @@ const MAX_TEXT = 4000;
 export async function respond(text: string, given: Sources): Promise<Reply> {
   const src = guarded(given);
   if (typeof text !== 'string') text = String(text ?? '');
-  if (text.length > MAX_TEXT) { text = text.slice(0, MAX_TEXT); src.why?.push(`Your message is long, so only its first ${MAX_TEXT.toLocaleString('en-US')} characters were read.`); }
+  if (text.length > MAX_TEXT) { text = text.slice(0, MAX_TEXT); src.why?.push(`Your message is long, so only its first ${numText(MAX_TEXT, 'en-US')} characters were read.`); }
   let r = await respondTo(text, src);
   /* files that did not arrive in time are not "no folders": say they were slow */
   if ((src as { [LATE]?: boolean })[LATE] && r.kind === 'none' && r.text === NO_INDEX) r = { ...r, text: 'Your files are taking too long to load, so I answered without them. Ask again in a moment.' };
@@ -210,17 +211,18 @@ export async function respond(text: string, given: Sources): Promise<Reply> {
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
   return r;
 }
+/* the modules every turn reads, loaded together the first time (not one after another on every turn) */
+let turnMods: Promise<[typeof import('./talk'), typeof import('./voice'), typeof import('./habits'), typeof import('./plain'), typeof import('./vocab')]> | undefined;
+const turnModules = () => turnMods ??= Promise.all([import('./talk'), import('./voice'), import('./habits'), import('./plain'), import('./vocab')]).catch(error => { turnMods = undefined; throw error; });
 async function respondTo(text: string, src: Sources): Promise<Reply> {
-  const [T, V, H] = await Promise.all([import('./talk'), import('./voice'), import('./habits')]);
+  const [T, V, H, P, VoM] = await turnModules();
   const note = (x: string) => { src.why?.push(x); };
   /* how people type, read as what they mean: "thnaks", "chek", "pls", "B-G-P" (plain.ts); numbers, names, file names
      and the words of your files stay as typed */
-  const P = await import('./plain');
   await P.loadPlain().catch(() => undefined);
-  const VoM = await import('./vocab');
   await VoM.loadVocab();
   const Vo = VoM.vocab();
-  if (Vo) P.keepWords([...Object.keys(Vo.acronyms), ...Object.keys(Vo.near)]);
+  if (Vo) P.keepWordsOf(Vo, () => [...Object.keys(Vo.acronyms), ...Object.keys(Vo.near)]);
   const raw = text.slice(0, 2000), pl = P.plain(raw), t = pl.text;
   if (pl.changes.length) note(`Read as typed in plain words: ${pl.changes.map(([a, b]) => `${a} → ${b}`).join(', ')}.`);
   /* a crisis gets a person to reach, and nothing else; it is never kept */
@@ -313,7 +315,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     if (m && top && src.prev === top.said) { note(`"it" read as your ${top.rel}, from the message before.`); return { kind: 'say', text: `You haven't told me ${m[1].toLowerCase()} ${m[2].toLowerCase()} your ${top.rel} is.` }; } }
   /* the clock: "what year is it", "what's the date", "what day is it" */
   { const now = src.now ?? new Date(), m = /^\s*(?:what(?:'s|\s+is)\s+(?:the\s+)?(date|time|day|year|month)(?:\s+(?:today|now|it))?|what\s+(year|day|month|time)\s+is\s+it(?:\s+(?:today|now))?)\s*\??\s*$/i.exec(t);
-    if (m) { const k = (m[1] ?? m[2]).toLowerCase(); note('From this device\'s clock.'); return { kind: 'say', text: k === 'year' ? `It's ${now.getFullYear()}.` : k === 'month' ? `It's ${now.toLocaleDateString('en-CA', { month: 'long' })}.` : k === 'time' ? `It's ${now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : `It's ${now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.` }; } }
+    if (m) { const k = (m[1] ?? m[2]).toLowerCase(); note('From this device\'s clock.'); return { kind: 'say', text: k === 'year' ? `It's ${now.getFullYear()}.` : k === 'month' ? `It's ${dateText(now, 'en-CA', { month: 'long' })}.` : k === 'time' ? `It's ${dateText(now, 'en-US', { hour: 'numeric', minute: '2-digit' })}.` : `It's ${dateText(now, 'en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.` }; } }
   { const k = Tg.taughtFor(text); if (k) {
     const mine = Tg.namesApp(k.a) ? (await Tg.selfText()) : k.a;
     /* a taught answer never stands in for what your files say: when they answer it, theirs comes first */
@@ -324,7 +326,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
         return { ...f, lead: `Your files say this (you once told me "${mine.slice(0, 80)}"):` } as Reply;
       }
     }
-    note(`Your own answer, taught ${new Date(k.at).toLocaleDateString('en-CA')}: not from your files.`); return { kind: 'say', text: mine };
+    note(`Your own answer, taught ${dateText(new Date(k.at), 'en-CA')}: not from your files.`); return { kind: 'say', text: mine };
   } }
   /* your language: "speak English", "speak Bangla", or a message written in another script */
   const L = await import('./lang');
@@ -486,7 +488,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   let r = await answerTo(Sx.wantsSteps(rest) ? Sx.withoutLead(rest) : rest, src);
   /* still reading your folders: said plainly, with how far it is, rather than "not found" */
   const busy = src.preparing?.();
-  if (busy && r.kind === 'none') r = { kind: 'none', text: busy.total ? `I'm still reading your files (${busy.done.toLocaleString('en-US')} of ${busy.total.toLocaleString('en-US')}), so I may not have this one yet. Ask again in a little while.` : "I'm still getting your files ready, so I may not have this one yet. Ask again in a little while." };
+  if (busy && r.kind === 'none') r = { kind: 'none', text: busy.total ? `I'm still reading your files (${numText(busy.done, 'en-US')} of ${numText(busy.total, 'en-US')}), so I may not have this one yet. Ask again in a little while.` : "I'm still getting your files ready, so I may not have this one yet. Ask again in a little while." };
   /* what you told Ask to keep answers when your files don't ("what's my blood pressure pill?") */
   const kept = V.factsAbout(rest);
   if (kept.length && (r.kind === 'none' || (r.kind === 'answer' && r.state === 'closest'))) { note('Answered from what you told Ask to remember.'); r = { kind: 'say', text: `You told me: ${kept.slice(0, 3).join(' · ')}` }; }
@@ -595,7 +597,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   /* the time and date: this computer's clock */
   if (/^(what('s| is) the |whats the )?(time|date|day)( is it| today| now| is today)?\s*\??$|^what time is it\??$|^what day is (it|today)\??$/i.test(text.trim())) {
     const now = src.now ?? new Date();
-    return { kind: 'say', text: `It is ${now.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })} on ${now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, by this computer's clock.` };
+    return { kind: 'say', text: `It is ${dateText(now, 'en-CA', { hour: 'numeric', minute: '2-digit' })} on ${dateText(now, 'en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, by this computer's clock.` };
   }
   /* a question about a workbook (attached, open in Sheets, or named): a formula, worked out by Sheets' own engine */
   if (src.books || src.attached.some(f => isBookName(f.name))) {
@@ -747,7 +749,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   const command = (): Reply | null => {
     const cs = linuxy(text) && (saysLinux(text) || !/^\W*(which|who|whose|when|where|why|how (much|many|long)|is|are|was|were|does|did|do we|has|have)\b/i.test(text) || /\bcommands?\b/i.test(text)) ? commandsFor(text, linux, src.meaning) : [];
     if (!cs.length) return null;
-    note(`Read as a question about Linux commands: compared with the examples of ${linux.length.toLocaleString('en-US')} commands.`);
+    note(`Read as a question about Linux commands: compared with the examples of ${numText(linux.length, 'en-US')} commands.`);
     return { kind: 'answer', text: cs.map(p => p.text).join('\n'), cites: cs.map(p => ({ ...cite(p), quote: p.text })), from: 'files', fixed: [], state: 'verified', checks: [{ label: 'From the Linux command guide in the app', ok: true }] };
   };
   if (saysLinux(text)) { const c = command(); if (c) return c; }
@@ -755,7 +757,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
      honest "I don't know") */
   const stoical = /\b(stoic\w*|epictetus|marcus|aurelius|meditations|enchiridion|discourses|seneca|zeno)\b/i.test(text);
   const packs = what === 'ask' ? every.filter(x => !x.path.startsWith('pack:linux:') && (stoical || !x.path.startsWith('pack:stoic:'))) : [];
-  note(`Searched ${docs.length.toLocaleString('en-US')} file${docs.length === 1 ? '' : 's'}${packs.length ? ` and ${packs.length.toLocaleString('en-US')} entries of my built-in guides` : ''}${src.meaning ? ', by words and by meaning' : ', by words'}.`);
+  note(`Searched ${numText(docs.length, 'en-US')} file${docs.length === 1 ? '' : 's'}${packs.length ? ` and ${numText(packs.length, 'en-US')} entries of my built-in guides` : ''}${src.meaning ? ', by words and by meaning' : ', by words'}.`);
   if (!docs.length && !packs.length) return command() ?? { kind: 'none', text: NO_INDEX, addFolders: true };
 
   const mine = docs.filter(d => !isPack(d.path));
@@ -975,7 +977,7 @@ async function hiddenIn(ps: Passage[], read?: (path: string) => Promise<Uint8Arr
 const factsFor = (rows: { d: Doc; f: Facts }[], d: Doc) => rows.find(r => r.d === d)!.f;
 /** "Invoice · Acme Supplies Ltd · $3,100.00 · 4 Mar 2026" */
 export function factLine(f: Facts, /** the file, to add its bill's stage when the connections show one ("Paid · receipt-12.pdf") */ path?: string): string {
-  const date = f.dates[0] !== undefined ? new Date(f.dates[0]).toLocaleDateString('en-CA', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const date = f.dates[0] !== undefined ? dateText(new Date(f.dates[0]), 'en-CA', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   return [KIND_LABEL[f.kind], f.parties[0] ?? '', f.total ? showMoney(f.total) : '', date, path && f.kind === 'invoice' ? lifeLine(path) : ''].filter(Boolean).join(' · ');
 }
 

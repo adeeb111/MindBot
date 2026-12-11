@@ -4,7 +4,8 @@
 // chosen more, a line you groaned at less, one you told it to drop never again. Only Ask's own lines change; what your
 // files say is never reworded. Kept on this computer; Memory shows it and resets it.
 
-import { local } from './space';
+import { local, onSpace } from './space';
+import { onIdle } from './idle';
 interface Shape {
   /** your last messages: words each, and whether casual (lowercase, chat words) */
   seen: { n: number; casual: boolean; bang: boolean }[];
@@ -19,9 +20,20 @@ interface Shape {
 }
 const KEY = 'ask.style';
 const empty = (): Shape => ({ seen: [], swaps: [], banned: [], weights: {} });
-function load(): Shape { try { return { ...empty(), ...JSON.parse(local.getItem(KEY) || '{}') as Partial<Shape> }; } catch { return empty(); } }
+/* what was last read, with the text it was read from: read again only when the text changed (nothing here changes
+   what it read in place; each change is a new object) */
+let seenStyle: { raw: string; v: Partial<Shape> } | undefined;
+onSpace(() => { seenStyle = undefined; });
+onIdle(() => { seenStyle = undefined; });
+function load(): Shape {
+  try {
+    const raw = local.getItem(KEY) || '{}';
+    if (seenStyle?.raw !== raw) seenStyle = { raw, v: JSON.parse(raw) as Partial<Shape> };
+    return { ...empty(), ...seenStyle.v };
+  } catch { return empty(); }
+}
 function save(s: Shape) { try { local.setItem(KEY, JSON.stringify({ ...s, seen: s.seen.slice(-30) })); } catch { /* this session only */ } }
-export const resetStyle = () => { try { local.removeItem(KEY); } catch { /* nothing kept */ } };
+export const resetStyle = () => { seenStyle = undefined; try { local.removeItem(KEY); } catch { /* nothing kept */ } };
 
 /** One of your messages, seen: how long, how casual, with "!" or not. */
 export function observe(text: string) {

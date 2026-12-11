@@ -14,11 +14,26 @@
 // sick, a loss) is answered with care and not kept. Your own words are used as you wrote them, whatever they are. The
 // one thing you cannot change is the crisis line. Facts never change with how Ask talks.
 
-import { local } from './space';
+import { local, onSpace } from './space';
+import { onIdle } from './idle';
 import { store, KEYS } from './memory';
 
 export interface Card { q: string; a: string; year?: number; asked?: boolean; at: number }
-const cards = (): Card[] => { try { const v = JSON.parse(local.getItem(KEYS.life) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+/* the cards as last read, with the text they were read from: a turn asks for them several times, and while the text
+   is the same reading them again is only a comparison. Nothing changes a card or the list in place. */
+let seen: { raw: string; v: Card[] } | undefined;
+const unsee = () => { seen = undefined; };
+onSpace(unsee);
+onIdle(unsee);
+const cards = (): Card[] => {
+  try {
+    const raw = local.getItem(KEYS.life) || '[]';
+    if (seen?.raw === raw) return seen.v;
+    const v = JSON.parse(raw);
+    seen = { raw, v: Array.isArray(v) ? v : [] };
+    return seen.v;
+  } catch { return []; }
+};
 export const lifeGet = (q: string): Card | undefined => cards().find(c => c.q === q);
 /** Keeps a card (a = null takes it away). */
 export function lifeSet(q: string, a: string | null, more: Partial<Card> = {}): boolean {
@@ -192,7 +207,9 @@ export function factsAbout(question: string): string[] {
   if (!q.length) return [];
   return cards().filter(c => c.q.startsWith('fact ')).map(c => {
     const w = new Set(words(c.a));
-    const hit = q.filter(x => w.has(x) || [...w].some(y => y.length >= 5 && x.length >= 5 && y.slice(0, 5) === x.slice(0, 5))).length;
+    /* (the first five letters of each long word, once, rather than for each word asked) */
+    const w5 = new Set([...w].filter(y => y.length >= 5).map(y => y.slice(0, 5)));
+    const hit = q.filter(x => w.has(x) || (x.length >= 5 && w5.has(x.slice(0, 5)))).length;
     return { a: c.a, s: hit / q.length, hit };
   }).filter(x => x.hit >= 1 && x.s >= 0.5).sort((a, b) => b.s - a.s).map(x => x.a);
 }

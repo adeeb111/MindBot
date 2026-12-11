@@ -28,12 +28,16 @@ export const CANON: Partial<Record<Act, string>> = { thanks: 'thanks', greet: 'h
 
 const words = (s: string) => s.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
 const grams = (s: string) => { const x = ` ${words(s).join(' ')} `, out = new Set<string>(); for (let i = 0; i + 3 <= x.length; i++) out.add(x.slice(i, i + 3)); return out; };
-const dice = <T,>(a: Set<T>, b: Set<T>) => { if (!a.size || !b.size) return 0; let n = 0; for (const x of a) if (b.has(x)) n++; return (2 * n) / (a.size + b.size); };
+/* (the shared count is the same whichever set is walked, so the smaller one is) */
+const dice = <T,>(a: Set<T>, b: Set<T>) => { if (!a.size || !b.size) return 0; const [s, l] = a.size <= b.size ? [a, b] : [b, a]; let n = 0; for (const x of s) if (l.has(x)) n++; return (2 * n) / (a.size + b.size); };
 
-/* the examples, read once */
-const READY = (Object.entries(EXAMPLES) as [Act, string[]][]).flatMap(([act, xs]) => xs.map(x => ({ act, w: new Set(words(x)), g: grams(x) })));
 /* words that say what a message is about: its words count more than "the", "a", "that" */
 const LIGHT = new Set('a an the is it that this i you me my your to of so very just please mate bro buddy now then oh hmm um well'.split(' '));
+/* the examples, read once, with their heavy words worked out once too */
+const READY = (Object.entries(EXAMPLES) as [Act, string[]][]).flatMap(([act, xs]) => xs.map(x => {
+  const w = new Set(words(x)), eh = new Set([...w].filter(y => !LIGHT.has(y)));
+  return { act, w, g: grams(x), h: eh.size ? eh : w };
+}));
 
 /** The kind of a short message and how sure (0 to 1), or null when it is not near enough to any. */
 export function intentOf(text: string, near = 0.72): { act: Act; score: number } | null {
@@ -41,9 +45,9 @@ export function intentOf(text: string, near = 0.72): { act: Act; score: number }
   if (!ws.length || ws.length > 8 || /\d/.test(text)) return null;
   const w = new Set(ws), g = grams(text), heavy = new Set(ws.filter(x => !LIGHT.has(x)));
   let best: { act: Act; score: number } | null = null;
+  const hw = heavy.size ? heavy : w;
   for (const e of READY) {
-    const eh = new Set([...e.w].filter(x => !LIGHT.has(x)));
-    const score = 0.45 * dice(w, e.w) + 0.2 * dice(heavy.size ? heavy : w, eh.size ? eh : e.w) + 0.35 * dice(g, e.g);
+    const score = 0.45 * dice(w, e.w) + 0.2 * dice(hw, e.h) + 0.35 * dice(g, e.g);
     if (!best || score > best.score) best = { act: e.act, score };
   }
   return best && best.score >= near ? best : null;

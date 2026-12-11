@@ -82,8 +82,19 @@ const SCRIPTS: [RegExp, string, string][] = [
 ];
 /** The language a message is written in, when its letters say so (most of its letters in that script). */
 export function scriptOf(text: string): { code: string; name: string } | null {
-  const letters = [...text].filter(c => /\p{L}/u.test(c));
-  if (letters.length < 3) return null;
-  for (const [re, code, name] of SCRIPTS) if (letters.filter(c => re.test(c)).length / letters.length >= 0.5) return { code, name };
+  /* (every script here is outside ASCII, so a message all in ASCII is none of them) */
+  if (!NON_ASCII.test(text)) return null;
+  /* one pass over the letters, counting each script */
+  const counts = new Array<number>(SCRIPTS.length).fill(0);
+  let letters = 0;
+  for (const c of text) {
+    if (!LETTER.test(c)) continue;
+    letters++;
+    if (c.charCodeAt(0) < 128) continue;
+    for (let i = 0; i < SCRIPTS.length; i++) if (SCRIPTS[i][0].test(c)) { counts[i]++; break; }
+  }
+  if (letters < 3) return null;
+  for (let i = 0; i < SCRIPTS.length; i++) if (counts[i] / letters >= 0.5) return { code: SCRIPTS[i][1], name: SCRIPTS[i][2] };
   return null;
 }
+const NON_ASCII = /[^\x00-\x7f]/, LETTER = /\p{L}/u;

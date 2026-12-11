@@ -6,6 +6,7 @@
 import type { Doc } from './find';
 import { datesIn, whenSaid, type Span } from './when';
 import { Capped } from './memory';
+import { numText } from './fmt';
 
 export type Kind = 'invoice' | 'receipt' | 'quote' | 'contract' | 'cv' | 'statement' | 'report' | 'form' | 'letter' | 'slides' | 'spreadsheet' | 'other';
 export interface Amount { value: number; currency: string; where: string; page?: number }
@@ -241,7 +242,7 @@ export function totals(rows: { d: Doc; f: Facts }[], owed = false): { byCurrency
 }
 
 export const KIND_LABEL: Record<Kind, string> = { invoice: 'Invoice', receipt: 'Receipt', quote: 'Quote', contract: 'Contract', cv: 'CV', statement: 'Statement', report: 'Report', form: 'Form', letter: 'Letter', slides: 'Slides', spreadsheet: 'Spreadsheet', other: 'Document' };
-export const showMoney = (a: { value: number; currency: string }) => `${a.currency}${a.value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const showMoney = (a: { value: number; currency: string }) => `${a.currency}${numText(a.value, 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** What a file is, apart from which version of it: "Lease v2 FINAL (1).pdf" and "lease-2026-03-01.pdf" are both "lease". */
 export function versionKey(name: string): string {

@@ -6,6 +6,7 @@
                 into a no, and every number the plan has. A sentence that fails is never shown: the plain facts are.
    English for now; other languages get their own realize, never a translation of these English shapes. */
 import { saidFacts } from './said';
+import { numText } from './fmt';
 
 export type Style = 'short' | 'full';
 export interface Fact { s: string; rel: string; o: string; neg?: boolean }
@@ -28,7 +29,7 @@ export function styleNow(): Style {
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 const an = (w: string) => (/^(?:[aeio]|u(?![nr]i)|hou?r)/i.test(w) && !/^(?:one|uni|eu)/i.test(w) ? 'an' : 'a');
 const cap = (s: string) => s.replace(/^\p{Ll}/u, c => c.toUpperCase());
-const money = (v: number, unit: string) => `${unit}${v.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const money = (v: number, unit: string) => `${unit}${numText(v, 'en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 /* how each relation is said about you, and about a person, in full; the short form is its value alone */
 const YOU: Record<string, (o: string) => string> = {

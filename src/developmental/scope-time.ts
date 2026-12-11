@@ -49,19 +49,23 @@ export function validInterval(i: unknown): i is Interval {
   return from === undefined || to === undefined || from <= to;
 }
 
+/* the ways a sentence names a time, compiled once (not on every call) */
+const D = DATE_RX;
+const INTERVAL_RX: [RegExp, (a: string, b?: string) => Interval | null][] = [
+  [new RegExp(`\\bfrom\\s+(${D})\\s+(?:to|until|till|through|thru|-|–)\\s+(${D})\\b`, 'i'), (a, b) => both(a, b!)],
+  [new RegExp(`\\bbetween\\s+(${D})\\s+and\\s+(${D})\\b`, 'i'), (a, b) => both(a, b!)],
+  [new RegExp(`\\b(\\d{4})\\s*(?:-|–|to)\\s*(\\d{4})\\b`, 'i'), (a, b) => both(a, b!)],
+  [new RegExp(`\\bsince\\s+(${D})\\b`, 'i'), a => { const s = dateSpan(a); return s ? { from: s.from } : null; }],
+  [new RegExp(`\\b(?:from|starting(?:\\s+in)?)\\s+(${D})\\b(?!\\s+(?:to|until|till|through))`, 'i'), a => { const s = dateSpan(a); return s ? { from: s.from } : null; }],
+  [new RegExp(`\\b(?:until|till|up\\s+to)\\s+(${D})\\b`, 'i'), a => { const s = dateSpan(a); return s ? { to: s.to } : null; }],
+  [new RegExp(`\\b(?:in|on|during)\\s+(${D})\\b`, 'i'), a => dateSpan(a)],
+];
 /** The time a sentence names, as an interval, and the words that named it; null when it names none or the dates do
  *  not hold together ("from 2022 to 2019"). */
 export function parseInterval(text: string): { interval: Interval; said: string } | null {
-  const D = DATE_RX, rx: [RegExp, (a: string, b?: string) => Interval | null][] = [
-    [new RegExp(`\\bfrom\\s+(${D})\\s+(?:to|until|till|through|thru|-|–)\\s+(${D})\\b`, 'i'), (a, b) => both(a, b!)],
-    [new RegExp(`\\bbetween\\s+(${D})\\s+and\\s+(${D})\\b`, 'i'), (a, b) => both(a, b!)],
-    [new RegExp(`\\b(\\d{4})\\s*(?:-|–|to)\\s*(\\d{4})\\b`, 'i'), (a, b) => both(a, b!)],
-    [new RegExp(`\\bsince\\s+(${D})\\b`, 'i'), a => { const s = dateSpan(a); return s ? { from: s.from } : null; }],
-    [new RegExp(`\\b(?:from|starting(?:\\s+in)?)\\s+(${D})\\b(?!\\s+(?:to|until|till|through))`, 'i'), a => { const s = dateSpan(a); return s ? { from: s.from } : null; }],
-    [new RegExp(`\\b(?:until|till|up\\s+to)\\s+(${D})\\b`, 'i'), a => { const s = dateSpan(a); return s ? { to: s.to } : null; }],
-    [new RegExp(`\\b(?:in|on|during)\\s+(${D})\\b`, 'i'), a => dateSpan(a)],
-  ];
-  for (const [r, make] of rx) {
+  /* (every way names a year, four digits in a row: a sentence without them names no time) */
+  if (!/\d{4}/.test(text)) return null;
+  for (const [r, make] of INTERVAL_RX) {
     const m = r.exec(text);
     if (!m) continue;
     const i = make(m[1], m[2]);

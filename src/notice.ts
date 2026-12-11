@@ -8,6 +8,7 @@ import { factsOf, sameName, versionKey, showMoney, type Facts } from './ontology
 import { linesAddUp } from './facts';
 import { buildGraph, staleWhy } from './graph';
 import { pins } from './memory';
+import { dateText } from './fmt';
 
 export type Rule = 'twice' | 'sum' | 'due' | 'stale' | 'ending' | 'rise' | 'newer';
 export interface Note { id: string; rule: Rule; text: string; files: { path: string; name: string }[]; at: number }
@@ -17,7 +18,7 @@ const DAY = 86_400_000, RECENT = 48 * 3_600_000, EVERY = 4 * 3_600_000;
 const RANK: Record<Rule, number> = { twice: 6, sum: 5, due: 4, stale: 3.5, ending: 3, rise: 2, newer: 1 };
 export const RULE_LABEL: Record<Rule, string> = { twice: 'Paid twice', sum: 'Totals that do not add up', due: 'Bills due', stale: 'Pinned answers out of date', ending: 'Contracts ending', rise: 'Price rises', newer: 'New versions' };
 
-const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (t: number) => dateText(new Date(t), 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const inDays = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 const file = (d: Doc) => ({ path: d.path, name: d.name });
 

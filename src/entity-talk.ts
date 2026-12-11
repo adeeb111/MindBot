@@ -13,6 +13,7 @@ import type { Item, Scope, Interval } from './contracts';
 import * as E from './developmental/entities.ts';
 import * as W from './developmental/scope-time.ts';
 import * as Said from './said';
+import { rx } from './rx';
 
 const KEY = 'entities.v1', ASK = 'entities.ask';
 /** At most this many of each are kept (the oldest facts go first). */
@@ -65,29 +66,29 @@ export function toldOf(text: string): Told | null {
   t = t.replace(/^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i, '');
   if (/\?\s*$/.test(t)) return null;
   let m: RegExpExecArray | null;
-  if ((m = new RegExp(`^${NAME}\\s+is\\s+my\\s+([a-z][a-z ]{0,30})$`, 'iu').exec(t)) && okName(m[1]) && /^\p{Lu}|^\d/u.test(m[1]) && !PERSON.test(m[2].trim())) return { name: m[1], yours: m[2].trim() };
+  if ((m = rx(`^${NAME}\\s+is\\s+my\\s+([a-z][a-z ]{0,30})$`, 'iu').exec(t)) && okName(m[1]) && /^\p{Lu}|^\d/u.test(m[1]) && !PERSON.test(m[2].trim())) return { name: m[1], yours: m[2].trim() };
   /* what identifies someone: when and where they were born, where they are from */
-  if ((m = new RegExp(`^${NAME}\\s+was\\s+born\\s+(?:in|on)\\s+(.{1,40})$`, 'u').exec(t)) && okName(m[1])) {
+  if ((m = rx(`^${NAME}\\s+was\\s+born\\s+(?:in|on)\\s+(.{1,40})$`, 'u').exec(t)) && okName(m[1])) {
     const d = W.dateSpan(m[2]);
     if (d) return { name: m[1], attrs: { born: d.from === d.to ? d.from : d.from.slice(0, 4) } };
     if (/^\p{Lu}/u.test(m[2])) return { name: m[1], attrs: { birthplace: m[2].trim() } };
     return null;
   }
-  if ((m = new RegExp(`^${NAME}\\s+(?:is|was|comes)\\s+(?:originally\\s+)?from\\s+(\\p{Lu}[\\p{L} .'-]{1,40})$`, 'u').exec(t)) && okName(m[1])) return { name: m[1], attrs: { country: m[2].trim() } };
-  if (remember && (m = new RegExp(`^${NAME}\\s+is\\s+(an?\\s+[a-z][a-z -]{1,40})$`, 'u').exec(t)) && okName(m[1])) return { name: m[1], attrs: { kind: m[2].trim() } };
+  if ((m = rx(`^${NAME}\\s+(?:is|was|comes)\\s+(?:originally\\s+)?from\\s+(\\p{Lu}[\\p{L} .'-]{1,40})$`, 'u').exec(t)) && okName(m[1])) return { name: m[1], attrs: { country: m[2].trim() } };
+  if (remember && (m = rx(`^${NAME}\\s+is\\s+(an?\\s+[a-z][a-z -]{1,40})$`, 'u').exec(t)) && okName(m[1])) return { name: m[1], attrs: { kind: m[2].trim() } };
   /* facts that hold for a time, or happened at one */
   const time = W.parseInterval(t);
   const rest = time ? t.replace(time.said, ' ').replace(/\s+/g, ' ').trim() : t;
   const timed = time ? { interval: time.interval, when: W.intervalWords(time.interval) } : {};
   const place = (o: string) => { const p = /^(.+?)\s+in\s+(\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*){0,2})$/u.exec(o); return p ? { o: p[1], place: p[2] } : { o }; };
   /* "works for" alone is a person's manager (said.ts); with dates it is a job */
-  if ((m = new RegExp(`^${NAME}\\s+(works|worked|has\\s+worked|is\\s+working|was\\s+working)\\s+(at|for)\\s+(.{1,60})$`, 'u').exec(rest)) && okName(m[1]) && (m[3] === 'at' || time)) {
+  if ((m = rx(`^${NAME}\\s+(works|worked|has\\s+worked|is\\s+working|was\\s+working)\\s+(at|for)\\s+(.{1,60})$`, 'u').exec(rest)) && okName(m[1]) && (m[3] === 'at' || time)) {
     const { o, place: p } = place(m[4]);
     if (!/^\p{Lu}|^\d/u.test(o)) return null;
     return { name: m[1], fact: { rel: 'works at', o, past: /^(?:worked|was)/.test(m[2]) && !/^has/.test(m[2]), scope: { org: o, ...(p ? { place: p } : {}) }, ...timed } };
   }
-  if ((m = new RegExp(`^${NAME}\\s+(lives|lived|has\\s+lived)\\s+in\\s+(\\p{Lu}[\\p{L} .'-]{1,40})$`, 'u').exec(rest)) && okName(m[1])) return { name: m[1], fact: { rel: 'lives in', o: m[3].trim(), past: m[2] === 'lived', scope: { place: m[3].trim() }, ...timed } };
-  if ((m = new RegExp(`^${NAME}\\s+(${PAST})\\s+(?:its\\s+|their\\s+|the\\s+)?(.{1,50})$`, 'u').exec(rest)) && okName(m[1])) {
+  if ((m = rx(`^${NAME}\\s+(lives|lived|has\\s+lived)\\s+in\\s+(\\p{Lu}[\\p{L} .'-]{1,40})$`, 'u').exec(rest)) && okName(m[1])) return { name: m[1], fact: { rel: 'lives in', o: m[3].trim(), past: m[2] === 'lived', scope: { place: m[3].trim() }, ...timed } };
+  if ((m = rx(`^${NAME}\\s+(${PAST})\\s+(?:its\\s+|their\\s+|the\\s+)?(.{1,50})$`, 'u').exec(rest)) && okName(m[1])) {
     const { o, place: p } = place(m[3]);
     return { name: m[1], fact: { rel: m[2].toLowerCase(), o: o.trim(), ...(p ? { scope: { place: p } } : {}), ...timed } };
   }
@@ -106,10 +107,10 @@ export function entityTurn(text: string, now: Date = new Date()): { text: string
   let m: RegExpExecArray | null;
   const N = NAME, SAME = '(?:the\\s+same|one\\s+and\\s+the\\s+same|one)(?:\\s+(?:company|person|thing|place|one|organi[sz]ation|business|people|companies|things))?';
   /* "forget that Rogers and Rogers Inc. are the same", "Rogers and Rogers Sugar are different" */
-  if ((m = new RegExp(`^(?:please\\s+)?forget\\s+(?:that\\s+)?${N}\\s+and\\s+${N}\\s+are\\s+${SAME}\\s*[.!]?$`, 'iu').exec(t))
-    || (m = new RegExp(`^${N}\\s+and\\s+${N}\\s+are\\s+(?:not\\s+${SAME}|different(?:\\s+(?:companies|people|things|ones))?)\\s*[.!]?$`, 'iu').exec(t))) return apart(m[1], m[2], t);
-  if ((m = new RegExp(`^(?:remember\\s+(?:that\\s+)?)?${N}\\s+and\\s+${N}\\s+are\\s+${SAME}\\s*[.!]?$`, 'iu').exec(t))
-    || (m = new RegExp(`^(?:remember\\s+(?:that\\s+)?)?${N}\\s+is\\s+the\\s+same\\s+(?:company\\s+|person\\s+|thing\\s+|one\\s+)?as\\s+${N}\\s*[.!]?$`, 'iu').exec(t))) return together(m[1], m[2], t);
+  if ((m = rx(`^(?:please\\s+)?forget\\s+(?:that\\s+)?${N}\\s+and\\s+${N}\\s+are\\s+${SAME}\\s*[.!]?$`, 'iu').exec(t))
+    || (m = rx(`^${N}\\s+and\\s+${N}\\s+are\\s+(?:not\\s+${SAME}|different(?:\\s+(?:companies|people|things|ones))?)\\s*[.!]?$`, 'iu').exec(t))) return apart(m[1], m[2], t);
+  if ((m = rx(`^(?:remember\\s+(?:that\\s+)?)?${N}\\s+and\\s+${N}\\s+are\\s+${SAME}\\s*[.!]?$`, 'iu').exec(t))
+    || (m = rx(`^(?:remember\\s+(?:that\\s+)?)?${N}\\s+is\\s+the\\s+same\\s+(?:company\\s+|person\\s+|thing\\s+|one\\s+)?as\\s+${N}\\s*[.!]?$`, 'iu').exec(t))) return together(m[1], m[2], t);
   const told = toldOf(t);
   if (told) return tell(told, t);
   return ask(t, now);
@@ -255,12 +256,12 @@ function ask(t: string, now: Date, chosen?: string): { text: string; note: strin
   let m: RegExpExecArray | null, kind: 'work' | 'live' | 'event' | 'about' | null = null, mention = '', o = '', verb = '';
   let time: Interval | undefined;
   const timed = W.parseInterval(q), qq = timed ? q.replace(timed.said, ' ').replace(/\s+/g, ' ').trim() : q;
-  if ((m = new RegExp(`^(?:does|is)\\s+${NAME}\\s+(?:still\\s+)?(?:work|working)\\s+(?:at|for)\\s+(.{1,60})$`, 'u').exec(q))) { kind = 'work'; mention = m[1]; o = m[2]; }
-  else if ((m = new RegExp(`^where\\s+(?:does|did)\\s+${NAME}\\s+work$`, 'u').exec(q))) { kind = 'work'; mention = m[1]; }
-  else if ((m = new RegExp(`^(?:does|is)\\s+${NAME}\\s+(?:still\\s+)?(?:live|living)\\s+in\\s+(.{1,60})$`, 'u').exec(q))) { kind = 'live'; mention = m[1]; o = m[2]; }
-  else if ((m = new RegExp(`^where\\s+(?:does|did)\\s+${NAME}\\s+live$`, 'u').exec(q))) { kind = 'live'; mention = m[1]; }
-  else if ((m = new RegExp(`^did\\s+${NAME}\\s+(${BASE})\\s+(?:its\\s+|their\\s+|the\\s+)?(.{1,50})$`, 'iu').exec(qq))) { kind = 'event'; mention = m[1]; verb = pastOf(m[2]); o = m[3]; time = timed?.interval; }
-  else if ((m = new RegExp(`^(?:what\\s+do\\s+you\\s+know\\s+about|tell\\s+me\\s+about|who\\s+is|what\\s+is)\\s+${NAME}$`, 'iu').exec(q))) { kind = 'about'; mention = m[1]; }
+  if ((m = rx(`^(?:does|is)\\s+${NAME}\\s+(?:still\\s+)?(?:work|working)\\s+(?:at|for)\\s+(.{1,60})$`, 'u').exec(q))) { kind = 'work'; mention = m[1]; o = m[2]; }
+  else if ((m = rx(`^where\\s+(?:does|did)\\s+${NAME}\\s+work$`, 'u').exec(q))) { kind = 'work'; mention = m[1]; }
+  else if ((m = rx(`^(?:does|is)\\s+${NAME}\\s+(?:still\\s+)?(?:live|living)\\s+in\\s+(.{1,60})$`, 'u').exec(q))) { kind = 'live'; mention = m[1]; o = m[2]; }
+  else if ((m = rx(`^where\\s+(?:does|did)\\s+${NAME}\\s+live$`, 'u').exec(q))) { kind = 'live'; mention = m[1]; }
+  else if ((m = rx(`^did\\s+${NAME}\\s+(${BASE})\\s+(?:its\\s+|their\\s+|the\\s+)?(.{1,50})$`, 'iu').exec(qq))) { kind = 'event'; mention = m[1]; verb = pastOf(m[2]); o = m[3]; time = timed?.interval; }
+  else if ((m = rx(`^(?:what\\s+do\\s+you\\s+know\\s+about|tell\\s+me\\s+about|who\\s+is|what\\s+is)\\s+${NAME}$`, 'iu').exec(q))) { kind = 'about'; mention = m[1]; }
   if (!kind || !okName(mention)) return null;
   const book = load();
   if (!book.entities.length) return null;
@@ -318,7 +319,7 @@ function answerPending(p: Pending, reply: string, now: Date): { text: string; no
       const mine = new Set(E.forms(p.mention).tokens);
       const hits = p.options.map((o, i) => {
         const words = [...E.forms(o.label).tokens].filter(w => !mine.has(w) && w.length >= 3 && !['your', 'the', 'one', 'and'].includes(w));
-        return words.some(w => new RegExp(`\\b${w.replace(/[^\p{L}\p{N}]/gu, '')}\\b`, 'u').test(r)) || E.forms(o.name).plain === E.forms(r).plain ? i : -1;
+        return words.some(w => rx(`\\b${w.replace(/[^\p{L}\p{N}]/gu, '')}\\b`, 'u').test(r)) || E.forms(o.name).plain === E.forms(r).plain ? i : -1;
       }).filter(i => i >= 0);
       if (hits.length === 1) pick = hits[0];
       else if (p.options.length === 1 && /^(?:yes|yeah|yep|right|correct|that one|sure|exactly)\b/.test(r)) pick = 0;

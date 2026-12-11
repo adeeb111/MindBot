@@ -196,3 +196,57 @@ follows `developmental/restraint.ts` (tests: `tests/restraint.test.ts`, `tests/r
 - Very small files on NTFS can show no blocks and are skipped too, unless the host's `isLocal` says they are local.
 - An error inside indexing never reaches the app. It is recorded and indexing pauses until a manual pass or `resume()`.
 - MindBot itself never lists folders. The host lists and reads; `bot.index` is the one gated way to do it.
+
+## CPU
+
+MindBot runs inside every app, often on modest laptops, so a turn must cost little CPU and a quiet MindBot none.
+Measured on 11 December 2026 with `tests/budget/cpu-child.mjs` (a plain Node process importing one esbuild bundle of
+`src/index.ts`, split) and `node --cpu-prof`. Figures are CPU time (`process.cpuUsage`, user + system) in ms, not
+wall clock; steady figures are over 300 rounds of every kind (5,400 turns). Node 22, shared 4-core cloud machine:
+single runs move by about a fifth.
+
+| Turn kind | Before: first / p50 / p95 | After: first / p50 / p95 |
+| --- | --- | --- |
+| Cold start (import + `createMindBot` + first turn) | 138 | 125 |
+| Greeting ("hello") | 21 / 0.66 / 1.9 | 20 / 0.41 / 1.4 |
+| Sum ("what is 17 * 23") | 22 / 0.61 / 1.3 | 20 / 0.44 / 1.0 |
+| Date ("what day is it today") | 13 / 0.37 / 0.85 | 10 / 0.19 / 0.38 |
+| "remember my name is Sam" | 4.7 / 0.50 / 1.2 | 4.1 / 0.26 / 0.9 |
+| General question (capital of France) | 48 / 1.26 / 3.8 | 43 / 0.87 / 2.5 |
+| Reasoned question (is Ottawa in North America?) | 42 / 1.51 / 3.2 | 41 / 1.13 / 3.6 |
+| Spanish question | 25 / 1.52 / 4.4 | 25 / 1.09 / 3.3 |
+| Files question (three small notes) | 29 / 1.37 / 3.6 | 27 / 1.02 / 3.2 |
+| A 4,000-character message | 20 / 3.85 / 7.6 | 9 / 2.31 / 5.1 |
+| One study slice | 142 to 156 | 134 |
+
+Steady turns cost about a third less overall (5,400 turns: 4.3 s of CPU in the profile before, 3.3 s after), and the
+cheapest kinds about half. The p95 figures include garbage collection, which lands on whichever turn it falls on.
+
+**While quiet.** No MindBot code runs: after the turns there is no timer or handle left that keeps the process
+alive (every timer is a single unref'd `setTimeout`; there is no `setInterval` or polling on the turn path). Over 3 s
+of quiet the process used 0.3 ms of CPU. Over 30 s it used about 40 ms, before and after alike: that is V8's memory
+reducer collecting the heap once after activity stops (with `--no-memory-reducer` it is 0.6 ms), not MindBot.
+
+What changed:
+
+- **Kept JSON read again only when its text changes.** The conversation thread (up to 300 lines), the cards you
+  told it (`voice.ts`) and your writing style were parsed from storage several times a turn. Each now keeps what it
+  last read with the text it came from, so reading again is a string comparison. Nothing changes these in place, and
+  each is let go on a change of namespace and after a quiet spell.
+- **Intl formatters made once.** `toLocaleString` and `toLocaleDateString` build a new Intl formatter on every
+  call; dates and counts now go through `src/fmt.ts`, which keeps one per locale and options (at most 64).
+- **Regexes compiled once.** The seven time patterns in `scope-time.ts` were compiled on every call (twice a turn);
+  they are compiled once, and skipped when the message has no four-digit year. The 18 patterns `entity-talk.ts` built
+  each turn go through `src/rx.ts`, a bounded cache for expressions without the g or y flag.
+- **Less repeated work per turn.** `intentOf` worked out the heavy words of all 150 examples on every short message;
+  now once. The script check walked a message once per script (12 times); now once, and not at all for ASCII.
+  Spelling slips are remembered per word (at most 256, let go with the word tables). The vocabulary's words were
+  re-added to the keep set every turn; now once per loading. The five modules every turn needs load together.
+- **Measured and guarded.** `tests/cpu-budget.test.ts` runs the same child twice and fails if the cold start passes
+  1 s of CPU, a first turn of any kind 400 ms, an ordinary steady turn's p95 15 ms (a general, reasoned, Spanish or
+  files turn 30 ms, the 4,000-character message 60 ms), if 3 s of quiet costs 50 ms, or if any handle is left alive.
+
+Not made faster: saving the thread still writes the whole thread (about 90 KB at 300 lines) as JSON each turn, about
+0.03 ms, because it must survive the app closing and its format is shared with PDFBrick. The first turn of each kind
+is mostly loading and compiling its modules (about 100 ms for the first turn, 20 to 50 ms for a first general or
+reasoned question), which splitting already keeps to what is used.

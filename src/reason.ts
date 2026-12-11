@@ -16,6 +16,7 @@ import { path, reach, type Truth } from './rules';
 import { deduce, type Rule as GenericRule, type Proof } from './developmental/reasoning';
 import { slug, phrase, kind, type Background } from './general';
 import type { Atom } from './developmental/mir';
+import { dateText, numText } from './fmt';
 
 const NAME = '\\p{Lu}[\\p{L}\'-]*';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -373,7 +374,7 @@ export function counterOf(text: string, known: Background, disjoint: readonly (r
 
 const NUM_WORD: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, twenty: 20, thirty: 30, fifty: 50, hundred: 100, a: 1, an: 1 };
 const numOf = (w: string) => (/^\d+(?:\.\d+)?$/.test(w) ? Number(w) : NUM_WORD[w.toLowerCase()]);
-const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 2 }));
+const fmt = (n: number) => (Number.isInteger(n) ? numText(n, 'en-US') : numText(n, 'en-US', { maximumFractionDigits: 2 }));
 
 /** "I had 5 apples and ate 2, how many are left?", "if I have 10 dollars and spend 4, how much is left?",
  *  "I have 3 books and buy 2 more, how many do I have?": one taking away or adding, worked out and shown. */
@@ -387,7 +388,7 @@ export function wordProblem(text: string): string | null {
   const add = /^(?:got|get|bought|buy|found|find|received|receive|earned|earn|made|make|added|add|picked|pick|won|win)$/.test(verb);
   if (!take && !add) return null;
   const r = take ? a - b : a + b, money = /^(?:dollars?|bucks|euros?|pounds?|taka)$/.test(what) || /\$/.test(m[1]);
-  const cash = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  const cash = (n: number) => `$${numText(n, 'en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
   const shown = money ? cash(r) : `${fmt(r)} ${r === 1 ? what.replace(/s$/, '') : what}`;
   return `${shown}${take ? ' left' : ' in all'} (${money ? cash(a) : fmt(a)} ${take ? '−' : '+'} ${money ? cash(b) : fmt(b)}).`;
 }
@@ -414,7 +415,7 @@ export function daysUntil(text: string, now: Date): string | null {
   if (target < today) target = new Date(now.getFullYear() + 1, md[0] - 1, md[1]);
   const days = Math.round((target.getTime() - today.getTime()) / 86_400_000);
   const name = m[1].replace(/^the\s+/i, '').replace(/(^|\s)(\p{Ll})/gu, (_x, sp: string, c: string) => sp + c.toUpperCase()).replace(/'S\b/g, '\'s');
-  return days === 0 ? `${name} is today!` : `${days} day${days === 1 ? '' : 's'} until ${name} (${target.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}).`;
+  return days === 0 ? `${name} is today!` : `${days} day${days === 1 ? '' : 's'} until ${name} (${dateText(target, 'en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}).`;
 }
 
 interface FileLine { name: string; path: string; where: string; text: string }

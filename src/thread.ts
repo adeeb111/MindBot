@@ -4,24 +4,41 @@
 // days is followed up, never a loss, and each thing at most once. Kept on this computer, for 30 days.
 
 import { host } from './host';
-import { local } from './space';
+import { local, onSpace } from './space';
+import { onIdle } from './idle';
 export type Kind = 'good_news' | 'plan' | 'setback' | 'receiving';
 interface Turn { at: number; text: string }
 interface Open { id: string; kind: Kind; said: string; topic: string; at: number; asked?: boolean; done?: boolean }
 interface Thread { turns: Turn[]; open: Open[]; lastSeen?: number; /** "it's fixed" when two things fit: which, asked */ pending?: { good: boolean; ids: string[]; at: number }; /** you said not to keep what we talk about */ off?: boolean }
 
 const KEY = 'ask.thread', DAY = 86_400_000, KEEP = 30 * DAY;
+/* The thread as last read or written, with the text it was read from: a turn reads the thread several times, and
+   reading it again is only a comparison while the text is the same. Nothing here changes a turn or an open thing in
+   place (each change is a new object), so what is shared stays as it was read. */
+let seen: { raw: string; t: Partial<Thread> } | undefined;
+const unsee = () => { seen = undefined; };
+onSpace(unsee);
+onIdle(unsee);
 function load(now = Date.now()): Thread {
   try {
-    const t = JSON.parse(local.getItem(KEY) || '{}') as Partial<Thread>;
+    const raw = local.getItem(KEY) || '{}';
+    const t = seen?.raw === raw ? seen.t : JSON.parse(raw) as Partial<Thread>;
+    seen = { raw, t };
     const out: Thread = { turns: (t.turns ?? []).filter(x => now - x.at < KEEP), open: (t.open ?? []).filter(x => now - x.at < KEEP), lastSeen: t.lastSeen, pending: t.pending, off: t.off };
     /* (what is past 30 days is deleted from the computer now, not at the next save) */
     if (out.turns.length !== (t.turns ?? []).length || out.open.length !== (t.open ?? []).length) save(out);
     return out;
   } catch { return { turns: [], open: [] }; }
 }
-function save(t: Thread) { try { local.setItem(KEY, JSON.stringify({ ...t, turns: t.turns.slice(-300), open: t.open.slice(-40) })); } catch { /* this session only */ } }
-export const forgetThread = () => { try { local.removeItem(KEY); } catch { /* nothing kept */ } };
+function save(t: Thread) {
+  try {
+    const kept = { ...t, turns: t.turns.slice(-300), open: t.open.slice(-40) }, raw = JSON.stringify(kept);
+    local.setItem(KEY, raw);
+    /* (what was written reads back the same: a key left undefined reads as one not there) */
+    seen = { raw, t: kept };
+  } catch { seen = undefined; /* this session only */ }
+}
+export const forgetThread = () => { seen = undefined; try { local.removeItem(KEY); } catch { /* nothing kept */ } };
 
 /** One of your messages, kept in the thread. Returns how long it was since the one before (for "welcome back"). */
 export function heard(text: string, now = Date.now()): number {
