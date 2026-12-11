@@ -134,6 +134,15 @@ Everything MindBot knows is an **item** with the same envelope:
   writes the tombstone first, then reaches each store; a store that failed is retried every turn. The research
   engine reads its tombstones through the same ledger. When a cap cut a document, the ledger keeps how much was read,
   and an answer from it says "I read only the first N of M".
+- **One fact table** (`src/fact-table.ts`) is the store of record for facts learned from sources, for both engines.
+  Each fact is one row, a contract Item with its source (`src`) and the engine that learned it: `v1` for the basic
+  engine's file facts (`store.ts`), `v2` for what the research engine learned (kept whole, so the engine gets it back
+  exactly). It lives in the namespace of the store the app passes (a file on disk in Node, localStorage in the
+  browser), in pages by source, so forgetting a source writes one page and a lookup reads one page at a time. The
+  basic engine reads what the research engine learned straight from the table (stage `learned`) without loading the
+  engine; the research engine reads and writes the table through `developmental/fact-store.ts`, and sees the file
+  facts as a view it never writes back. Its snapshot keeps everything else (lessons, meanings, language, archived
+  revisions) but no facts. What you said stays in the paged store (`paged-store.ts`), one store for it.
 
 ## 5. Teaching it
 

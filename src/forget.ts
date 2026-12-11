@@ -36,10 +36,18 @@ export interface Reach {
   queued?: { drop(match: (path: string) => boolean): number };
 }
 /** Which stores held something of what was forgotten. */
-export interface Forgotten { files: boolean; scholar: boolean; knowledge: boolean; graph: boolean; engine: boolean; claims: number; failed: string[]; vocab?: boolean }
+export interface Forgotten { files: boolean; scholar: boolean; knowledge: boolean; graph: boolean; engine: boolean; claims: number; failed: string[]; vocab?: boolean; /** rows of the one fact table (fact-table.ts), from either engine */ facts?: boolean }
+
+/* where the fact table is: the MindBot's own namespace when the forget was given it, otherwise the current one */
+const factKept = async (reach: Reach): Promise<Kept> => {
+  const k = reach.kept as Partial<Kept> | undefined;
+  return k && typeof k.keys === 'function' && typeof k.removeItem === 'function' ? k as Kept : (await import('./space.ts')).local;
+};
 
 /** Every store a forget reaches, in order: the journal (lifecycle.ts) keeps those not yet reached. */
-export const STORES = ['files', 'scholar', 'knowledge', 'graph', 'vocab', 'engine', 'claims'] as const;
+/* 'facts' comes after 'engine': an engine that is open forgets first (and saves), then every row of the source left in
+   the one fact table goes, from both engines, whether or not the engine could be opened */
+export const STORES = ['files', 'scholar', 'knowledge', 'graph', 'vocab', 'engine', 'facts', 'claims'] as const;
 type Store = typeof STORES[number];
 
 const step = async <T>(name: string, failed: string[], work: () => T | Promise<T>, otherwise: T): Promise<T> => {
@@ -67,6 +75,10 @@ async function reachStore(store: Store, path: string, reach: Reach, mind: () => 
       if (!tombstone) { await m.retract(path); return held; }
       if (held || !m.forgotten(path)) await m.forget(path);
       return held;
+    }
+    case 'facts': {
+      const { FactTable } = await import('./fact-table.ts');
+      return new FactTable(await factKept(reach)).forget(path) > 0;
     }
     case 'claims': {
       if (!reach.kept) return 0;
@@ -124,6 +136,7 @@ export async function sourcesUnder(folder: string, reach: Reach = {}): Promise<s
   const add = (ps: Iterable<string>) => { for (const p of ps) if (L.under(p, folder)) out.add(p); };
   const tryAdd = async (f: () => Iterable<string> | Promise<Iterable<string>>) => { try { add(await f()); } catch { /* that store lists nothing */ } };
   await tryAdd(async () => (await import('./store.ts')).filePaths());
+  await tryAdd(async () => { const { FactTable } = await import('./fact-table.ts'); return new FactTable(await factKept(reach)).sources(); });
   await tryAdd(async () => { const S = await import('./stages/scholar.ts'); return [...S.docIds(), ...(reach.kept ? (await import('./stages/scholar-learned.ts')).learnedPaths(reach.kept) : [])]; });
   await tryAdd(async () => { const k = await (await import('./knowledge.ts')).loadKnow(); return k ? [...k.facts.map(f => f.path), ...k.quotes.map(q => q.path), ...k.books, ...Object.values(k.defs).map(d => d.path), ...Object.values(k.names).flatMap(v => v.files)] : []; });
   await tryAdd(async () => { const g = await (await import('./graph.ts')).loadGraph(); return g ? [...Object.values(g.companies).flatMap(c => c.docs), ...g.pays.flat(), ...g.versions.flat(), ...Object.keys(g.life), ...Object.values(g.life).flatMap(l => l.steps.map(x => x.path))] : []; });

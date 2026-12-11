@@ -376,3 +376,34 @@ loaded only when needed to keep it there.
 
 Measured after this round: Ask Academy open 180, sealed 106; Conversation Academy open 52/52, sealed 45/52; 590 tests
 pass (2 skipped).
+
+## One store of facts (11 December 2026, branch work/facts)
+
+The finding "V1 and V2 still maintain separate knowledge stores" (finding 3 of the lifecycle round, left partly done).
+The last round said merging needs the engine on every turn; it does not: the store of record is a table both engines
+read, and the basic engine reads it without the engine.
+
+| Part | Now |
+| --- | --- |
+| Store of record | `src/fact-table.ts` `FactTable`: one table of contract Items, each row with `src` (its source) and `engine` (`v1` file facts, `v2` research-engine facts, the engine's own fact kept whole in `v2`, order of learning in `n`). Kept under the namespace of the app's store (sqlite file in Node, localStorage in the browser) in 256 pages per engine, by source: a source is one page. An index with a generation that moves on every write, marked dirty during a write and rebuilt from the pages if a write was cut off. Nothing held in memory but what a call reads. |
+| V1 file facts (`store.ts`) | Written to the table (only files new or changed in version, and files gone). What it holds in memory is a view, built again when the table's generation moved. Without a store (plain Node), the view is the session's copy, as before. |
+| V2 facts (`v2.ts` snapshot) | `developmental/fact-store.ts` `FactTableStore` wraps the engine's store: `save` writes the snapshot without facts, then the facts to the table (only sources that changed); `load` reads them back in order. MindBot's own engine is made with it; an engine the app made gets it through the new `MindBotV2.useFacts(wrap)` on first use. Archived revisions stay in the snapshot (not facts held now). |
+| V1 reads V2 | Stage `learned` (last in `runtime.ts`, loaded only when the table's index has v2 pages): "what is the R of S?" and "what is S's R?" answered from v2 rows, cited to the source. The engine module is not imported (tested with a mock that counts imports). |
+| V2 reads V1 | `FactTableStore.load` adds file facts as a view (ids `v1-…`, at most 2,048, MIR's leading `$` written `\$`); `save` never writes them. |
+| Migration | `FactTableStore.adopt`: a snapshot that still holds facts has them written to the table once, marker `facts.v2.moved`; idempotent (by fact id); the next save leaves them out of the snapshot. V1 file facts had no old store to move (they were rebuilt from documents in memory each turn). |
+| Forget | New store `facts` in `forget.ts` `STORES`, after `engine`: every row of the source from both engines, whether or not the engine could be opened; journalled like the others. `forgetFile` and `forgetFiles` write the table; `sourcesUnder` lists the table's sources (so `forgetFolder` reaches them); stale-on-change retracts through the same steps. |
+
+Nothing writes a fact twice: the snapshot holds none, the file-fact map is a view. Tests: `tests/fact-table.test.ts`
+(answered on a plain turn, engine not imported), `tests/fact-table-engines.test.ts` (round trip in order, file facts
+seen by the engine and not written back, migration once, forget across both engines, the snapshot and the table).
+
+SDK additions (additive): `MindBotV2.useFacts(wrap)`; `src/fact-table.ts` (`FactTable`, `FactRow`, `fromV2`,
+`v1AsV2`); `src/developmental/fact-store.ts` (`FactTableStore`); `Forgotten.facts`; stage id `learned`.
+
+Still not done: knowledge.ts and graph.ts keep their own shapes (`Fact3`, `Graph`), caches built from files, not rows of
+the table; scholar's claims (`paragraphs.ts`) are not rows either; stated facts stay in the paged store (one store for
+what you said). The engine sees file facts as they were when it was opened. An engine the app made keeps its old
+copy of the facts in its own store until its next save. The plain-turn answer reads only "what is the R of S" shapes.
+
+Measured after this round: Ask Academy open 180, sealed 106; Conversation Academy open 52/52, sealed 45/52 (unchanged).
+
