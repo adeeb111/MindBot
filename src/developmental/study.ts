@@ -3,7 +3,7 @@ import { extractTaxonomy } from "./pipeline.ts";
 import { identifier, type Meaning } from "./mir.ts";
 import type { Fact, MindBotV2 } from "./v2.ts";
 
-export type Document = { curriculumItem?: string; origin?: string; scope?: string; source: string; revision: string; text: string };
+export type Document = { authority?: string; extractionConfidence?: number; curriculumItem?: string; origin?: string; scope?: string; source: string; revision: string; text: string };
 export type Extraction = Pick<Fact, "id" | "atom" | "negative" | "span"> | { id: string; meaning: Meaning };
 type Digest = (text: string) => string | Promise<string>;
 
@@ -19,7 +19,8 @@ export async function studyDocument(
   engine: MindBotV2,
   document: Document,
   hash: Digest,
-  extract: (text: string) => readonly Extraction[] | Promise<readonly Extraction[]>
+  extract: (text: string) => readonly Extraction[] | Promise<readonly Extraction[]>,
+  canCommit: () => boolean = () => true
 ) {
   checkDocument(document);
   const { source, revision, text } = document;
@@ -37,15 +38,17 @@ export async function studyDocument(
       meanings.push({ id: claim.id, source, revision, meaning: claim.meaning });
     } else {
       const { id, atom, negative, span } = claim;
-      facts.push({ id, atom, negative, source, revision, provenance: { origin, scope, observedAt, extraction: "adapter" },
+      facts.push({ id, atom, negative, source, revision, provenance: { origin, scope, observedAt, ...(document.authority === undefined ? {} : {authority:document.authority}),
+        ...(document.extractionConfidence === undefined ? {} : {extractionConfidence:document.extractionConfidence}), extraction: "adapter" },
         ...(span === undefined ? {} : { span }) });
     }
   }
+  if (!canCommit()) throw Error("Study turn interrupted");
   await engine.replaceSource({ source, revision, digest }, facts, meanings, document.curriculumItem);
   return claims.length;
 }
 
-export async function studyTaxonomy(engine: MindBotV2, document: Document, curriculum: string, hash: Digest) {
+export async function studyTaxonomy(engine: MindBotV2, document: Document, curriculum: string, hash: Digest, canCommit?: () => boolean) {
   if (typeof curriculum !== "string" || !/^[a-z0-9-]{1,24}$/.test(curriculum)) {
     throw new Error("Invalid controlled curriculum identity");
   }
@@ -83,6 +86,6 @@ export async function studyTaxonomy(engine: MindBotV2, document: Document, curri
       unresolved--;
     }
     return taxonomy;
-  });
+  }, canCommit);
   return { reported, unresolved };
 }

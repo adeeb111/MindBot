@@ -1,4 +1,4 @@
-import {DevelopmentalLab, type Example, type Meaning} from "./lab";
+import {DevelopmentalLab, type Example, type Meaning} from "./lab.ts";
 export type Act = "acknowledge"|"clarify"|"answer"|"close";
 export type Experience = {kind:"language";example:Example}|{kind:"feedback";context:string;act:Act;reward:-1|1}|{kind:"reject";text:string};
 type Entry={id:number;event:Experience};
@@ -18,7 +18,8 @@ export class Growth {
  private facts=new Map<string,{meaning:Meaning;ids:number[]}>();
  private policy=new Map<string,{positive:number;negative:number}>();
  private questions=new Set<string>();
- constructor(private readonly enabled=true){}
+ private readonly enabled:boolean;
+ constructor(enabled=true){this.enabled=enabled;}
  observe(event:Experience):number|undefined{
   if(!this.enabled||this.journal.length>=1000||!valid(event))return;
   const id=this.next++;this.journal.push({id,event:copy(event)});return id;

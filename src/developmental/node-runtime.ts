@@ -50,16 +50,22 @@ export async function openResearchRuntime(options: RuntimeOptions) {
       studyTaxonomy(engine, document, curriculum, digest),
     async studyNext(options: {
       topic: string | null; maxBytes: number; curriculum: string;
-      idle: () => boolean; load: (source: string) => Promise<Document>; signal?: AbortSignal;
+      idle: () => boolean; load: (source: string, signal?: AbortSignal) => Promise<Document>; signal?: AbortSignal;
     }) {
       if (!options.idle() || options.signal?.aborted) return null;
       const item = engine.nextStudy(options.topic, options.maxBytes);
       if (!item) return null;
-      const document = await options.load(item.id);
-      if (!options.idle() || options.signal?.aborted) return null;
-      if (document.source !== item.id || typeof document.text !== "string" ||
-          Buffer.byteLength(document.text) > options.maxBytes) throw Error("Document outside study budget");
-      return studyTaxonomy(engine, { ...document, curriculumItem: item.id }, options.curriculum, digest);
+      try {
+        const document = await options.load(item.id, options.signal);
+        if (!options.idle() || options.signal?.aborted) return null;
+        if (document.source !== item.id || typeof document.text !== "string" ||
+            Buffer.byteLength(document.text) > options.maxBytes) throw Error("Document outside study budget");
+        return await studyTaxonomy(engine, { ...document, curriculumItem: item.id }, options.curriculum, digest,
+          () => options.idle() && !options.signal?.aborted);
+      } catch (error) {
+        if (options.idle() && !options.signal?.aborted) await engine.recordFailedStudy(item.id);
+        throw error;
+      }
     },
     close() {
       engine.setMentor();
@@ -89,7 +95,11 @@ export async function openResearchRuntime(options: RuntimeOptions) {
       try {
         switch (mode) {
           case "awake": return { gap: engine.nextGap() };
-          case "study": return await runtime.studyNext({ ...options, idle });
+          case "study": {
+            const deadline = AbortSignal.timeout(options.maxMillis);
+            const signal = options.signal ? AbortSignal.any([options.signal,deadline]) : deadline;
+            return await runtime.studyNext({ ...options, idle, signal });
+          }
           case "practice": return engine.nextExercise();
           case "reflect": {
             const snapshot = engine.exportSnapshot();

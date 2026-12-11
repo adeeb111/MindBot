@@ -15,7 +15,8 @@ export function extractStudyClaim(line:string,evidence:Evidence):Claim|undefined
 }
 export class Scholar{
  private sources=new Map<string,Source>();
- constructor(private readonly learning=true){}
+ private readonly learning:boolean;
+ constructor(learning=true){this.learning=learning;}
  // Caller grants access explicitly and supplies extracted text, not a path.
  add(doc:StudyDoc):void{
   if(!doc.id||doc.id.length>128||!doc.revision||doc.revision.length>128||doc.text.length>65536)throw new Error("Invalid document");

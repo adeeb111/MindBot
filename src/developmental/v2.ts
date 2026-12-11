@@ -1,3 +1,6 @@
+import { Growth, type Act } from "./growth.ts";
+import { assessCalibration } from "./calibration.ts";
+import { resolveIdentity } from "./identity.ts";
 import { learnProcedure } from "./procedure.ts";
 import { factMeaning, meaningKey } from "./evidence.ts";
 import { learnConstructions, matchConstruction, renderQuestion } from "./constructions.ts";
@@ -9,7 +12,7 @@ import { taxonomyProof, verifyTaxonomyProof, type TaxonomyProof } from "./taxono
 export type { Atom } from "./mir.ts";
 export type Rule={premise:Atom;conclusion:Atom;when?:{slot:number;equals:string}};
 export type Lesson={id:string;positive:boolean;before:Atom;after:Atom};
-export type Provenance = { origin: string; observedAt: number; extraction: "manual" | "adapter"; scope: string };
+export type Provenance = { extractionConfidence?: number; authority?: string; origin: string; observedAt: number; extraction: "manual" | "adapter"; scope: string };
 export type Fact={provenance?:Provenance;id:string;source:string;revision:string;atom:Atom;negative:boolean;span?:string};
 export type SourceRevision={source:string;revision:string;digest:string};
 export type EvidenceRef={source:string;revision:string;id:string};
@@ -37,7 +40,12 @@ function fact(f:Fact){
  const keys=["id","source","revision","atom","negative"];
  if (Object.hasOwn(f, "provenance")) {
   const record = f.provenance;
-  if (!record || !fields(record, "origin", "observedAt", "extraction", "scope") ||
+  if (!record || !fields(record, "origin", "observedAt", "extraction", "scope",
+      ...(Object.hasOwn(record,"authority") ? ["authority"] : []),
+      ...(Object.hasOwn(record,"extractionConfidence") ? ["extractionConfidence"] : [])) ||
+      (Object.hasOwn(record,"authority") && !token(record.authority)) ||
+      (Object.hasOwn(record,"extractionConfidence") && (typeof record.extractionConfidence !== "number" ||
+        !Number.isFinite(record.extractionConfidence) || record.extractionConfidence < 0 || record.extractionConfidence > 1)) ||
       !token(record.origin) || !token(record.scope) || !Number.isSafeInteger(record.observedAt) ||
       record.observedAt < 0 || !["manual", "adapter"].includes(record.extraction)) throw Error("Invalid fact provenance");
   keys.push("provenance");
@@ -316,6 +324,13 @@ export class MindBotV2 {
    state.curriculum = queue.snapshot();
   });
  }
+ async recordFailedStudy(id: string) {
+  if (!token(id)) throw Error("Invalid study identity");
+  await this.change(state => {
+   const entry = state.curriculum?.find(row => row.item.id === id);
+   if (entry && !entry.studied && entry.attempts < 3) entry.attempts++;
+  });
+ }
  nextStudy(topic: string | null, maxBytes: number) {
   const queue = new Cortex();
   queue.restore(this.state.curriculum ?? []);
@@ -406,6 +421,24 @@ export class MindBotV2 {
   if (!token(source)) throw Error("Invalid source");
   return copy((this.state.meanings ?? []).filter(record => record.source === source));
  }
+ assessSource(scope: string, authority: string, since: number, cases: Parameters<typeof assessCalibration>[0]) {
+  if (!token(scope) || !token(authority) || !Number.isSafeInteger(since) || since < 0) throw Error("Invalid authority scope");
+  const estimates = new Map<string, {positive:boolean; negative:boolean; confidence:number|null}>();
+  for (const fact of this.state.facts) {
+   const meta = fact.provenance;
+   if (!meta || meta.scope !== scope || meta.authority !== authority || meta.observedAt < since) continue;
+   const id = key(fact.atom);
+   const entry = estimates.get(id) ?? {positive:false, negative:false, confidence:null};
+   if (fact.negative) entry.negative = true; else entry.positive = true;
+   if (meta.extractionConfidence !== undefined) entry.confidence = Math.min(entry.confidence ?? 1,meta.extractionConfidence);
+   estimates.set(id,entry);
+  }
+  return assessCalibration(cases,query => {
+   const entry = estimates.get(key(query));
+   return {state: !entry ? "unknown" : entry.negative && entry.positive ? "conflicting" :
+    entry.positive ? "positive-support" : "negative-support", confidence:entry?.confidence ?? null};
+  });
+ }
  inspectOrigins(a: Atom, scope?: string) {
   atom(a);
   if (scope !== undefined && !token(scope)) throw Error("Invalid evidence scope");
@@ -463,6 +496,30 @@ export class MindBotV2 {
    if (!fact || fact.negative || this.report(fact.atom).state !== "positive-support") throw Error("Unsupported clause source");
    (state.clauses ??= []).push({ ...copy(evidence), clause: copy(clause) });
   });
+ }
+ experience(scope: string) {
+  if (!token(scope)) throw Error("Invalid experience scope");
+  const growth = new Growth();
+  const seen = new Set<string>();
+  for (const fact of this.state.facts) {
+   if (fact.provenance?.scope !== scope) continue;
+   const identity = JSON.stringify([fact.provenance.origin, key(fact.atom),fact.negative]);
+   if (seen.has(identity)) continue;
+   seen.add(identity);
+   const args = fact.atom.args;
+   if (fact.atom.relation === "dialogue-feedback" && args.length === 2 &&
+       ["acknowledge","clarify","answer","close"].includes(args[1])) {
+    growth.observe({kind:"feedback",context:args[0],act:args[1] as Act,reward:fact.negative ? -1 : 1});
+   } else if (fact.atom.relation === "language-example" && args.length === 4) {
+    if (fact.negative) growth.observe({kind:"reject",text:args[0]});
+    else growth.observe({kind:"language",example:{text:args[0],relation:args[1],subject:args[2],object:args[3]}});
+   }
+  }
+  growth.sleep(1000);
+  return growth;
+ }
+ resolveLabel(scope: string, label: string) {
+  return resolveIdentity(this.state.facts,scope,label);
  }
  describeConcept(category: string, scope: string) {
   if (!token(category) || !token(scope)) throw Error("Invalid concept identity");

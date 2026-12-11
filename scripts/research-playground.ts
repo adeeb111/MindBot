@@ -26,6 +26,8 @@ async function execute(line: string): Promise<unknown> {
         "genesis",
         "spatial JSON with left and right positions",
         "phrase JSON with atom and scope",
+        "reflect-dialogue JSON with context and scope",
+        "identity JSON with label and scope",
         "concept JSON with category and scope",
         "consolidate",
         "artifact JSON rule evidence",
@@ -69,6 +71,15 @@ async function execute(line: string): Promise<unknown> {
     case "phrase": {
       const {atom,scope} = payload<{atom: Atom; scope: string}>(text);
       return engine.phraseQuestion(atom, scope);
+    }
+    case "reflect-dialogue": {
+      const {context,scope} = payload<{context:string;scope:string}>(text);
+      const growth = engine.experience(scope);
+      return {act:growth.choose(context), experience:growth.stats()};
+    }
+    case "identity": {
+      const {label, scope} = payload<{label:string; scope:string}>(text);
+      return engine.resolveLabel(scope,label);
     }
     case "concept": {
       const { category, scope } = payload<{category: string; scope: string}>(text);
