@@ -235,3 +235,28 @@ Still open, and why:
   or the chat page, so the Academy scores don't use them yet.
 - A run on real 4 GB dual-core hardware; product integration in PDFBrick and the other apps; examiner custody on a
   separate account or machine. None can be done from this repo.
+
+## Wired into Ask (11 December 2026, branch work/integrate)
+
+Now used by the ordinary Ask turn (chat.respond), only when the old path has nothing ("none") and every file
+arrived:
+- **Built-in knowledge** (src/general.ts). The seven education packages that hold facts are installed, pinned to
+  education/manifest.json, into one read-only MindBotV2 kept in memory, built on first use (about 0.25 s once, about
+  6 MB), never at import. A strict reader driven by a table of wordings answers capitals, located-in, borders, days in
+  a month, stands-for, chemical symbols and formulas, atomic numbers, moons, young and sounds of animals, opposites,
+  next and previous day or month, default ports, sides, used-for, "is X a Y" (member and subclass) and superlatives
+  ("the largest planet"). It answers only on positive-support, or negative-support for a yes or no, names the
+  package, and follows on ("and Japan?"). "Where did that come from?" names the package. Files always win.
+- **General rules** (src/reason.ts reasonGeneric, on developmental/reasoning.ts deduce): a place in a place, a capital
+  is in its country, a part of a part, a member of a kind of a kind, where you live or come from. Over what you said
+  (in reasonOf, before files) and the packages (after files). Only proofs that take a rule, denials block, bounded to
+  240 linked facts and deduce's step budget.
+- **SpaceStore** (developmental/space-store.ts): a V2 snapshot in localStorage through space.ts, one writer per key,
+  the default store of createMindBot's research option when no engine is given. No migration, no dual writes.
+
+Measured: Ask Academy open 180, sealed 106; Conversation Academy open 52/52, sealed 46/52; all unchanged (the
+academies ask almost nothing a package answers). New open benchmark tests/knowledge: 49/49 (8/49 before). Chat turn
+p95 about 2.3 ms (2.0 before). Site bundle +238 KB (the package data).
+
+Not wired yet: the English lessons package (language only, the costliest to install), the compiler, scholar,
+conversation, procedures, mentor and grammar modules, and package answers when files give only a "closest" match.

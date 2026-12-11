@@ -40,13 +40,23 @@ function inTurn<T>(host: Host, space: string, work: () => Promise<T>): Promise<T
 export function createMindBot(o: {
   host?: Host;
   space?: string;
-  research?: { engine: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void>; prepare?: () => Promise<void>; sourceName?: (id: string) => string };
+  /** The research engine (V2). Without `engine`, one is made on first use, kept in this MindBot's namespace through
+   *  space.ts (developmental/space-store.ts). */
+  research?: { engine?: MindBotV2; curriculum: string; conversation?: boolean; refresh?: () => Promise<void>; prepare?: () => Promise<void>; sourceName?: (id: string) => string };
   /** limits for indexing (developmental/restraint.ts DEFAULT_INDEX_POLICY: 7 days between full indexes, small caps) */
   indexing?: Partial<IndexPolicy>;
 } = {}): MindBot {
   const host = o.host ?? {}, space = o.space ?? 'mindbot';
   const research = o.research;
   let dialogue: ResearchDialogue | undefined;
+  /* the engine given, or one kept under this MindBot's namespace, made and opened the first time it is needed */
+  let made: Promise<MindBotV2> | undefined;
+  const engine = (): Promise<MindBotV2> => research?.engine ? Promise.resolve(research.engine) : made ??= (async () => {
+    const [{ MindBotV2 }, { SpaceStore }] = await Promise.all([import('./developmental/v2'), import('./developmental/space-store')]);
+    const mind = new MindBotV2(new SpaceStore({ space }));
+    await mind.open();
+    return mind;
+  })().catch(error => { made = undefined; throw error; });
   let indexer: Indexer | undefined;
   const indexing = () => indexer ??= new Indexer({
     namespace: space, policy: o.indexing,
@@ -62,10 +72,12 @@ export function createMindBot(o: {
     feedback: (reply, up) => inTurn(host, space, async () => { rate(reply, up); }),
     forget: () => inTurn(host, space, async () => {
       await research?.refresh?.();
-      await research?.engine.clear();
+      if (research?.engine || made) await (await engine()).clear();
       dialogue?.reset();
       local.clear();
       session.clear();
+      /* (a made engine keeps its memory in the namespace just cleared: it reads it again, empty, so it may save) */
+      if (made && !research?.engine) await made.then(m => m.open()).catch(() => undefined);
       indexing().forget();
       try { indexedDB.deleteDatabase(`${space}-ask`); } catch { /* none */ }
     }),
@@ -82,9 +94,11 @@ export function createMindBot(o: {
       dialogue?.reset();
       return original;
     }
+    let mind: MindBotV2;
+    try { mind = await engine(); } catch (error) { if (original) return original; throw error; }
     if (!dialogue) {
       const { ResearchDialogue } = await import('./developmental/dialogue');
-      dialogue = new ResearchDialogue(research.engine, research.curriculum);
+      dialogue = new ResearchDialogue(mind, research.curriculum);
     }
     try {
       await research.refresh?.();
@@ -96,7 +110,7 @@ export function createMindBot(o: {
     if (explicit) {
       const request = text.slice('/study '.length).trim();
       const { handleStudyCommand } = await import('./developmental/commands');
-      const message = await handleStudyCommand(research.engine, research.curriculum, request);
+      const message = await handleStudyCommand(mind, research.curriculum, request);
       if (message !== undefined) { dialogue.reset(); return { kind: 'say', text: message }; }
       const setting = /^remember my ([a-z][a-z -]{0,39}) is (.{1,128})$/i.exec(request);
       const recall = /^what is my ([a-z][a-z -]{0,39})\?$/i.exec(request);
@@ -105,8 +119,8 @@ export function createMindBot(o: {
       if (name) {
         dialogue.reset();
         const scope = research.curriculum;
-        if (setting || remove) await research.engine.setPreference(scope, name, setting ? setting[2] : null);
-        const value = research.engine.preference(scope, name);
+        if (setting || remove) await mind.setPreference(scope, name, setting ? setting[2] : null);
+        const value = mind.preference(scope, name);
         return { kind: 'say', text: remove ? 'I forgot your ' + name + ' preference.' :
           value ? 'Your ' + name + ' is ' + value + '.' : 'I have no saved preference for ' + name + '.' };
       }
