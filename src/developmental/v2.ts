@@ -1,3 +1,4 @@
+import { realizeMeaning } from "./realization.ts";
 import { Growth, type Act } from "./growth.ts";
 import { assessCalibration } from "./calibration.ts";
 import { resolveIdentity } from "./identity.ts";
@@ -398,6 +399,11 @@ export class MindBotV2 {
    if (roundTrip && key(roundTrip) === key(meaning)) return { text, evidence: rule.evidence };
   }
   return null;
+ }
+ explainMeaning(meaning: Meaning) {
+  const evidence = this.inspectMeaning(meaning);
+  const text = evidence.state === "positive-support" ? realizeMeaning(meaning) : null;
+  return {text,...evidence};
  }
  inspectMeaning(question: Meaning) {
   if (!validateMeaning(question) || question.proposition.kind !== "statement") throw Error("Expected scoped statement");

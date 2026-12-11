@@ -61,7 +61,7 @@ async function execute(line: string): Promise<unknown> {
     case "next-study":
       return engine.nextStudy(text || null, 65536);
     case "meaning-query":
-      return engine.inspectMeaning(payload<Meaning>(text));
+      return engine.explainMeaning(payload<Meaning>(text));
     case "meanings":
       return engine.readMeanings(payload<string>(text));
     case "consolidate":

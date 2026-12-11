@@ -1,3 +1,4 @@
+import type { SemanticMemory } from "./semantic.ts";
 import { openResourceReader } from "./resource-reader.ts";
 import { connectTeacher, type TeacherEndpoint } from "./teacher-endpoint.ts";
 import { openQualification, type ReleasePolicy } from "./qualification.ts";
@@ -44,6 +45,11 @@ export async function openResearchRuntime(options: RuntimeOptions) {
     dependents: (source: string, revision: string, evidence: string) => store.dependents(source, revision, evidence),
     qualifiedQuery: options.releases ? openQualification(engine, namespace, options.releases) : undefined,
     cortex: new Cortex(),
+    importSemanticSource(memory: SemanticMemory, source: string, revision: string) {
+      const records = memory.exportSource(source,revision);
+      const meanings = records.map(record => ({...record,source,revision}));
+      return engine.replaceSource({source,revision,digest:digest(JSON.stringify(records))},[],meanings);
+    },
     ingest: (document: Document, extract: (text: string) => readonly Extraction[]) =>
       studyDocument(engine, document, digest, extract),
     studyTaxonomy: (document: Document, curriculum: string) =>
