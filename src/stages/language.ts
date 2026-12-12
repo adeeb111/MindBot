@@ -25,7 +25,41 @@ type Words = {
   names: Record<string, string>; kinds: Record<string, [string, 'm' | 'f' | 'n']>;
   ask: { where: string[]; what: string[]; capital: string[]; in: string[]; is: string[] };
   yes: string; no: string; source: string; inEnglish: string; cannot: string; and: string; but: string;
+  /** the article a name takes ("la France", "o Brasil"), by id; a name without one takes none */
+  articles?: Record<string, string>;
 };
+
+/* The articles French and Portuguese put before a country or continent: at the start of the sentence ("La France
+   est…"), after "de" (du, de la, de l', des; do, da, dos, das) and after "en"/"em" (au, aux, en; no, na, nos, nas).
+   The grammar packs say names bare; this puts back what a speaker says. */
+export function withArticles(lang: string, w: Words, sentence: string, ids: string[]): string {
+  const art = w.articles;
+  if (!art || (lang !== 'fr' && lang !== 'pt')) return sentence;
+  let out = sentence;
+  for (const id of ids) {
+    const a = art[id], n = w.names[id];
+    if (!a || !n) continue;
+    const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+    const bare = a === "l'" ? `l'${n}` : `${a} ${n}`;
+    if (lang === 'fr') {
+      const de = a === 'le' ? `du ${n}` : a === 'les' ? `des ${n}` : `de ${bare}`;
+      const en = a === 'le' ? `au ${n}` : a === 'les' ? `aux ${n}` : `en ${n}`;
+      out = out.replace(new RegExp(`(^|[\\s(])(?:de\\s+|d')${esc}(?=$|[\\s.,;])`, 'gu'), `$1${de}`)
+        .replace(new RegExp(`(^|\\s)en\\s+${esc}(?=$|[\\s.,;])`, 'gu'), `$1${en}`)
+        .replace(new RegExp(`^${esc}(?=\\s)`, 'u'), cap(bare));
+      /* (a plural subject takes a plural verb: "Les États-Unis sont un pays et sont en Amérique du Nord") */
+      if (a === 'les' && out.startsWith(cap(bare))) out = out.replace(/\best\b/g, 'sont');
+    } else {
+      const de = `d${a} ${n}`, em = `n${a} ${n}`;
+      out = out.replace(new RegExp(`(^|\\s)de\\s+${esc}(?=$|[\\s.,;])`, 'gu'), `$1${de}`)
+        .replace(new RegExp(`(^|\\s)em\\s+${esc}(?=$|[\\s.,;])`, 'gu'), `$1${em}`)
+        .replace(new RegExp(`^${esc}(?=\\s)`, 'u'), cap(bare));
+      if (a === 'os' && out.startsWith(cap(bare))) out = out.replace(/(^|\s)é(?=\s)/g, '$1são').replace(/(^|\s)está(?=\s|$)/g, '$1estão');
+    }
+  }
+  return out;
+}
 const WORDS: Record<string, () => Promise<{ default: unknown }>> = {
   es: () => import('./words/es.json', { with: { type: 'json' } }), fr: () => import('./words/fr.json', { with: { type: 'json' } }),
   pt: () => import('./words/pt.json', { with: { type: 'json' } }), ru: () => import('./words/ru.json', { with: { type: 'json' } }),
@@ -79,6 +113,8 @@ type Read = { names: string[]; kinds: string[]; where: boolean; what: boolean; c
 function read(lang: string, w: Words, pack: AnyPack, text: string, lemmas: (t: string) => string[]): Read {
   const spaced = lang !== 'zh';
   let t = ' ' + fold(text).replace(PUNCT, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  /* French and Italian-style elision: "l'Allemagne" is "l' allemagne", so the name is a word of its own */
+  if (lang === 'fr') t = t.replace(/(\s)(l|d|j|n|s|c|qu)['\u2019](?=\p{L})/gu, "$1$2' ");
   const found: { id: string; at: number }[] = [];
   /* names first, longest first, each taken out once found ("ciudad de méxico" before "méxico") */
   const byLength = Object.entries(w.names).sort((a, b) => b[1].length - a[1].length);
@@ -206,6 +242,7 @@ export const stage: Stage = {
       }
       if (!sentence) { const g = generate(pack, main); sentence = 'error' in g ? null : g.sentence; }
     }
+    if (sentence) sentence = withArticles(lang, w, sentence, hit.atom.args);
     const credit = `${w.source}: ${hit.package.title} (MindBot).`;
     const body = sentence ? `${lead}${sentence} ${credit}` : `${w.inEnglish} ${hit.text}`;
     src.why?.push(`Read as ${pack.name} ("${q}"); answered from MindBot's built-in knowledge (${hit.package.title})${sentence ? ` and said in ${pack.name}` : ', said in English'}.`);

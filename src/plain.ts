@@ -21,6 +21,7 @@ const MATHS = ['sqrt', 'cbrt', 'sin', 'cos', 'tan', 'log', 'ln', 'avg', 'mph', '
    c", "cos" the lettuce); "u", "ur" and "r" are always "you", "your" and "are" in a message to Ask */
 /* everyday chat spellings the tables do not have */
 const MORE: Record<string, string> = {
+  youre: "you're", theyre: "they're", ure: "you're", whos: "who's", hows: "how's", wheres: "where's", thats: "that's", theres: "there's",
   hw: 'how', gud: 'good', gd: 'good', mrng: 'morning', mornin: 'morning', morn: 'morning', nite: 'night', gm: 'good morning', gn: 'good night',
   helo: 'hello', hii: 'hi', hiii: 'hi', heyy: 'hey', heyyy: 'hey', tnx: 'thanks', thnx: 'thanks', tnks: 'thanks', thanx: 'thanks', thnks: 'thanks', tq: 'thank you',
   wat: 'what', wht: 'what', wats: "what's", whts: "what's", bcz: 'because', bcoz: 'because', coz: 'because', becoz: 'because', chek: 'check', chk: 'check',
@@ -178,6 +179,9 @@ export function plain(text: string): Plain {
     if (/^\p{Lu}/u.test(tok) && at > 0 && !/[.!?]\s*$/.test(s.slice(0, at))) return tok;
     const w = tok.toLowerCase().replace(/\u2019/g, "'"), bare = w.replace(/'/g, '');
     if (t.keep.has(w) || t.keep.has(bare)) return tok;
+    /* a word with its ending after an apostrophe ("you're", "they've", "Anna's") is written as meant: without the
+       apostrophe it may look like a slip of another word ("youre" is one letter from "your") */
+    if (/^[a-z]+'(?:re|ve|ll|d|s|m|t)$/.test(w) && !t.fix.has(w)) return tok;
     let to = t.fix.get(w) ?? t.fix.get(bare) ?? null;
     if (!to && !t.known.has(bare)) to = unstretch(bare, t) ?? slip(bare, t);
     if (!to || to === w) return tok;

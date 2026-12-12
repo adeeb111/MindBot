@@ -57,6 +57,7 @@ const HOLIDAY: [string, RegExp][] = [
 const MISC: [string, RegExp][] = [
   ['joke', /\b(tell me a joke|say something funny|make me laugh|know any jokes)\b/i],
   ['praise', /^\s*(you(?:'?re| are) (?:(?:pretty|so|really|very|quite) )?(?:the best|great|awesome|smart|clever|amazing|brilliant|helpful|good|a genius|a lifesaver)|(?:this|that) (?:was|is) (?:helpful|great|perfect)|good (?:job|bot|work)|nice (?:work|one)|well done|love (?:you|it))\b/i],
+  ['welcome', /^\s*(?:(?:you'?re|your|ur|u r)\s+(?:very\s+|most\s+)?welcome|no\s+(?:problem|worries)|np|anytime|any\s+time)\s*[.!]*\s*$/i],
   ['thanks', /^\s*(thanks?(?: you)?(?: so much| a lot)?|thx|ty|cheers)\s*[.!]*\s*$/i],
   ['bye', /^\s*(bye|good ?night|see you(?: tomorrow| later)?|see ya|later|signing off|logging off|i'?m (?:off|done) for (?:the )?(?:day|today|now))\b/i],
   ['food', /\b(hungry|lunch (?:time|break)|going (?:for|to) (?:lunch|eat|coffee)|coffee break|need (?:a )?coffee)\b/i],
@@ -164,6 +165,7 @@ export const SAY: Record<string, string[]> = {
   who: ['Not a person: a program. But I remember what you teach me.', 'A program, not a person. I learn from what you tell me and the files you give me.'],
   frust: ['That sounds frustrating. Let\'s take a look.', 'I know, that\'s annoying. Let\'s sort it out.', 'Let\'s get to the bottom of it.'],
   tired: ['Sounds like a long day. Take a break if you can.', 'That sounds tiring. Go easy on yourself today, {addr}.', 'Rest when you can. I\'m here if you need anything.'],
+  welcome: ['Ha, thanks.', 'Kind of you.'],
   sad: ['I\'m sorry you\'re feeling that way, {addr}. Do you want to talk about it, or would something else help?', 'That sounds hard. I\'m here if you want to say more.'],
   angry: ['That sounds really frustrating. Want to tell me what happened?', 'Fair enough to be angry about that. What happened?'],
   stress: ['Long day, I know. Let\'s make it smaller. Start with one thing, and I\'ll find it.', 'That sounds like a lot. One step at a time: what\'s the first thing you need?'],

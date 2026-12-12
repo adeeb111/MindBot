@@ -20,11 +20,12 @@ import { formulaOf, calculate } from './calc';
 import { aboutCode, devSystem } from './packs';
 import { commandsFor } from './commands';
 import { KEYS, store, clearPart, teaching, teach, spelledOut, usedFor, wrongFor, pins } from './memory';
-import { askOf, filterBy, totals, KIND_LABEL, showMoney, planOf, runPlan, type Facts } from './ontology';
+import { askOf, filterBy, totals, settledBy, KIND_LABEL, showMoney, planOf, runPlan, type Facts } from './ontology';
 import { isPack } from './packs';
 import { docAsk, partOf, summarize, inOwnWords, type Here } from './here';
 import type { WorkStep, Kind } from './host';
 import { dateText, numText } from './fmt';
+import { datesIn } from './when';
 
 export interface Cite { path: string; name: string; where: string; page?: number; /** the file's version when it was cited */ ver?: number; /** what the file is and holds ("Invoice · Acme Ltd · $3,100.00 · 4 Mar 2026") */ facts?: string; /** the line the answer came from, to mark when the file opens */ quote?: string; /** text a reader may not see on that page */ hidden?: 'invisible' | 'white' | 'aimed' }
 export type Reply = ({
@@ -365,8 +366,9 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     if (/\b(?:pay|paid)\b/i.test(t)) { const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text }))); const pd = lines.length ? R.paidOf(t, lines) : null; if (pd) { note('Paid only when a file says so; a bill alone is not a payment.'); return { kind: 'answer', text: pd.text, cites: pd.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; } }
     if (/\b(?:plus|minus|together|combined|altogether|difference|which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)|(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than)\b/i.test(t)) {
-      (await import('./store')).sync(await src.docs().catch(() => []));
-      const fm = R.fileMath(t);
+      const ds = await src.docs().catch(() => []);
+      (await import('./store')).sync(ds);
+      const fm = R.fileMath(t, ds.filter(d => !d.path.startsWith('pack:')));
       if (fm) { note('Each amount is the file\'s own; the sum or comparison is worked out exactly.'); return { kind: 'answer', text: fm.text, cites: fm.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; }
     }
   }
@@ -463,6 +465,17 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   if (pk && /^\s*(?:no|nope|nah|don'?t|no thanks|n)\s*[.!]*\s*$/i.test(t)) { M0.clearKeep(); return { kind: 'say', text: "Okay, I won't keep it." }; }
   const perm = /^\s*(?:always remember (?:the )?people(?: i mention)?|remember people automatically)\s*[.!]*\s*$/i.test(t) ? 'always' : /^\s*(?:never remember (?:the )?people(?: i mention)?|don'?t remember people)\s*[.!]*\s*$/i.test(t) ? 'never' : /^\s*ask (?:me )?before (?:you )?remember(?:ing)? people\s*[.!]*\s*$/i.test(t) ? 'ask' : null;
   if (perm) { M0.setKeepPeople(perm); return { kind: 'say', text: perm === 'always' ? "Okay, I'll remember people you mention, and you can remove them in Memory." : perm === 'never' ? "Okay, I won't remember people you mention." : "Okay, I'll ask first." }; }
+  /* "what reminders do I have?", "when is my birthday?" (said as "on Oct 22 wish me…"): what you set, said back */
+  if (src.whole !== false && /^\s*(?:what|which)\s+reminders?\s+(?:do\s+i\s+have|have\s+i\s+set|are\s+(?:there|set|on))|^\s*(?:show|list)\s+(?:me\s+)?(?:my\s+|all\s+)?reminders|^\s*(?:my\s+)?reminders\s*\??\s*$|^\s*do\s+i\s+have\s+any\s+reminders/i.test(t)) {
+    const rs = V.reminders(), dated = V.told(T.sayDate).filter(x => x.q.startsWith('wish ') && /^Remind me/.test(x.label));
+    note('Your reminders, as you set them.');
+    return { kind: 'say', text: rs.length || dated.length ? `Your reminders:\n${[...rs.map(r => `· ${V.ruleSay(r.e.rule)} at ${r.e.at}: ${r.e.what}`), ...dated.map(x => `· ${x.label.replace(/^Remind me:?\s*/, '')}`)].join('\n')}\nRemove any of them in Memory.` : 'You have no reminders. Say "remind me every day at 9am to …" to set one.' };
+  }
+  if (src.whole !== false && /^\s*when\s+(?:is|was)\s+my\s+(?:birthday|b-?day)\s*\??\s*$/i.test(t)) {
+    const b = V.lifeGet('birthday'), w = V.told(T.sayDate).find(x => x.q.startsWith('wish ') && /birthday/i.test(x.label));
+    if (b) { note('Your birthday, as you told it.'); return { kind: 'say', text: `Your birthday is ${T.sayDate(b.a)}.` }; }
+    if (w) { note('From the birthday wish you set.'); return { kind: 'say', text: `You asked me to wish you a happy birthday on ${T.sayDate(w.q.slice(5))}, so I take that as your birthday.` }; }
+  }
   const ins = src.whole === false ? null : V.instruction(t, T.lastKey(), T.mdOf);
   if (ins) { note('Read as something you told Ask about how it talks, or a date to remember.'); return toldAsk(ins, T, V); }
   if (H.ASKS_LEARNED.test(t)) {
@@ -532,8 +545,11 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
       else if (said.act === 'doubt' || said.act === 'clarify') {
         /* "are you sure?": the last question answered again from the files, checked again, with its sources */
         if (!src.prev) return { kind: 'say', text: T.pick(`${said.act}_none`) };
-        const again = await answerTo(src.prev, src);
-        return { ...again, lead: T.pick(said.act) } as Reply;
+        /* (the whole way again, so a sum, a fact you stated or one MindBot knows is checked as well as a file) */
+        const again = await respondGuarded(src.prev, { ...src, prev: undefined, why: [] });
+        if (again.kind === 'none') return { kind: 'say', text: 'I still can\'t answer that.', lead: 'I checked again.' };
+        const files = ('cites' in again && (again as { cites?: Cite[] }).cites?.some(c => !c.path.startsWith('pack:'))) || again.kind === 'sum';
+        return { ...again, lead: files ? T.pick(said.act) : 'I checked again:' } as Reply;
       }
     }
     if (talk) { note('Read as small talk: a fixed line, chosen by what was said.'); return { kind: 'say', text: g && !T.techy(g.rest) ? `${g.line.replace(/\.$/, '!')} ${talk.text}` : talk.text }; }
@@ -612,7 +628,7 @@ function toldAsk(ins: import('./voice').Instruction, T: typeof import('./talk'),
   if (ins.kind === 'every') {
     const q = `every ${Date.now()}`;
     V.lifeSet(q, JSON.stringify(ins.every));
-    return { kind: 'say', text: `Got it. I'll remind you ${V.ruleSay(ins.every.rule)} at ${ins.every.at}: ${ins.every.what.replace(/[.!]+$/, '')}. Only while PDFBrick is open; if it's closed then, I'll tell you when you open it that day.`, undo: { q } };
+    return { kind: 'say', text: `Got it. I'll remind you ${V.ruleSay(ins.every.rule)} at ${ins.every.at}: ${ins.every.what.replace(/[.!]+$/, '')}. Only while the app is open; if it's closed then, I'll tell you when you open it that day.`, undo: { q } };
   }
   /* a date: every year, or (a reminder, or "just this year") once, on its next coming */
   const now = new Date(), q = `wish ${ins.md}`, prev = was(q);
@@ -706,7 +722,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
       const own = !said.plain && src.model && src.ask ? await answer(text, Object.assign([...said.cites], { fixed: [] }), src.ask, null, devSystem(), { before: src.before, passages: src.passages, length: src.length }) : null;
       const model = own?.from === 'model';
       if (own) note(model ? 'The model wrote it from those parts; its numbers and quotes were checked against them.' : 'The model\'s version did not check out, so the part is shown as written.');
-      return { kind: 'answer', text: model ? own.text : said.text, cites: (model ? own.cites : said.cites).map(cite), from: model ? 'model' : 'files', fixed: [], state: model ? 'inferred' : 'verified', checks: [{ label: 'From PDFBrick\'s own documents and code, as of this version', ok: true }] };
+      return { kind: 'answer', text: model ? own.text : said.text, cites: (model ? own.cites : said.cites).map(cite), from: model ? 'model' : 'files', fixed: [], state: model ? 'inferred' : 'verified', checks: [{ label: 'From the app\'s own documents and code, as of this version', ok: true }] };
     }
     note('The app\'s own documents do not say, so I searched your files and the guides.');
   }
@@ -829,10 +845,16 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   const mine = docs.filter(d => !isPack(d.path));
   /* "summarize the staff handbook": a file of your folders named in full */
   if (docAsk(text)?.kind === 'summary') {
-    const about = terms(text).filter(w => !SUMMING.has(w)), fits = about.length ? mine.filter(d => { const n = terms(d.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ')); return about.every(w => n.includes(w)); }) : [];
+    /* ("summarize invoice-bolt.txt": the file's name as typed, its parts as words) */
+    const about = terms(text.replace(/\.[a-z0-9]{2,5}\b/gi, ' ').replace(/[_-]+/g, ' ')).filter(w => !SUMMING.has(w)), fits = about.length ? mine.filter(d => { const n = terms(d.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ')); return about.every(w => n.includes(w)); }) : [];
     if (fits.length === 1) {
       const d = fits[0], us = d.units.filter(u => u.where !== 'File name');
       const lines = await summarize({ name: d.name, pages: us.length, outline: async () => [], text: async i => us[i]?.text ?? '', go: () => {} }, 'whole').then(l => l.filter(x => !aimedAtAI(x.text)));
+      /* a short file has nothing to leave out: its lines are the summary */
+      if (!lines.length && us.length && us.length <= 12) {
+        note(`${d.name} is short: all ${us.length} of its lines are shown.`);
+        return { kind: 'summary', title: d.name, lines: us.map(u => ({ text: u.text, page: u.page ?? 1 })), from: 'files', file: d.name, path: d.path, at: us.map(u => u.where) };
+      }
       if (lines.length) {
         note(`Summed up ${d.name}: the ${lines.length} sentences that carry most of what it is about, as the file has them (from the pages the index holds).`);
         return { kind: 'summary', title: d.name, lines: lines.map(l => ({ text: l.text, page: us[l.page].page ?? 1 })), from: 'files', file: d.name, path: d.path, at: lines.map(l => us[l.page].where) };
@@ -850,16 +872,36 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     return { kind: 'ranked', op: plan.op, basis: plan.basis, unknown: rows.unknown?.length ? rows.unknown.map(d => ({ path: d.path, name: d.name, where: 'File name' })) : undefined, least: plan.least, steps: plan.steps, rows: rows.map(r => ({ label: r.label, value: r.value, currency: r.currency, files: r.files.slice(0, 12).map(cite) })) };
   }
   /* kinds, names and amounts: the files that fit, or the sum of their totals, worked out by code */
-  const facts = askOf(text, mine, src.now);
+  /* "which invoice is due first?" names more than a kind, so it is not a list: asked of the bills on their own */
+  const dueAsk = /\b(?:invoices?|bills?)\b/i.test(text) && /\bdue\s+(?:first|next|soonest|earliest|last|latest)\b|\b(?:first|next|soonest|earliest)\s+(?:one\s+)?due\b/i.test(text);
+  const facts = askOf(text, mine, src.now) ?? (dueAsk ? { kind: 'invoice' as const, sum: false } : null);
   if (facts) {
     const rows = filterBy(facts, mine);
     note(`Read the facts of each file (kind, names, totals, dates): ${[facts.kind && `kind ${facts.kind}`, facts.party && `from or for ${facts.party}`, facts.over !== undefined && `over ${facts.over}`, facts.under !== undefined && `under ${facts.under}`].filter(Boolean).join(', ') || 'all'} → ${rows.length} file${rows.length === 1 ? '' : 's'}.`);
     if (facts.sum) note('Added up each file\'s own total in code; files without a total are named, not guessed.');
     if (!rows.length) return { kind: 'none', text: 'No file in your indexed folders fits that.', addFolders: true };
+    /* "which invoice is due first?": by the due date each file gives */
+    if (facts.kind === 'invoice' && dueAsk) {
+      const dated = rows.filter(r => r.f.due !== undefined).sort((x, y) => x.f.due! - y.f.due!);
+      if (/\b(?:last|latest)\b/i.test(text)) dated.reverse();
+      if (dated.length) {
+        const say = (r: { d: Doc; f: Facts }) => `${r.d.name} on ${dateText(new Date(r.f.due!), 'en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}${r.f.total ? ` (${showMoney(r.f.total)}${r.f.parties[0] ? `, ${r.f.parties[0]}` : ''})` : ''}`;
+        note(`Ordered ${dated.length} invoice${dated.length === 1 ? '' : 's'} by the due date each one gives${rows.length > dated.length ? `; ${rows.length - dated.length} give none` : ''}.`);
+        const [top, ...more] = dated;
+        return { kind: 'answer', text: `${/\b(?:last|latest)\b/i.test(text) ? 'Due last' : 'Due first'}: ${say(top)}.${more.length ? ` Then ${more.slice(0, 3).map(say).join('; ')}.` : ''}`, cites: dated.slice(0, 4).map(r => ({ path: r.d.path, name: r.d.name, where: r.d.units.find(u => /\bdue\b/i.test(u.text) && datesIn(u.text).length)?.where ?? 'File name' })), from: 'files', fixed: [], state: 'verified' } as Reply;
+      }
+    }
     if (facts.sum) {
+      /* what is still owed leaves out an invoice a receipt shows was paid (the same party and amount) */
+      let owedLead: string | undefined;
+      if (facts.owed) {
+        const paid = settledBy(rows, mine);
+        if (paid.size) { owedLead = `Not counting ${[...paid].map(([i, r]) => `${i.name} (${r.name} shows it paid)`).join(', ')}.`; note(owedLead); rows.splice(0, rows.length, ...rows.filter(r => !paid.has(r.d))); }
+        if (!rows.length) return { kind: 'say', text: `Nothing, as far as your files show: every bill has a receipt for the same amount (${[...paid].map(([i, r]) => `${i.name}, paid in ${r.name}`).join('; ')}).` };
+      }
       const t = totals(rows, facts.owed);
       if (facts.owed) note(`Asked what is still owed: each file's balance due line (a paid invoice is 0)${t.noBalance.length ? `; ${t.noBalance.length} file${t.noBalance.length === 1 ? ' has' : 's have'} no balance line, so its total is counted` : ''}.`);
-      if (t.counted.length) return { kind: 'sum', totals: t.byCurrency, rows: t.counted.map(({ d, a: am }) => ({ path: d.path, name: d.name, where: am.where, page: am.page, amount: showMoney(am), facts: factLine({ ...factsFor(rows, d), total: undefined }, d.path) })), without: t.without.map(d => ({ path: d.path, name: d.name, where: 'File name' })), twice: t.twice.map(d => ({ path: d.path, name: d.name, where: 'File name' })), owed: facts.owed || undefined, noBalance: t.noBalance.length ? t.noBalance.map(d => ({ path: d.path, name: d.name, where: 'File name' })) : undefined, mismatch: (await linesOff(t.counted.map(c => c.d))) };
+      if (t.counted.length) return { kind: 'sum', totals: t.byCurrency, rows: t.counted.map(({ d, a: am }) => ({ path: d.path, name: d.name, where: am.where, page: am.page, amount: showMoney(am), facts: factLine({ ...factsFor(rows, d), total: undefined }, d.path) })), without: t.without.map(d => ({ path: d.path, name: d.name, where: 'File name' })), twice: t.twice.map(d => ({ path: d.path, name: d.name, where: 'File name' })), owed: facts.owed || undefined, noBalance: t.noBalance.length ? t.noBalance.map(d => ({ path: d.path, name: d.name, where: 'File name' })) : undefined, mismatch: (await linesOff(t.counted.map(c => c.d))), ...(owedLead ? { lead: owedLead } : {}) };
     }
     return { kind: 'files', text: '', total: rows.length, files: rows.slice(0, 20).map(({ d, f }) => ({ path: d.path, name: d.name, where: f.total?.where ?? 'File name', page: f.total?.page, facts: factLine(f, d.path) })) };
   }
@@ -872,7 +914,8 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     const qT = new Set(terms(query));
     const byName = qT.size ? docs.map(d => { const n = new Set(terms(d.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '))); return { d, n: [...qT].filter(w => n.has(w)).length / qT.size }; }).filter(x => x.n >= 0.66).sort((a, b) => b.n - a.n) : [];
     for (const { d } of byName.slice(0, 8)) { seen.add(d.path); files.push({ path: d.path, name: d.name, where: 'File name' }); }
-    for (const p of ps) if (p.where !== 'File name' && (p.covered >= 0.5 || (p.near ?? 0) >= 0.6) && !seen.has(p.path)) { seen.add(p.path); files.push(cite(p)); }
+    /* (a file whose name has every word asked, "the Bolt invoice", is the one; others that only share a word are not) */
+    if (!byName.some(x => x.n === 1)) for (const p of ps) if (p.where !== 'File name' && (p.covered >= 0.5 || (p.near ?? 0) >= 0.6) && !seen.has(p.path)) { seen.add(p.path); files.push(cite(p)); }
     return files.length ? { kind: 'files', text: files.length === 1 ? 'Found 1 file.' : `Found ${files.length} files.`, files: files.slice(0, 8) } : { kind: 'none', text: 'No file in your indexed folders fits that.', addFolders: true };
   }
 
@@ -962,6 +1005,12 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   }
   /* a name that no file has ("how much did we pay Initech?"): other people's lines are not an answer */
   const nobody = ps.absent.filter(w => [...unsaid.matchAll(/(?<=\S\s+)\p{Lu}[\p{L}\p{N}'’.-]*/gu)].some(m => terms(m[0])[0] === w)).map(w => [...unsaid.matchAll(/\p{Lu}[\p{L}\p{N}]*/gu)].find(m => terms(m[0])[0] === w)?.[0] ?? w);
+  /* "is Kanata in Toronto?" when a file says "Kanata is in Ottawa": not a yes, not a made-up no; what the file says */
+  if (a.found && nobody.length && a.from === 'files' && /^\s*(?:is|are|was|were|does|do|did)\b/i.test(unsaid) && a.cites[0] && !isPack(a.cites[0].path)) {
+    const line = a.text.split('\n')[0];
+    note(`No file has ${nobody.join(', ')}; what the file says about the rest is shown, not taken as a yes or a no.`);
+    return { kind: 'answer', text: `Your files don't say that. ${a.cites[0].name} says: "${line}"`, cites: [{ ...cite(a.cites[0]), quote: line }], from: 'files', fixed: [], state: 'closest' } as Reply;
+  }
   if (a.found && nobody.length && !a.cites.some(p => (p.near ?? 0) >= NEAR_SURE)) { note(`No file has the name ${nobody.join(', ')}, so nothing else is offered as the answer.`); return { kind: 'none', text: NOT_FOUND, addFolders: docs.length > 0 }; }
   if (!a.found) { note(ps.length ? 'Not enough: an answer needs most of the question\'s weight in one place, so I say I could not find it rather than guess.' : 'Nothing matched.'); return docs.length ? { kind: 'none', text: NOT_FOUND, addFolders: true } : { kind: 'none', text: NO_INDEX, addFolders: true }; }
   /* relevant is not answered: a question for an amount, a date or a count needs one in the lines found ("penalties are
@@ -970,7 +1019,21 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     const wants = asksFor(unsaid), said = a.from === 'files' ? a.text : a.cites.map(p => p.text).join('\n');
     const kinds = new Set(valuesIn(said).map(x => x.v.kind));
     const has = wants === 'money' ? kinds.has('money') || kinds.has('number') : wants === 'date' ? kinds.has('date') || /\b(19|20)\d{2}\b/.test(said) || (/\bwhen\b/i.test(unsaid) && timeSaid(said)) : wants === 'count' ? kinds.has('number') || kinds.has('money') || /\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|dozen)\b/i.test(said) : true;
-    if (!has && !a.cites.every(p => isPack(p.path))) {
+    /* the file found is the right one, but its value is on another line ("Invoice from Bolt Inc" found; "Due date:
+       2026-12-20" holds the date): that line, when it shares a word of the question and holds what was asked */
+    let near: { d: Doc; u: Doc['units'][number] } | null = null;
+    if (!has && a.from === 'files' && a.cites[0] && !isPack(a.cites[0].path)) {
+      const d = docs.find(x => x.path === a.cites[0].path), qs = new Set(terms(unsaid));
+      const fits = (u: { text: string }) => { const k = new Set(valuesIn(u.text).map(x => x.v.kind)); return wants === 'money' ? k.has('money') : wants === 'date' ? k.has('date') : wants === 'count' ? k.has('number') || k.has('money') : false; };
+      /* (a word that only names the file, "Bolt" or "invoice" in invoice-bolt.txt, says which file, not which line) */
+      const named = new Set(d ? [...terms(d.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ')), ...terms(d.units[0]?.text ?? '')] : []);
+      const c = (d?.units ?? []).map(u => ({ u, n: terms(u.text).filter(w => qs.has(w)).reduce((n, w) => n + (named.has(w) ? 0.5 : 2), 0) })).filter(x => x.n && fits(x.u)).sort((x, y) => y.n - x.n);
+      if (d && c.length && (c.length === 1 || c[0].n > c[1].n)) near = { d, u: c[0].u };
+    }
+    if (near) {
+      note(`The value is on another line of ${near.d.name}: ${near.u.where}.`);
+      a = { ...a, text: near.u.text, cites: [{ ...a.cites[0], where: near.u.where, page: near.u.page, text: near.u.text }] };
+    } else if (!has && !a.cites.every(p => isPack(p.path))) {
       note(`The lines found mention it but give no ${wants === 'money' ? 'amount' : wants === 'date' ? 'date' : 'number'} (${a.cites[0]?.name ?? 'your files'}), so it is not answered.`);
       return { kind: 'none', text: NOT_FOUND, addFolders: docs.length > 0 };
     }

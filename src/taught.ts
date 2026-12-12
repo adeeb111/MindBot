@@ -18,7 +18,7 @@ export const selfText = async () => (await import('./host')).host().about ?? SEL
 /* what it can do, when no host says otherwise */
 export const CAN = 'I can chat, remember what you tell me (your name, your people, facts about you), answer from files you add and say where the answer came from, work out sums and dates, and say plainly when I don\'t know. Teach me anything: "when I ask X, say Y".';
 export const canText = async () => (await import('./host')).host().help ?? CAN;
-const CAN_Q = /^\W*(?:so\W+)?(?:what\s+(?:can|do)\s+(?:you|u)\s+(?:do|help with)|what\s+are\s+(?:you|u)\s+(?:able\s+to\s+do|good\s+(?:at|for))|how\s+can\s+(?:you|u)\s+help(?:\s+me)?|what\s+do\s+you\s+know\s+how\s+to\s+do|help|help me|what\s+are\s+your\s+(?:skills|features))\W*$/i;
+const CAN_Q = /^\W*(?:so\W+)?(?:what\s+(?:can|do)\s+(?:you|u)\s+(?:do|help with)|what\s+are\s+(?:you|u)\s+(?:able\s+to\s+do|good\s+(?:at|for))|how\s+can\s+(?:you|u)\s+help(?:\s+me)?|what\s+do\s+you\s+know\s+how\s+to\s+do|help|help me|(?:can|could|will|would)\s+(?:you|u)\s+help(?:\s+me)?(?:\s+(?:please|pls|out))?|i\s+need\s+(?:some\s+)?help|what\s+are\s+your\s+(?:skills|features))\W*$/i;
 export const canQuestion = (text: string) => CAN_Q.test(text.trim().replace(/[\u2019`]/g, '\''));
 export const TEACH_HINT = 'I still can\'t answer that. To teach me, say: when I ask that, say \u2026 (your answer).';
 export const TAUGHT_WHICH = 'Which question? Say: when I ask "\u2026", say \u2026 (your answer).';

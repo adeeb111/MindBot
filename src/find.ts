@@ -403,6 +403,8 @@ export function intent(text: string, hasSteps: boolean): Intent {
   const s = text.trim().toLowerCase();
   if (/^(hi|hello|hey|salam|thanks|thank you|thx|ok|okay|good (morning|evening|afternoon))\b[!. ]*$/.test(s)) return 'hello';
   if (/^(help|what can you do|how do (i|you) use|how does this work)\b/.test(s)) return 'help';
+  /* "where is Kanata?" asks about a place or a name, "where is the lease?" for a file */
+  if (/^where(?:\s+is|\s+are|'s)\s+\p{Lu}/u.test(text.trim()) && !/\b(?:files?|docs?|documents?|pdfs?|invoices?|leases?|contracts?|receipts?|reports?|folders?|scans?|statements?|letters?)\b|\.[a-z]{2,4}\b/i.test(text)) return 'ask';
   if (/^(find|show me|open|where is|where are|look for|search for|locate|which files?)\b/.test(s) && !hasSteps) return 'find';
   const question = /\?\s*$/.test(s) || /^(what|when|where|who|whom|whose|which|why|how|is|are|was|were|did|do|does|has|have|had|should|will|would|tell me|summari[sz]e|explain)\b/.test(s);
   /* asking for it to be done ("can you combine...", "please make...") is doing; asking about it is a question */

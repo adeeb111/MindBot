@@ -85,5 +85,28 @@
 "inEnglish": "Ainda não sei dizer todas estas palavras em português; em inglês:",
 "cannot": "Ainda não entendo esta pergunta em português.",
 "and": "e",
-"but": "mas"
+"but": "mas",
+"articles": {
+"france": "a",
+"spain": "a",
+"germany": "a",
+"italy": "a",
+"japan": "o",
+"china": "a",
+"india": "a",
+"canada": "o",
+"brazil": "o",
+"egypt": "o",
+"mexico": "o",
+"bangladesh": "o",
+"pakistan": "o",
+"united-kingdom": "o",
+"united-states": "os",
+"europe": "a",
+"asia": "a",
+"africa": "a",
+"north-america": "a",
+"south-america": "a",
+"oceania": "a"
+}
 }

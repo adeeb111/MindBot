@@ -86,5 +86,29 @@
 "inEnglish": "Je ne sais pas encore dire tous ces mots en français ; en anglais :",
 "cannot": "Je ne comprends pas encore cette question en français.",
 "and": "et",
-"but": "mais"
+"but": "mais",
+"articles": {
+"france": "la",
+"spain": "l'",
+"germany": "l'",
+"italy": "l'",
+"japan": "le",
+"china": "la",
+"india": "l'",
+"canada": "le",
+"brazil": "le",
+"egypt": "l'",
+"mexico": "le",
+"bangladesh": "le",
+"pakistan": "le",
+"portugal": "le",
+"united-kingdom": "le",
+"united-states": "les",
+"europe": "l'",
+"asia": "l'",
+"africa": "l'",
+"north-america": "l'",
+"south-america": "l'",
+"oceania": "l'"
+}
 }

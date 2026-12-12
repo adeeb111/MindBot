@@ -15,13 +15,13 @@ it('answers capital and place questions in Spanish, French, Hindi, Russian and C
     ['¿Cuál es la capital de Japón?', /^Tokio es la capital de Japón\. Fuente: Continents/],
     ['¿Es España un país?', /^Sí\. España es un país\./],
     ['¿Dónde está Francia?', /^Francia es un país y está en Europa\./],
-    ['Quelle est la capitale de la France ?', /^Paris est la capitale de France\. Source:/],
+    ['Quelle est la capitale de la France ?', /^Paris est la capitale de la France\. Source:/],
     ['फ़्रांस की राजधानी क्या है?', /^पेरिस फ़्रांस की राजधानी है। स्रोत:/],
     ['भारत कहाँ है?', /^भारत देश है और एशिया में है।/],
     ['Какая столица Франции?', /^Париж столица Франции\. Источник:/],
     ['法国的首都是什么？', /^巴黎是法国的首都。/],
     ['日本在哪里？', /^日本是国家，在亚洲。/],
-    ['Qual é a capital do Brasil?', /^Brasília é a capital de Brasil\./],
+    ['Qual é a capital do Brasil?', /^Brasília é a capital do Brasil\./],
     ['বাংলাদেশের রাজধানী কী?', /^ঢাকা বাংলাদেশের রাজধানী।/],
   ];
   for (const [q, want] of cases) {
