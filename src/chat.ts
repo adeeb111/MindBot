@@ -206,6 +206,35 @@ function guarded(src: Sources, text = ''): Sources {
 /* A message longer than this is read only this far: a turn's cost stays bounded whatever is pasted in (some patterns
    cost the square of the text's length) */
 const MAX_TEXT = 4000;
+/* a word every ask for proofreading has: one cheap test, so other turns don't run the patterns below (measured at
+   about 58 KB of idle heap when every turn ran them) */
+const PROOF_WORD = /grammar|spell|punctuation|proof|typo|rewrite|reword|rephrase|polish|read|sound|flow|improve|correct|right|\sor\s/i;
+/* asking for writing to be checked or made to read better, and the text to do it on */
+const PROOF_CHECK = /\b(?:grammar|grammatical(?:ly)?|spelling|spell[- ]?check|punctuation|proof-?read|typos?)\b|^\s*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:check|correct|fix)\s+(?:my|the|this)\s+(?:writing|english|sentence|wording|paragraph|essay|letter|post)\b/i;
+const PROOF_BETTER = /\b(?:make|help)\s+(?:this|it|my\s+\w+)\s+(?:read|sound|flow)\s+(?:better|smoother|more\s+natural|natural|nicer|clearer|more\s+professional)\b|^\s*(?:please\s+)?(?:can\s+you\s+)?(?:rewrite|reword|rephrase|polish)\s+(?:this|it|my\s+\w+)\b|\bimprove\s+(?:the|my)\s+(?:wording|writing|flow|sentence|english)\b/i;
+function proofTurn(text: string): Promise<{ reply: Reply; why: string } | null> | null {
+  const why = 'Proofread by rules: spelling, grammar, punctuation and flow.';
+  /* "is it 'a university' or 'an university'?": answered only when one is written right and the other is not */
+  /* curly quotes made straight first. Written as \u escapes: esbuild keeps a regex's characters as written, and one
+     character past Latin-1 makes V8 keep the whole chunk's source at two bytes a character (120 KB of idle heap here) */
+  const plain = text.replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  const or = /^\s*(?:is\s+it|should\s+(?:it|i)\s+(?:be|say|write)|which\s+(?:one\s+)?is\s+(?:right|correct)[,:]?)\s+["']?(.+?)["']?\s+or\s+["']?(.+?)["']?\s*\??\s*$/i.exec(plain);
+  if (or) {
+    const a = or[1].trim().split(/\s+/), b = or[2].trim().split(/\s+/);
+    const differ = a.filter(w => !b.includes(w)).length + b.filter(w => !a.includes(w)).length;
+    if (a.length > 12 || b.length > 12 || differ > 3) return null;
+    return import('./proofread').then(P => { const r = P.whichIsRight(or[1], or[2]); return r ? { reply: { kind: 'say', text: r } as Reply, why } : null; });
+  }
+  const head = /^([^:\n"]{3,90}?)\s*(?::|\n)\s*([\s\S]+)$/.exec(plain) ?? (() => { const q = /^([^"]{3,90}?)\s*"([^"]+)"\s*([^"]{0,40})$/.exec(plain); return q ? [q[0], `${q[1]} ${q[3]}`, q[2]] as const : null; })();
+  const ask = head ? head[1] : text.split(/\s+/).length <= 8 ? text : '';
+  if (!ask || /\.(?:pdf|docx?|txt|xlsx?|csv|pptx?)\b|\b(?:files?|folders?|documents?)\b/i.test(ask)) return null;
+  const mode = PROOF_BETTER.test(ask) ? 'better' : PROOF_CHECK.test(ask) ? 'check' : null;
+  if (!mode) return null;
+  /* "what does grammar mean" or "teach me grammar" is a question about grammar, not text to check */
+  if (!head && /^\s*(?:what|why|how|when|who|teach|explain|tell)\b/i.test(ask)) return null;
+  return import('./proofread').then(P => ({ reply: { kind: 'say', text: P.proofreadReply(head ? head[2] : '', mode) } as Reply, why }));
+}
+
 export async function respond(text: string, given: Sources): Promise<Reply> {
   useCorpus(null);
   try { return await respondGuarded(text, given); } finally { useCorpus(null); }
@@ -214,6 +243,8 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
   /* text saved as UTF-16 (PowerShell's ">") and read as bytes: a byte-order mark and a NUL after every letter */
   if (typeof text === 'string' && (text.charCodeAt(0) === 0xfeff || text.includes('\u0000'))) text = text.replace(/^(?:\uFEFF|\uFFFD{1,2})/, '').replace(/\u0000/g, '');
   const src = guarded(given, typeof text === 'string' ? text.slice(0, MAX_TEXT) : '');
+  /* "check my grammar: …", "make this read better: …", "is it 'a university' or 'an university'?" (proofread.ts) */
+  { const p = typeof text === 'string' && text.length <= 20000 && PROOF_WORD.test(text) ? proofTurn(text) : null; if (p) { const r = await p; if (r) { src.why?.push(r.why); return r.reply; } } }
   /* what a Windows or Linux computer printed, pasted in: read whole (not cut at MAX_TEXT), each line once */
   if (typeof text === 'string' && text.length > 20 && text.includes('\n')) { const p = await pastedTurn(text, src); if (p) return p; }
   if (typeof text !== 'string') text = String(text ?? '');

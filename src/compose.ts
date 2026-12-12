@@ -5,6 +5,7 @@
      check      the sentence still says the plan: every name and value in it, a "no" kept a no, a yes not turned
                 into a no, and every number the plan has. A sentence that fails is never shown: the plain facts are.
    English for now; other languages get their own realize, never a translation of these English shapes. */
+import { tidyOwn } from './tidy';
 import { saidFacts } from './said';
 import { numText } from './fmt';
 
@@ -37,10 +38,14 @@ const YOU: Record<string, (o: string) => string> = {
   employer: o => `You work at ${o}.`, job: o => `You're ${an(o)} ${o}.`, prefers: o => `You prefer ${o}.`,
   isp: o => `Your internet provider is ${o}.`, name: o => `You're ${o}.`, age: o => `You're ${o}.`,
 };
+/* things you own, said with "a" before the make or model ("Your bike is a Trek", not "Your bike is Trek") */
+const OWNED = /^(?:bike|bicycle|motorbike|motorcycle|scooter|truck|van|boat|phone|laptop|computer|pc|tablet|watch|camera|guitar|piano|tv|console|printer|router|keyboard|headphones|car)$/i;
 function aboutYou(f: Fact, style: Style): string {
   const two = /^favourite /.test(f.rel) ? null : /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(f.rel);
   if (f.neg) return `You told me your ${two ? `${two[1]}'s ${two[2]}` : f.rel} isn't ${f.o}.`;
-  if (style === 'short') return `${cap(f.rel === 'car' || f.rel === 'job' ? `${an(f.o)} ${f.o}` : f.o)}.`;
+  const owned = OWNED.test(f.rel) && !/^(?:a|an|the|my|\d)\b/i.test(f.o);
+  if (style === 'short') return `${cap(f.rel === 'car' || f.rel === 'job' || owned ? `${an(f.o)} ${f.o}` : f.o)}.`;
+  if (owned && !YOU[f.rel]) return `Your ${f.rel} is ${an(f.o)} ${f.o}.`;
   if (two) return /^\d{4}$/.test(f.o) && two[2] === 'year' ? `Your ${two[1]} is from ${f.o}.` : `Your ${two[1]} is ${f.o}.`;
   return (YOU[f.rel] ?? (o => `Your ${f.rel} is ${o}.`))(f.o);
 }
@@ -120,9 +125,9 @@ export function keeps(p: Plan, sentence: string): boolean {
 
 /** The plan said in words, checked; if the wording ever loses the meaning, the facts are said plainly instead. */
 export function compose(p: Plan, style: Style = styleNow()): string {
-  const s = realize(p, style);
+  const s = tidyOwn(realize(p, style));
   if (keeps(p, s)) return s;
-  const full = realize(p, 'full');
+  const full = tidyOwn(realize(p, 'full'));
   if (style !== 'full' && keeps(p, full)) return full;
   return p.say === 'facts' ? p.facts.map(f => `${f.s} · ${f.neg ? 'not ' : ''}${f.rel} · ${f.o}`).join('; ') : full;
 }
