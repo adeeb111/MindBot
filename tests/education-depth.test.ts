@@ -19,8 +19,8 @@ type Lesson = { id: string; kind: string; origin: string; lang?: string; text?: 
 const norm = (m: LangMeaning) => JSON.stringify(Object.fromEntries(Object.entries({ ...m, roles: Object.fromEntries(Object.entries(m.roles).sort()) }).sort()));
 
 describe("foundational set at depth", () => {
-  it("pins the foundational packages (and the documents package) whose digests match", async () => {
-    expect(manifest.packages.map(r => r.id).sort()).toEqual([...subjects, "foundations-english", "foundations-documents"].sort());
+  it("pins the foundational packages (and the documents and money packages) whose digests match", async () => {
+    expect(manifest.packages.map(r => r.id).sort()).toEqual([...subjects, "foundations-english", "foundations-documents", "foundations-money"].sort());
     for (const [i, row] of manifest.packages.entries()) {
       validatePackage(packages[i]);
       expect(packages[i].id).toBe(row.id);

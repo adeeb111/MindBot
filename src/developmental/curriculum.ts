@@ -345,6 +345,7 @@ const FILES: Record<string, () => Promise<{ default: unknown }>> = {
   "foundations-english": () => import("../../education/foundations-english.json", { with: { type: "json" } }),
   "foundations-geography": () => import("../../education/foundations-geography.json", { with: { type: "json" } }),
   "foundations-logic": () => import("../../education/foundations-logic.json", { with: { type: "json" } }),
+  "foundations-money": () => import("../../education/foundations-money.json", { with: { type: "json" } }),
   "foundations-maths": () => import("../../education/foundations-maths.json", { with: { type: "json" } }),
   "foundations-science": () => import("../../education/foundations-science.json", { with: { type: "json" } }),
   "foundations-time": () => import("../../education/foundations-time.json", { with: { type: "json" } }),

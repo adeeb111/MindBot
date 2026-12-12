@@ -7,6 +7,7 @@
   "foundations-geography": "187edf7375d2e4d2e4d1a38586d1acff26675d61fe8e58426fd6430398162b98",
   "foundations-logic": "c70d934f76e9439f9154fb86ebacf28a64f8de5ce2334b0e289fd681da1a2ca3",
   "foundations-maths": "cc1b289b4ea09849e7c3d5c8a58f90e732313c21a550e3716c01f6846f8c7408",
+  "foundations-money": "fa8d43ffda55ed9ccbe7a2ff375a7f080707dcba7718e295b01735be322298b4",
   "foundations-science": "c064e5949cac0d72c8ac12891bfa796bad3c3048394f88bec669c9425a9e300e",
   "foundations-time": "79bc0257204f3566565ef74e727f2acf23d6e6e2fd9e8e68b817cbd9472044bb"
  },
@@ -551,6 +552,7 @@
      "foundations-documents",
      "foundations-geography",
      "foundations-logic",
+     "foundations-money",
      "foundations-science",
      "foundations-time"
     ]

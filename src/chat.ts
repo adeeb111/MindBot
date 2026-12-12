@@ -328,6 +328,11 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
         if (du) { note('The due date is the file\'s own; the days are counted from today on this device\'s clock.'); return { kind: 'answer', text: du.text, cites: du.cites.map(c => ({ path: c.source.from === 'file' ? c.source.path : '', name: c.file, where: c.source.from === 'file' ? c.source.where : '' })), from: 'files', fixed: [], state: 'verified' } as Reply; }
       }
     }
+    /* yearly limits told with their year and source, and the person's own money answered by the app (money.ts) */
+    { const M = await import('./money'), now = src.now ?? new Date();
+      const lim = await M.ruleAnswer(t, now); if (lim) { note('A published yearly figure, with its source. Not worked out from your money.'); return { kind: 'say', text: lim }; }
+      const mine = await M.moneyAnswer(t, now); if (mine) { note('Worked out by the app from your own records; MindBot only read the question.'); return { kind: 'say', text: mine }; }
+    }
     if (/\b(?:pay|paid)\b/i.test(t)) { const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text }))); const pd = lines.length ? R.paidOf(t, lines) : null; if (pd) { note('Paid only when a file says so; a bill alone is not a payment.'); return { kind: 'answer', text: pd.text, cites: pd.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; } }
     if (/\b(?:plus|minus|together|combined|altogether|difference|which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)|(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than)\b/i.test(t)) {
       (await import('./store')).sync(await src.docs().catch(() => []));

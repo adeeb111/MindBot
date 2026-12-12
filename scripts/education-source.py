@@ -17,7 +17,10 @@ Releases that add facts within 1.1 (each package stays under the 480-fact limit)
   geography 1.1.1: eight more countries with their capitals and continents.
 New packages:
   documents 1.0.0: kinds of everyday documents, what each holds, short forms, opposites, uses and plain meanings
-    (Canada first, Bangladesh where it differs); written for PDFBrick and the other apps' Ask."""
+    (Canada first, Bangladesh where it differs); written for PDFBrick and the other apps' Ask.
+  money 1.0.0: money words (compounding, ACB, contribution room, lakh and crore), registered accounts, tax slips,
+    currencies, and kinds of shop (no shop names); LifeThrift's part.
+    Figures that change by year are not facts here: src/money-rules.json keeps them with their year and source."""
 import json, os
 
 def pkg(id, title, domain, facts, deps=(), meanings=(), release="1.1.0", language=()):
@@ -808,6 +811,62 @@ docs += [("means", a, b) for a, b in [
   ("watermark", "faint-text-or-image-over-a-page"), ("ocr", "reading-text-from-a-picture-of-a-page"),
   ("net-30", "payment-due-30-days-after-the-invoice-date")]]
 
+# ---- foundations-money (LifeThrift's part): everyday money words, short forms, and how shops show up on statements.
+# Canada first; the US, the UK, Bangladesh and India where they differ. Kinds of shop only, no shop names (the rule
+# for every package: no product or company names); which shop is which kind is the app's own table (LifeThrift). No figures that change by year: those are in
+# src/money-rules.json, each with its year and source, and the money maths stays in the app (Host.money).
+life = []
+life += [("subclass", k, "merchant") for k in ["grocery-store", "pharmacy", "gas-station", "restaurant", "food-delivery-app",
+  "ride-hailing-app", "public-transit", "phone-and-internet-provider", "subscription-service", "utility-company",
+  "airline", "railway", "bus-line", "retailer", "online-marketplace", "money-transfer-service", "payment-app",
+  "liquor-store", "convenience-store"]]
+life += [("stands-for", a, b) for a, b in [
+  ("fhsa", "first-home-savings-account"), ("acb", "adjusted-cost-base"), ("noa", "notice-of-assessment"),
+  ("ympe", "years-maximum-pensionable-earnings"), ("lift", "low-income-individuals-and-families-tax-credit"),
+  ("ohp", "ontario-health-premium"), ("rrif", "registered-retirement-income-fund"), ("gic", "guaranteed-investment-certificate"),
+  ("etf", "exchange-traded-fund"), ("heloc", "home-equity-line-of-credit"), ("cdic", "canada-deposit-insurance-corporation"),
+  ("ccb", "canada-child-benefit"), ("oas", "old-age-security"), ("upi", "unified-payments-interface"),
+  ("mfs", "mobile-financial-services"), ("fx", "foreign-exchange"), ("atm", "automated-teller-machine"),
+  ("cad", "canadian-dollar"), ("usd", "united-states-dollar"), ("bdt", "bangladeshi-taka"), ("inr", "indian-rupee"),
+  ("gbp", "pound-sterling"), ("eur", "the-euro")]]
+life += [("member", c, "currency") for c in ["canadian-dollar", "united-states-dollar", "bangladeshi-taka", "indian-rupee", "pound-sterling", "the-euro"]]
+life += [("member", a, "registered-account") for a in ["registered-retirement-savings-plan", "tax-free-savings-account",
+  "first-home-savings-account", "registered-education-savings-plan", "registered-retirement-income-fund"]]
+life += [("subclass", "registered-account", "savings-account-type")]
+life += [("member", a, "tax-slip") for a in ["t4", "t4a", "t5", "t3", "t4fhsa", "t4rsp", "t5008"]]
+life += [("used-for", a, b) for a, b in [
+  ("t4", "reporting-employment-income"), ("t5", "reporting-investment-income"), ("t3", "reporting-trust-income"),
+  ("t4fhsa", "reporting-fhsa-contributions-and-withdrawals"), ("t4rsp", "reporting-rrsp-withdrawals"),
+  ("t5008", "reporting-securities-sold"), ("notice-of-assessment", "showing-what-the-cra-assessed-and-your-rrsp-room"),
+  ("budget", "planning-what-to-spend"), ("emergency-fund", "covering-a-sudden-cost-without-borrowing"),
+  ("sinking-fund", "saving-ahead-for-a-known-cost"), ("first-home-savings-account", "saving-for-a-first-home"),
+  ("tax-free-savings-account", "growing-savings-without-tax-on-the-growth"),
+  ("registered-retirement-savings-plan", "saving-for-retirement-with-a-tax-deduction-now")]]
+life += [("opposite", a, b) for a, b in [("inflow", "outflow"), ("needs", "wants"), ("fixed-cost", "variable-cost"),
+  ("tax-deduction", "tax-credit"), ("marginal-tax-rate", "average-tax-rate"), ("capital-gain", "capital-loss"),
+  ("surplus", "deficit"), ("lump-sum", "instalments")]]
+life += [("means", a, b) for a, b in [
+  ("compounding", "earning-interest-on-earlier-interest"), ("amortization", "paying-a-loan-off-in-steady-payments-over-time"),
+  ("net-worth", "what-you-own-minus-what-you-owe"), ("cash-flow", "money-in-minus-money-out-over-a-period"),
+  ("emergency-fund", "money-kept-aside-for-surprises"), ("sinking-fund", "money-set-aside-a-little-at-a-time-for-a-known-cost"),
+  ("envelope-budgeting", "giving-each-dollar-a-job-before-spending-it"), ("rollover", "unspent-budget-carried-into-next-month"),
+  ("remittance", "money-sent-to-family-in-another-country"), ("mid-market-rate", "the-exchange-rate-before-any-markup"),
+  ("exchange-margin", "the-hidden-markup-on-an-exchange-rate"), ("capital-gain", "selling-for-more-than-you-paid"),
+  ("capital-loss", "selling-for-less-than-you-paid"), ("adjusted-cost-base", "what-you-paid-in-all-for-an-investment-including-fees"),
+  ("superficial-loss", "a-loss-not-allowed-because-you-bought-back-within-30-days"),
+  ("dividend-gross-up", "raising-a-dividend-on-paper-before-the-dividend-credit"),
+  ("marginal-tax-rate", "the-tax-on-your-next-dollar"), ("average-tax-rate", "total-tax-divided-by-total-income"),
+  ("tax-bracket", "a-band-of-income-taxed-at-one-rate"), ("tax-deduction", "lowering-the-income-tax-is-worked-out-on"),
+  ("tax-credit", "lowering-the-tax-itself"), ("refundable-tax-credit", "a-credit-paid-to-you-even-with-no-tax-owing"),
+  ("contribution-room", "how-much-you-may-still-put-in-a-registered-account"),
+  ("over-contribution", "putting-in-more-than-your-room-allows"), ("reconcile", "checking-your-records-match-the-statement"),
+  ("statement-balance", "what-the-card-statement-says-you-owe"), ("minimum-payment", "the-least-you-must-pay-to-avoid-a-late-fee"),
+  ("split-transaction", "one-payment-shared-across-categories"), ("account-transfer", "moving-money-between-your-own-accounts"),
+  ("recurring-payment", "a-payment-that-repeats-on-a-schedule"), ("credit-utilization", "how-much-of-your-credit-limit-you-are-using"),
+  ("inflation", "prices-rising-over-time"), ("lakh", "one-hundred-thousand"), ("crore", "ten-million"),
+  ("needs", "costs-you-cannot-skip"), ("wants", "costs-you-could-skip"), ("fixed-cost", "a-cost-that-is-the-same-each-time"),
+  ("variable-cost", "a-cost-that-changes-each-time")]]
+
 os.makedirs("education", exist_ok=True)
 packages = [
     pkg("foundations-maths", "Numbers, shapes and measures", "maths", F(maths), release="1.1.2"),
@@ -819,6 +878,7 @@ packages = [
     pkg("foundations-common-sense", "Everyday knowledge", "common-sense", F(common), release="1.1.1"),
     pkg("foundations-english", "English sentences with their meanings", "english", [], release="1.0.1", language=english),
     pkg("foundations-documents", "Everyday documents, money words and what they mean", "documents", F(docs), release="1.0.0"),
+    pkg("foundations-money", "Money words, accounts and tax slips", "money", F(life), release="1.0.0"),
 ]
 for p in packages:
     with open(f"education/{p['id']}.json", "w") as f: json.dump(p, f, indent=1); f.write("\n")

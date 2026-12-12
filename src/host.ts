@@ -31,6 +31,27 @@ export interface HowTo {
   /** each step's plain words, by step id; without one, the step's tool is named */
   labels?: Record<string, string>;
 }
+/** A question about the person's own money, as money.ts read it. The app works it out with its own numbers. */
+export interface MoneyQuestion {
+  kind: 'spend' | 'afford' | 'due' | 'refund' | 'goal' | 'sent-home';
+  /** the question as asked, for anything the reading missed */
+  said: string;
+  /** an amount in it, in hundredths; currency '$' is dollars of an unknown country, null is none said */
+  amount?: { minor: number; currency: string | null };
+  /** the stretch of time it names (to is exclusive), and how it was said ("last month") */
+  from?: Date; to?: Date; when?: string;
+  /** what it is about, in the person's words ("coffee", "groceries", "the car"): matched to the app's own categories */
+  about?: string;
+}
+/** The app's answer: short and exact. MindBot words it as answer, then up to three reasons, then the check. */
+export interface MoneySaid {
+  /** the short answer first ("$412.30 on eating out last month.") */
+  answer: string;
+  /** why, each a short line ("$190 at 6 coffee shops", "up $40 on October") */
+  why?: string[];
+  /** a line for anything the person should check ("2 payments aren't sorted yet.") */
+  check?: string;
+}
 
 export interface Host {
   /** what it says when asked what it is ("what's this", "what can you do") */
@@ -74,6 +95,10 @@ export interface Host {
   /** Lets indexing run in the background (still gently and rarely). Off unless true: without it, MindBot indexes
    *  only when the app asks for a manual pass. */
   backgroundIndexing?: boolean;
+  /** Questions about the person's own money (LifeThrift): spend, afford, due, refund, goal, sent home. The app works
+   *  them out with its own sums, in whole cents, and says null when it can't. Without it, such questions are not
+   *  taken: MindBot never estimates someone's money. */
+  money?(q: MoneyQuestion): Promise<MoneySaid | null>;
 }
 
 let current: Host = {};

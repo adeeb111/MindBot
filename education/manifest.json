@@ -66,6 +66,15 @@
    "digest": "cc1b289b4ea09849e7c3d5c8a58f90e732313c21a550e3716c01f6846f8c7408"
   },
   {
+   "file": "foundations-money.json",
+   "id": "foundations-money",
+   "release": "1.0.0",
+   "licence": "CC0-1.0",
+   "facts": 120,
+   "lessons": 0,
+   "digest": "fa8d43ffda55ed9ccbe7a2ff375a7f080707dcba7718e295b01735be322298b4"
+  },
+  {
    "file": "foundations-science.json",
    "id": "foundations-science",
    "release": "1.1.2",
