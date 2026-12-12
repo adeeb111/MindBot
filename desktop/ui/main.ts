@@ -3,6 +3,7 @@
 // (restraint.ts) reads them once, gently, then rests a week before it looks for new or changed files.
 import type { Host, IndexReport, MindBot } from '../../src/index';
 import { chatView, esc } from '../../site/chat-view';
+import { mindShell, chatHooks, type Shell } from '../../site/mind-view';
 import { Library, idbShelf, type Invoke } from './library';
 import { heapNow, memoryHelp, memoryText, mindbotMemory } from './memory';
 
@@ -92,7 +93,10 @@ const botReady = (async () => {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const EMPTY = `<div class="empty"><img src="logo.svg" alt="" width="56" height="56"><p><b>Hi, I'm MindBot.</b></p><p>Talk to me, teach me ("when I ask X, say Y"), or give me a folder and ask about what's in it.</p></div>`;
-const view = chatView({ chat: $('chat'), form: $<HTMLFormElement>('ask'), q: $<HTMLTextAreaElement>('q'), bot: botReady, docs: question => library.docsFor(question), storageKey: 'mindbot.desktop.chat', empty: EMPTY, afterTurn: () => void showState() });
+let shell: Shell | undefined;
+const hooks = chatHooks(() => shell, $<HTMLTextAreaElement>('q'));
+const view = chatView({ chat: $('chat'), form: $<HTMLFormElement>('ask'), q: $<HTMLTextAreaElement>('q'), bot: botReady, docs: question => library.docsFor(question), storageKey: 'mindbot.desktop.chat', empty: EMPTY, onBusy: hooks.onBusy, chipsFor: hooks.chipsFor, afterTurn: t => { hooks.afterTurn(t); void showState(); } });
+shell = mindShell({ bot: botReady, q: $<HTMLTextAreaElement>('q'), bar: $('bar'), chat: $('chat') });
 $('q').addEventListener('input', () => { typedAt = Date.now(); });
 
 const ICON = {

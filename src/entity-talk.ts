@@ -368,3 +368,19 @@ export function noteYours(rel: string, name: string) {
   E.entity(book, id)!.note = `your ${relWord(rel)}`;
   save(book);
 }
+
+/** The facts kept about named people and things ("Mia lives in Ottawa", "Sam worked at Acme from 2019 to 2022"),
+ *  with the name each is about, for an app's Memory screen (my-mind.ts). */
+export function entityFacts(): { id: string; name: string; rel: string; o: string; at: number; when?: string }[] {
+  const b = load();
+  return b.facts.map(f => ({ id: f.id, name: E.entity(b, f.s)?.name ?? f.s, rel: f.rel, o: f.o, at: f.at, ...(f.when ? { when: f.when } : {}) }));
+}
+/** Takes one such fact away, or puts another value in its place; false when it is not kept. */
+export function changeEntityFact(id: string, o: string | null): boolean {
+  const b = load(), f = b.facts.find(x => x.id === id);
+  if (!f) return false;
+  if (o === null) b.facts = b.facts.filter(x => x.id !== id);
+  else { f.o = o; f.at = Date.now(); }
+  save(b);
+  return true;
+}

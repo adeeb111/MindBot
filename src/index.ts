@@ -92,6 +92,11 @@ export interface MindBot {
    *  the machine is ('ok', 'tight', 'critical'). When short, MindBot holds back by itself: after each turn it lets go
    *  of what it can build again, and background study waits. Null when nothing can be seen. */
   machine(): Promise<(import('./os/env').Machine & { pressure: 'ok' | 'tight' | 'critical' }) | null>;
+  /** What it keeps, for an app's Memory screen (my-mind.ts): the facts you told it with when, taught answers, your
+   *  words, each kept part against its budget, and the facts as a map. Real data only. Never throws. */
+  mind(): Promise<import('./my-mind').Mind>;
+  /** Forgets or corrects one thing kept, the same way a message would. False when it is not kept. Never throws. */
+  change(c: import('./my-mind').MindChange): Promise<boolean>;
 }
 
 /* what a turn says when something inside it failed */
@@ -363,6 +368,10 @@ export function createMindBot(o: {
     },
     mode: () => modes.info(),
     memory: () => gov.info(),
+    mind: () => inTurn(host, space, o.store, async () => {
+      try { return (await import('./my-mind')).mindNow(); } catch { return { facts: [], taught: [], words: [], notes: [], parts: [], map: { nodes: [], links: [] } }; }
+    }),
+    change: c => inTurn(host, space, o.store, async () => { try { return (await import('./my-mind')).changeMind(c); } catch { return false; } }, own),
     machine: async () => { const E = await import('./os/env'); const m = await E.machine(host); return m ? { ...m, pressure: E.pressure(m) } : null; },
     sources: () => { try { return ledgerNow?.list() ?? []; } catch { return []; } },
     status: () => {
@@ -616,4 +625,5 @@ export type { Item, Source, Frame, Evidence, Gap, Scope, Interval } from './cont
 export { parseScope, scopeString, parseInterval, validInterval, intervalOf } from './developmental/scope-time.ts';
 export { DEFAULT_INDEX_POLICY, isPlaceholderName, type IndexJob, type IndexEntry, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
 export { type MemoryInfo } from './modes';
+export type { Mind, MindChange, MindFact, MindNode, MindLink } from './my-mind';
 export type { PageStore, FolderStats } from './folder-index.ts';

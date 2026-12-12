@@ -38,6 +38,8 @@ word tables) is let go when every MindBot is dormant.
 | `respond(text, src)` | Answers one turn. Never throws: a failure gives a plain "something went wrong" reply. | `await bot.respond("where is Japan?", src)` |
 | `feedback(reply, up)` | Your thumbs up or down on a reply, by its text. | `await bot.feedback(reply.text, true)` |
 | `undo(reply)` | Takes back what one reply kept (a name, a rule, a remembered line), putting back what was there before. False when it kept nothing. | `await bot.undo(reply)` |
+| `mind()` | Everything MindBot keeps about the person, for a Memory screen: facts they stated (with MindBot's own wording), facts about named people and things ("Mia lives in Ottawa"), taught answers, words, notes, storage per part and a map of who and what links to what. Real data only. | `const m = await bot.mind()` |
+| `change(c)` | Forgets or corrects one kept thing: `{ forgetFact }`, `{ correctFact: { id, o } }`, `{ forgetTaught }`, `{ forgetWord }`, `{ forgetNote }`. False when it is not kept. Answers change at once. | `await bot.change({ forgetFact: id })` |
 | `forget()` | Forgets everything kept in this namespace. | `await bot.forget()` |
 | `index(job, { manual? })` | One gentle pass over the files the app offers. Background passes run only when `host.backgroundIndexing` is true. | `await bot.index(job, { manual: true })` |
 | `indexing()` | Where indexing stands: last full index, next allowed, today's use, a pause. | `bot.indexing().lastFull` |

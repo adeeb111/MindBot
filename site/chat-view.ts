@@ -8,7 +8,7 @@ import type { MindBot, Reply, Doc } from '../src/index';
 import { MARKS, TAPBACKS, markFor, tapback, tapbackOf, type Mark, type Tapback } from './reactions';
 import { openPress } from './press';
 
-export interface Turn { me: string; reply?: Reply; why: string[]; ms: number; /** your reaction on the reply (👍 or 👎 from before tapbacks included) */ rated?: Tapback; /** your reaction on your own message */ mine?: Tapback; /** the message you replied to (its first words) */ quote?: string; /** you edited and sent it again */ edited?: boolean; /** the turn went wrong (no done mark) */ failed?: boolean }
+export interface Turn { me: string; reply?: Reply; why: string[]; ms: number; /** your reaction on the reply (👍 or 👎 from before tapbacks included) */ rated?: Tapback; /** your reaction on your own message */ mine?: Tapback; /** the message you replied to (its first words) */ quote?: string; /** you edited and sent it again */ edited?: boolean; /** the turn went wrong (no done mark) */ failed?: boolean; /** answered from what you taught or told it */ lesson?: boolean }
 
 export interface ChatViewOptions {
   chat: HTMLElement;
@@ -23,6 +23,10 @@ export interface ChatViewOptions {
   empty: string;
   /** Called after each turn, with how long MindBot took (for a host that wants to know). */
   afterTurn?: (turn: Turn) => void;
+  /** Called when MindBot starts on a message (true) and when its reply is on screen (false). */
+  onBusy?: (busy: boolean) => void;
+  /** More one-tap steps under the newest reply, each with what it does. */
+  chipsFor?: (turn: Turn) => { label: string; run: () => void }[];
 }
 
 export interface ChatView {
@@ -155,12 +159,16 @@ export function chatView(o: ChatViewOptions): ChatView {
     const html = pieces(t.reply), out: HTMLElement[] = [];
     html.forEach((h, k) => {
       const bot = el('msg bot');
-      bot.innerHTML = h + (k === html.length - 1 && t.why.length ? `<details class="how"><summary>How it got this · ${Math.round(Number(t.ms)) || 0} ms</summary><ol>${t.why.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '');
+      if (k === 0 && t.lesson) bot.append(lessonMark());
+      bot.insertAdjacentHTML('beforeend', h + (k === html.length - 1 && t.why.length ? `<details class="how"><summary>How it got this · ${Math.round(Number(t.ms)) || 0} ms</summary><ol>${t.why.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : ''));
       out.push(bot);
     });
     /* the whole reply is one message to react to: any of its bubbles opens the bar, the badge sits on the last */
     if (rated) { const first = out[0], lastBubble = out[out.length - 1]; for (const b of out) tappable(b, first, lastBubble, t, 'bot'); badge(lastBubble, t.rated); }
-    if (last && turns[turns.length - 1] === t && t.reply.next?.length) out.push(chipRow(t.reply.next));
+    if (last && turns[turns.length - 1] === t) {
+      const more = (() => { try { return o.chipsFor?.(t) ?? []; } catch { return []; } })();
+      if (t.reply.next?.length || more.length) out.push(chipRow(t.reply.next ?? [], more));
+    }
     return out;
   }
 
@@ -341,14 +349,25 @@ export function chatView(o: ChatViewOptions): ChatView {
   }
 
   /** One-tap next steps under the newest reply only. */
-  function chipRow(next: string[]): HTMLElement {
+  function chipRow(next: string[], more: { label: string; run: () => void }[] = []): HTMLElement {
     const row = el('chips');
     for (const n of next) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n;
       b.addEventListener('click', () => void send(n));
       row.append(b);
     }
+    for (const m of more) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = m.label;
+      b.addEventListener('click', () => m.run());
+      row.append(b);
+    }
     return row;
+  }
+  /** "From your lessons": the reply came from what you taught or told it. */
+  function lessonMark(): HTMLElement {
+    const m = el('lesson');
+    m.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>From your lessons</span>`;
+    return m;
   }
 
   function draw() {
@@ -401,6 +420,7 @@ export function chatView(o: ChatViewOptions): ChatView {
     const prev = quoted ?? [...turns].reverse().find(x => x !== turn && x.me)?.me, last = turns[turns.length - 2]?.reply;
     const t0 = performance.now();
     let mark: HTMLElement | null = null;
+    try { o.onBusy?.(true); } catch { /* the host's own business */ }
     try {
       const bot = await o.bot;
       /* 👀 under your message as soon as MindBot starts on it */
@@ -415,12 +435,16 @@ export function chatView(o: ChatViewOptions): ChatView {
     const done = markFor(turn, false);
     if (mark && done) { const m = markNode(done); mark.replaceWith(m); mark = m; } else { mark?.remove(); mark = null; }
     turn.ms = Math.round(performance.now() - t0);
+    /* not when it looked in your lessons and found nothing there ("I don't know. You haven't told me…") */
+    const said = (turn.reply as { text?: string } | undefined)?.text ?? '';
+    turn.lesson = (!/^I don['’]t know\b/.test(said) && turn.why.some(w => /^(Your own answer, taught|Answered from what you stated)/.test(w))) || undefined;
     let nodes: HTMLElement[];
     try { nodes = replyNodes(turn, true); } catch { nodes = [el('msg bot', 'Something went wrong showing this reply.')]; }
     typing.replaceWith(...nodes);
     nodesOf.set(turn, [me, ...(mark?.isConnected ? [mark] : []), ...nodes]);
     keepLog();
     toEnd();
+    try { o.onBusy?.(false); } catch { /* the host's own business */ }
     try { o.afterTurn?.(turn); } catch { /* the host's own business */ }
   }
 

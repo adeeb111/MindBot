@@ -2,6 +2,7 @@
 // Everything runs in this browser; files and memory stay in its storage.
 import { createMindBot, type Host } from '../src/index';
 import { chatView, esc } from './chat-view';
+import { mindShell, chatHooks, type Shell } from './mind-view';
 
 // ---------------------------------------------------------------- the host for a browser page
 
@@ -81,7 +82,9 @@ const botReady = (async () => {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const EMPTY = `<div class="empty"><img src="logo.svg" alt="" width="56" height="56"><p><b>Hi, I'm MindBot.</b></p><p>Talk to me, teach me ("when I ask X, say Y"), or add text files with the Files button and ask about them.</p></div>`;
-const view = chatView({ chat: $('chat'), form: $<HTMLFormElement>('ask'), q: $<HTMLTextAreaElement>('q'), bot: botReady, docs: async () => docs(), storageKey: 'mindbot.chat', empty: EMPTY });
+let shell: Shell | undefined;
+const view = chatView({ chat: $('chat'), form: $<HTMLFormElement>('ask'), q: $<HTMLTextAreaElement>('q'), bot: botReady, docs: async () => docs(), storageKey: 'mindbot.chat', empty: EMPTY, ...chatHooks(() => shell, $<HTMLTextAreaElement>('q')) });
+shell = mindShell({ bot: botReady, q: $<HTMLTextAreaElement>('q'), bar: $('bar'), chat: $('chat') });
 const draw = () => { view.draw(); $('filecount').textContent = files.length ? `Files · ${files.length}` : 'Files'; };
 
 /* UTF-8, or UTF-16 with its byte-order mark (what PowerShell's ">" writes) */
