@@ -61,6 +61,9 @@ interface Told {
 }
 interface Pending { kind: 'tell' | 'ask'; mention: string; said: string; told?: Told; question?: string; options: { id: string; name: string; label: string }[] }
 
+const WH = new Set(['how', 'what', 'why', 'when', 'where', 'who', 'which']);
+const AUX = new Set(['do', 'does', 'did', 'is', 'are', 'was', 'were', 'can', 'could', 'should', 'would', 'will', 'has', 'have', 'to']);
+const WHO = new Set(['i', 'you', 'we', 'they', 'it', 'he', 'she', 'there', 'this', 'that', 'my']);
 /** A statement about a named thing or person, or null. */
 export function toldOf(text: string): Told | null {
   let t = text.trim().replace(/[\u2019`]/g, '\'').replace(/[.!]+$/, '').trim();
@@ -77,6 +80,8 @@ function toldOfPlain(text: string): Told | null {
   const remember = /^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i.test(t);
   t = t.replace(/^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i, '');
   if (/\?\s*$/.test(t)) return null;
+  /* a question without its "?" ("how do I get it running again") is no statement ("Will Smith lives…" still is) */
+  { const [a, b] = t.toLowerCase().split(/\s+/, 2); if ((WH.has(a) && AUX.has(b)) || (AUX.has(a) && WHO.has(b))) return null; }
   let m: RegExpExecArray | null;
   if ((m = rx(`^${NAME}\\s+is\\s+my\\s+([a-z][a-z ]{0,30})$`, 'iu').exec(t)) && okName(m[1]) && /^\p{Lu}|^\d/u.test(m[1]) && !PERSON.test(m[2].trim())) return { name: m[1], yours: m[2].trim() };
   /* what identifies someone: when and where they were born, where they are from */

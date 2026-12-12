@@ -1,6 +1,7 @@
 # Entities: which thing a name means
 
-Code: `src/developmental/entities.ts` (resolver, merges), `src/developmental/scope-time.ts` (scope and time),
+Code: `src/developmental/entities.ts` (resolver, merges), `src/developmental/scope-time.ts` (scope and time; import its readers from there, they are not re-exported from
+`src/index.ts`),
 `src/entity-talk.ts` (the Ask conversation). Tests: `tests/entities.test.ts`.
 
 ## Resolution

@@ -579,10 +579,13 @@ export async function learn(text: string, now = Date.now(), src?: string[]): Pro
 }
 const sentencesOf = (text: string) => clean(text).split(/(?<=[.!])\s+(?=\p{Lu})/u).filter(Boolean);
 /** What a text teaches, kept in `b` (not saved): the sentences kept and notes on what they replaced; null for none. */
+const ASKS = /\?$|^(?:how|what|why|when|where|who|which)\s+(?:do|does|did|is|are|was|were|can|could|should|would|will|has|have|to|much|many|long|often|about)\b|^(?:can|could|should|would|do|does|did|is|are|will)\s+(?:i|you|we|they|it|he|she|there|this|that|my)\b|,\s*(?:so|anyway|anyways)\s+(?:how|what|why|where|when|which|can|could|should)\b/i;
 function absorb(b: Book, text: string, now: number, src?: string[]): { said: string[]; notes: string[] } | null {
   const last = () => [...b.claims, ...b.causes, ...b.advice, ...b.steps, ...b.tried].sort((x, y) => y.at - x.at)[0]?.said ?? '';
   const reads: { s: string; r: Read[] }[] = [];
   for (const sentence of sentencesOf(text)) for (const s of clausesOf(sentence, last())) {
+    /* a question, with or without its "?", is asked, not taught ("how do I get it running again") */
+    if (ASKS.test(s.trim())) continue;
     reads.push({ s, r: readOne(s, now, last()) });
     /* "the tool is called a whistlehook, not a whistlepick": what was said with the wrong word, said again right */
     if (FIX.test(clean(sentence))) for (const again of substitute(b, sentence)) reads.push({ s: again, r: readOne(again, now, last()) });

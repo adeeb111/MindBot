@@ -22,7 +22,7 @@ import { commandsFor } from './commands';
 import { KEYS, store, clearPart, teaching, teach, spelledOut, usedFor, wrongFor, pins, glossary } from './memory';
 import { askOf, filterBy, totals, settledBy, KIND_LABEL, showMoney, planOf, runPlan, type Facts } from './ontology';
 import { isPack } from './packs';
-import { docAsk, partOf, summarize, inOwnWords, type Here } from './here';
+import type { Here } from './here';
 import type { WorkStep, Kind } from './host';
 import { dateText, numText } from './fmt';
 import { host as hostNow } from './host';
@@ -211,6 +211,8 @@ function guarded(src: Sources, text = ''): Sources {
 const MAX_TEXT = 4000;
 /* a word every ask for proofreading has: one cheap test, so other turns don't run the patterns below (measured at
    about 58 KB of idle heap when every turn ran them) */
+/* the words that ask for a summary (here.ts docAsk reads them exactly) */
+const SUMS = /summari[sz]e|sum up|summar(?:y|ies)|tl;?dr|key points|main points|main ideas|gist|overview|recap|in short|in brief/i;
 const PROOF_WORD = /grammar|spell|punctuation|proof|typo|rewrite|reword|rephrase|polish|read|sound|flow|improve|correct|right|\sor\s/i;
 /* asking for writing to be checked or made to read better, and the text to do it on */
 const PROOF_CHECK = /\b(?:grammar|grammatical(?:ly)?|spelling|spell[- ]?check|punctuation|proof-?read|typos?)\b|^\s*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:check|correct|fix)\s+(?:my|the|this)\s+(?:writing|english|sentence|wording|paragraph|essay|letter|post)\b/i;
@@ -396,6 +398,8 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   /* ("I'm leaving my job, find my contract" is a question for the files) */
   const out = T.techy(t) ? null : T.walkout(raw) ?? T.walkout(t);
   if (out) { note('Read as a big decision about family, a partner or a job: not weighed in on, and nothing kept.'); return { kind: 'say', text: out }; }
+  /* a long, rambling message: the question in it is what is answered (plain.ts askedIn) */
+  { const q = P.askedIn(t); if (q) { note(`Read as the question in your message: "${q}"`); return respondTo(q, src); } }
   /* addresses and networks, rates and links (net/ask.ts); Windows and Linux (os/ask.ts); this machine (os/env.ts) */
   { const k = await techTurn(raw, src); if (k) return k; }
   /* "what's it doing", "what is this": about the app itself, said from its own description before any search */
@@ -866,6 +870,10 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   /* "PO means purchase order": your words, kept in the glossary and used when searching */
   const g = teaching(text);
   if (g) { note(`You taught a word: "${g.term}" means "${g.means}". Kept in Memory.`); return { kind: 'taught', ...g, ok: teach(g.term, g.means) }; }
+  /* "what does PO mean?": your word for it comes before what any file says */
+  { const q = /^\s*what\s+(?:does|do)\s+["\u201c]?(.{1,60}?)["\u201d]?\s+(?:mean|stand\s+for)\s*\??$|^\s*what\s+is\s+["\u201c]?(.{1,60}?)["\u201d]?\s+short\s+for\s*\??$/i.exec(text);
+    const w = q && glossary().find(x => x.term.toLowerCase() === (q[1] ?? q[2]).trim().toLowerCase());
+    if (w) { note('Your word, from Memory: it comes before what any file says.'); return { kind: 'say', text: `${w.term} means ${w.means}: you told me.` }; } }
   { const was = text; text = spelledOut(text); if (text !== was) note(`Your words from Memory: also searched "${text.slice(was.length).trim()}".`); }
   /* (and the acronyms your files spell out: "PO" as "purchase order", learned from them) */
   { const was = text; text = (await import('./vocab')).spelledFromFiles(text); if (text !== was) note(`As your files spell it out: also searched "${text.slice(was.length).trim()}".`); }
@@ -906,7 +914,9 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     if (hits.length) return { kind: 'hits', query: look[1].trim(), hits: hits.slice(0, 12), total: hits.length, file: src.here.name };
   }
   /* the open file: go to a part of it, or sum up a part or all of it */
-  const d = src.here ? docAsk(text) : null, part = d && src.here ? await partOf(text, src.here, src.here.current) : null;
+  /* (here.ts: loaded for an open file, or a message that asks for a summary) */
+  const H = src.here || SUMS.test(text) ? await import('./here') : null;
+  const d = src.here ? H!.docAsk(text) : null, part = d && src.here ? await H!.partOf(text, src.here, src.here.current) : null;
   /* "show me how to add a password", "in short, how much is the deposit?": no part of the file is named, and there is
      more to it than the file */
   const elsewhere = part === null && !/\b(chapter|part|section|pages?)\b/i.test(text) && (d?.kind === 'go' || terms(text).some(w => !SUMMING.has(w)));
@@ -922,12 +932,12 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     }
     const span = part ?? (named ? null : 'whole');
     if (!span) return { kind: 'none', text: 'I couldn\'t find that part of this file.' };
-    const lines = await summarize(h, span);
+    const lines = await H!.summarize(h, span);
     note(`Picked the ${lines.length} sentences that carry most of what the part is about (its words' weight across it), in their order.`);
     if (!lines.length) return { kind: 'none', text: 'There is no text to sum up there. If the pages are scans, make them searchable (OCR) first.' };
     const plain = lines.filter(l => !aimedAtAI(l.text));
     if (plain.length < lines.length && src.model) note(`Kept from the model: ${lines.length - plain.length} with words aimed at AI tools.`);
-    const own = src.model && src.ask ? await inOwnWords(plain, src.ask) : null;
+    const own = src.model && src.ask ? await H!.inOwnWords(plain, src.ask) : null;
     note(own ? 'The model put them in its own words; every number and quote was checked against those sentences.' : src.model ? 'The model\'s version did not check out against the sentences, so they are shown as written.' : 'No model chosen: the sentences are shown as the file has them.');
     return { kind: 'summary', title: span === 'whole' ? h.name : span.title, lines: (own ?? lines).map(l => ({ text: l.text, page: l.page + 1 })), from: own ? 'model' : 'files', file: h.name };
   }
@@ -1010,12 +1020,12 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
 
   const mine = docs.filter(d => !isPack(d.path));
   /* "summarize the staff handbook": a file of your folders named in full */
-  if (docAsk(text)?.kind === 'summary') {
+  if (H?.docAsk(text)?.kind === 'summary') {
     /* ("summarize invoice-bolt.txt": the file's name as typed, its parts as words) */
     const about = terms(text.replace(/\.[a-z0-9]{2,5}\b/gi, ' ').replace(/[_-]+/g, ' ')).filter(w => !SUMMING.has(w)), fits = about.length ? mine.filter(d => { const n = terms(d.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ')); return about.every(w => n.includes(w)); }) : [];
     if (fits.length === 1) {
       const d = fits[0], us = d.units.filter(u => u.where !== 'File name');
-      const lines = await summarize({ name: d.name, pages: us.length, outline: async () => [], text: async i => us[i]?.text ?? '', go: () => {} }, 'whole').then(l => l.filter(x => !aimedAtAI(x.text)));
+      const lines = await H.summarize({ name: d.name, pages: us.length, outline: async () => [], text: async i => us[i]?.text ?? '', go: () => {} }, 'whole').then(l => l.filter(x => !aimedAtAI(x.text)));
       /* a short file has nothing to leave out: its lines are the summary */
       if (!lines.length && us.length && us.length <= 12) {
         note(`${d.name} is short: all ${us.length} of its lines are shown.`);

@@ -638,7 +638,8 @@ export type { SourceStatus, SourceState } from './lifecycle';
 export { setHost, host, type Host } from './host';
 export type { Doc, Passage } from './find';
 export type { Item, Source, Frame, Evidence, Gap, Scope, Interval } from './contracts';
-export { parseScope, scopeString, parseInterval, validInterval, intervalOf } from './developmental/scope-time.ts';
+/* scope and time readers (parseScope, parseInterval…): import them from './developmental/scope-time.ts' (not re-exported
+   here, so an app that never uses them does not load them) */
 export { DEFAULT_INDEX_POLICY, isPlaceholderName, type IndexJob, type IndexEntry, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
 export { type MemoryInfo } from './modes';
 export type { Mind, MindChange, MindFact, MindNode, MindLink } from './my-mind';

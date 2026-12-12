@@ -81,11 +81,14 @@ export function spelledOut(text: string): string {
   const extra = glossary().filter(g => new RegExp(`(^|[^\\p{L}\\p{N}])${g.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'iu').test(text)).map(g => g.means);
   return extra.length ? `${text} ${extra.join(' ')}` : text;
 }
-/** "PO means purchase order", "remember that PO means purchase order", "by PO I mean purchase order". */
+/** "PO means purchase order", "remember that PO means purchase order", "by PO I mean purchase order", "when I say PO
+ *  I mean purchase order", "PO is my word for purchase order", "PO is what I call a purchase order". */
 export function teaching(text: string): Glossed | null {
   const s = text.trim().replace(/[.!]+$/, '');
   const r = /^(?:remember(?: that)?\s+|note(?: that)?\s+)?["\u201c]?([^"\u201d]{1,60}?)["\u201d]?\s+(?:means|stands for|is short for)\s+["\u201c]?(.{1,200}?)["\u201d]?$/i.exec(s)
-    ?? /^by\s+["\u201c]?([^"\u201d]{1,60}?)["\u201d]?\s+i mean\s+["\u201c]?(.{1,200}?)["\u201d]?$/i.exec(s);
+    ?? /^(?:by|(?:when|if|whenever)\s+i\s+say)\s+["\u201c]?([^"\u201d]{1,60}?)["\u201d]?,?\s+i\s+mean\s+["\u201c]?(.{1,200}?)["\u201d]?$/i.exec(s)
+    ?? /^["\u201c]?([^"\u201d]{1,60}?)["\u201d]?\s+is\s+(?:my|our)\s+(?:word|name|term|short\s*hand)\s+for\s+["\u201c]?(.{1,200}?)["\u201d]?$/i.exec(s)
+    ?? /^["\u201c]?([^"\u201d]{1,60}?)["\u201d]?\s+is\s+what\s+(?:i|we)\s+call\s+["\u201c]?(.{1,200}?)["\u201d]?$/i.exec(s);
   if (!r || /^(what|who|which|how|why|when|where|it|this|that)$/i.test(r[1].trim())) return null;
   return { term: r[1].trim(), means: r[2].trim() };
 }

@@ -183,6 +183,8 @@ export function plain(text: string): Plain {
        apostrophe it may look like a slip of another word ("youre" is one letter from "your") */
     if (/^[a-z]+'(?:re|ve|ll|d|s|m|t)$/.test(w) && !t.fix.has(w)) return tok;
     let to = t.fix.get(w) ?? t.fix.get(bare) ?? null;
+    /* a dropped g ("runnin", "workin'", "freezin"): the word with its g, when that is a word and this is not */
+    if (!to && !t.known.has(bare) && /^[a-z]{2,}in$/.test(bare) && t.known.has(bare + 'g')) to = bare + 'g';
     if (!to && !t.known.has(bare)) to = unstretch(bare, t) ?? slip(bare, t);
     if (!to || to === w) return tok;
     const cased = /^\p{Lu}/u.test(tok) ? to[0].toUpperCase() + to.slice(1) : to;
@@ -193,4 +195,24 @@ export function plain(text: string): Plain {
   s = s.replace(/([?!])[?!]+/g, '$1').replace(/\.{3,}|\u2026/g, '.').replace(/(\p{L})\s+[\u2013\u2014-]{1,2}\s+(?=\p{L})/gu, '$1, ').replace(/\s+([,.!?])/g, '$1');
   s = s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => held[+i]);
   return { text: s, changes };
+}
+
+/* how a question starts, and the chatter around one */
+const OPENS = /^(?:how|what|why|when|where|who|which|whose|is\s+there|are\s+there|any\s+(?:idea|ideas|tips?|way)|(?:can|could|would|should|do|does|did|will|is|are)\s+(?:i|you|we|it|they|there|my|this|that)\b)/i;
+const CHATTER = /\b(?:i\s+was\s+(?:thinking|wondering)|honestly|anyway[s]?|so\s+yeah|basically|i\s+(?:dont|don't|do\s+not)\s+know|kind\s+of|sort\s+of|lately|um+|uh+|like,|you\s+know|whatever|long\s+story)\b/i;
+/** The real question inside a long, rambling message ("so yeah I was thinking… anyway how do I make my laptop
+ *  faster"): its last part that is asked, when the rest is chatter. null when the message is short, is one question, or
+ *  says something before it that is not chatter (a lesson, a fact: those are read whole). */
+export function askedIn(text: string): string | null {
+  const words = text.trim().split(/\s+/);
+  if (words.length < 14) return null;
+  const parts = text.split(/[.!?;]+\s*|,\s*(?=(?:so|anyway|anyways|but|and|basically)\b)|\s+(?=(?:anyway|anyways|so\s+yeah|basically)\b)/i).map(p => p.replace(/^(?:and|but|so|anyway[s]?|basically|so\s+yeah)\b[,\s]*/i, '').trim()).filter(Boolean);
+  for (let i = parts.length - 1; i > 0; i--) {
+    const p = parts[i];
+    if (!OPENS.test(p) || p.split(/\s+/).length < 3) continue;
+    const before = parts.slice(0, i).join(' ');
+    if (!CHATTER.test(before) && before.split(/\s+/).length < 20) return null;
+    return p.replace(/[,\s]+$/, '') + (/\?$/.test(p) ? '' : '?');
+  }
+  return null;
 }

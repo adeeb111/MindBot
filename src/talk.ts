@@ -24,6 +24,9 @@ const FEEL: [string, RegExp][] = [
   ['meh', /^\s*(?:i'?m |i am )?(meh|so-?so|not great|not so good|could be better|eh|bored)\b/i],
 ];
 const WEATHER_ASK = /\b(how'?s|how is|what'?s|what is)\s+(?:the\s+)?weather\b|\bis it (?:cold|hot|raining|snowing) (?:out|outside|today)\b|\bweather (?:like|today|outside)\b/i;
+/* a machine that keeps freezing is no weather ("my laptop keeps freezing", "the screen is freezing up") */
+const HANGS = new Set(['keeps', 'keep', 'kept', 'started', 'starts', 'up', 'screen', 'app', 'computer', 'laptop', 'phone', 'pc', 'mac', 'game', 'program', 'system', 'browser', 'window']);
+const machineFreezes = (t: string) => !/\b(?:so|really|very|it'?s|it\s+is)\s+freezing\b/i.test(t) && t.toLowerCase().split(/[^a-z]+/).some(w => HANGS.has(w));
 const WEATHER: [string, RegExp][] = [
   ['snow', /\b(snow(?:ing|ed|storm|fall)?|blizzard|minus \d+|-\d+\s*(?:°|degrees|c\b))/i],
   ['cold', /\b(so cold|really cold|it'?s cold|very cold|chilly|freezing)\b/i],
@@ -282,7 +285,7 @@ export function reply(text: string, now = new Date()): Talk | null {
   /* a remark about the weather now is short, or says so ("it's", "today", "outside"): "cool the beads in snow" and
      "in freezing weather, cover the wheel" are something taught, not small talk */
   const aboutNow = t.trim().split(/\s+/).length <= 8 || /\b(?:it'?s|it is|today|outside|out there|here|this morning|tonight|right now)\b/i.test(t);
-  if (!tech && !asks && aboutNow) for (const [k, rx] of WEATHER) if (rx.test(t)) { const r = say(`weather_${k}`); save({ ...state(), weather: [k === 'nice' ? 'nice out' : k, dayOf(now)] }); return r; }
+  if (!tech && !asks && aboutNow) for (const [k, rx] of WEATHER) if (rx.test(t) && !(k === 'cold' && machineFreezes(t))) { const r = say(`weather_${k}`); save({ ...state(), weather: [k === 'nice' ? 'nice out' : k, dayOf(now)] }); return r; }
   for (const [k, rx] of HOLIDAY) if (rx.test(t)) return say(k);
   if (!tech) for (const [k, rx] of LIFE) {
     const m = rx.exec(t);
