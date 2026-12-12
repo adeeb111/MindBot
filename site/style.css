@@ -50,8 +50,10 @@ body { position: relative; }
 @media (hover: none) { .msg:not(.typing) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 .press { position: fixed; inset: 0; z-index: 50; }
 .press.closing { pointer-events: none; }
-.press-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 60%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); will-change: opacity; }
-@media (prefers-reduced-transparency: reduce) { .press-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 85%, transparent); } }
+/* the tint and the blur are on one layer with no will-change above it, so the blur sees the chat behind it */
+.press-scrim { position: absolute; inset: 0; background: rgb(20 24 28 / 0.2); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+@media (prefers-color-scheme: dark) { .press-scrim { background: rgb(0 0 0 / 0.45); } }
+@media (prefers-reduced-transparency: reduce) { .press-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(20 24 28 / 0.35); } }
 .press-msg { position: fixed; pointer-events: none; will-change: transform; }
 .press-msg.clipped { overflow: hidden; border-radius: 20px; }
 .press-msg .msg { box-shadow: 0 8px 28px rgb(0 0 0 / 0.12); }

@@ -121,7 +121,7 @@ export function openPress(o: PressOptions): Pressed {
   u.width = Math.max(...rects.map(r => r.right)) - u.left; u.height = Math.max(...rects.map(r => r.bottom)) - u.top;
 
   const layer = document.createElement('div');
-  layer.className = `press ${o.side}`;
+  layer.className = 'press'; layer.dataset.side = o.side;
   layer.setAttribute('role', 'dialog'); layer.setAttribute('aria-modal', 'true'); layer.setAttribute('aria-label', 'Message options');
   const scrim = document.createElement('div'); scrim.className = 'press-scrim';
   const lift = document.createElement('div'); lift.className = 'press-msg'; lift.setAttribute('aria-hidden', 'true');
