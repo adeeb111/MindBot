@@ -39,9 +39,9 @@ button, textarea, input { font: inherit; color: inherit; }
 .how[open] summary::before { content: "▾ "; }
 .how ol { margin: 4px 0 0; padding-left: 18px; }
 body { position: relative; }
-.down { position: absolute; right: max(16px, calc(50% - 380px)); bottom: 160px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
-.down[hidden] { display: none; }
-.down svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button.down { position: absolute; right: max(16px, calc(50% - 380px)); bottom: 160px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+button.down[hidden] { display: none; }
+button.down svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* The press (site/press.ts): the chat dims behind a layer, a copy of the message lifts, reactions in a pill above it
    and actions in a card below it. Only transform and opacity move; the message keeps its place while its copy is up.
    The chosen reaction sits on the bubble's corner. */
@@ -93,7 +93,7 @@ body { position: relative; }
 .tool:active, .ask button:active { transform: scale(0.97); }
 .tool svg, .ask svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ask { display: flex; gap: 8px; align-items: flex-end; }
-.ask textarea { flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); outline: none; }
+.ask textarea { flex: 1; resize: none; font-size: 16px; min-height: 44px; max-height: 160px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); outline: none; }
 .ask textarea:focus { border-color: var(--accent); }
 .ask button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink); color: var(--bg); cursor: pointer; display: grid; place-items: center; transition: transform 160ms var(--ease); }
 .fine { font-size: 11px; color: var(--muted); margin-top: 6px; text-align: center; }

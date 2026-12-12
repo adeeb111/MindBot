@@ -40,6 +40,9 @@ export interface Host {
   keepConversation?: boolean;
   /** what it says when asked what it can do ("what can you do", "help") */
   help?: string;
+  /** the name of the app's screen that lists what you told it to keep ("Memory"); without one, replies say how to
+   *  take things back by talking instead */
+  memory?: string;
   /** the app's own knowledge: is this question about the app, and its answer */
   aboutApp?(q: string): boolean;
   askApp?(q: string, k: Knows, extra: Doc[], m?: Meaning | null): Promise<Said | null>;

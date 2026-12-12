@@ -111,7 +111,7 @@ $('forget').addEventListener('click', () => {
 
 // ---------------------------------------------------------------- this build, and how far it has come since the start
 
-interface Build { commit: string; date: string; tests: number; open: number; sealed: number; talkOpen?: number; talkSealed?: number; talkOf?: number }
+interface Build { commit: string; date: string; tests?: number; open?: number; sealed?: number; talkOpen?: number; talkSealed?: number; talkOf?: number }
 let build: Build | null = null;
 async function showBuild() {
   const get = (u: string) => fetch(u, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
@@ -120,7 +120,9 @@ async function showBuild() {
   if (!b) return;
   const delta = (now: number, then?: number) => (then === undefined || now === then ? '' : `<span class="${now > then ? 'up' : 'down'}">${now > then ? '+' : ''}${now - then}</span>`);
   const meter = (label: string, v: number, of: number, then?: number) => `<span class="m" title="${label}: ${v} of ${of}${then !== undefined ? ` (start: ${then})` : ''}">${label} <span class="meter"><i style="width:${(100 * v / of).toFixed(1)}%"></i></span>${v}/${of} ${delta(v, then)}</span>`;
-  $('build').innerHTML = `<span class="m"><code>${esc(b.commit)}</code> ${esc(b.date)}</span>${b.talkSealed !== undefined ? meter('Talk', b.talkSealed, b.talkOf ?? 52, base?.talkSealed) : ''}${meter('Files', b.sealed, 200, base?.sealed)}<span class="m">${b.tests} tests ${delta(b.tests, base?.tests)}</span>`;
+  /* a build made without measuring (no dist-scores.json) has only its commit and date: no meters for scores it lacks */
+  const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  $('build').innerHTML = `<span class="m"><code>${esc(String(b.commit ?? ''))}</code> ${esc(String(b.date ?? ''))}</span>${num(b.talkSealed) ? meter('Talk', b.talkSealed, b.talkOf ?? 52, base?.talkSealed) : ''}${num(b.sealed) ? meter('Files', b.sealed, 200, base?.sealed) : ''}${num(b.tests) ? `<span class="m">${b.tests} tests ${delta(b.tests, base?.tests)}</span>` : ''}`;
 }
 
 draw();

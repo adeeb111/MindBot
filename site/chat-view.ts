@@ -42,6 +42,14 @@ export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<'
 type Cite = { name: string; where: string };
 const cites = (cs?: Cite[]) => (cs?.length ? `<div class="cites">${cs.slice(0, 6).map(c => `<span class="cite">${esc(c.name)} · ${esc(c.where)}</span>`).join('')}</div>` : '');
 
+/** A number as people write it: "$1,240.00", "1,240.00 CAD", a count as it is, a date (currency "date") as a date. */
+export function money(cur: string, v: number): string {
+  if (!cur) return String(v);
+  if (cur === 'date') return Number.isFinite(v) ? new Date(v).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : String(v);
+  const n = Number.isFinite(v) ? v.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(v);
+  return !cur ? n : /^\p{L}+$/u.test(cur) ? `${n} ${cur}` : `${v < 0 ? '-' : ''}${cur}${n.replace(/^-/, '')}`;
+}
+
 /** A reply as plain text (for copying) and as HTML (for the screen). */
 export function shown(r: Reply): { text: string; html: string } {
   const lead = r.lead ? `${r.lead} ` : '';
@@ -57,10 +65,10 @@ export function shown(r: Reply): { text: string; html: string } {
       return { text: parts.map(p => `${p.q}: ${p.s.text}`).join('\n'), html: parts.map(p => `<div><b>${esc(p.q)}</b><br>${p.s.html}</div>`).join('<br>') };
     }
     case 'sum': {
-      const t = r.totals.map(([cur, v]) => `${v.toFixed(2)} ${cur}`).join(' + ');
+      const t = r.totals.map(([cur, v]) => money(cur, v)).join(' + ');
       return { text: `${lead}Total: ${t}`, html: `${esc(lead)}Total: <b>${esc(t)}</b><table>${r.rows.slice(0, 12).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.amount)}</td></tr>`).join('')}</table>` };
     }
-    case 'ranked': return { text: lead + r.rows.map(x => `${x.label}: ${x.value} ${x.currency}`).join('\n'), html: `${esc(lead)}<table>${r.rows.slice(0, 12).map(x => `<tr><td>${esc(x.label)}</td><td>${x.value} ${esc(x.currency)}</td></tr>`).join('')}</table>` };
+    case 'ranked': return { text: lead + r.rows.map(x => `${x.label}: ${money(x.currency, x.value)}`).join('\n'), html: `${esc(lead)}<table>${r.rows.slice(0, 12).map(x => `<tr><td>${esc(x.label)}</td><td>${esc(money(x.currency, x.value))}</td></tr>`).join('')}</table>` };
     case 'summary': return { text: lead + r.lines.map(l => l.text).join('\n'), html: `${esc(lead)}<b>${esc(r.title)}</b><ol>${r.lines.map(l => `<li>${esc(l.text)}</li>`).join('')}</ol>` };
     case 'taught': return out(r.ok ? `Got it: "${r.term}" means "${r.means}".` : `I couldn't keep that: "${r.term}".`);
     case 'noticed': return out(r.text, '', r.cites);
