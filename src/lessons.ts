@@ -27,6 +27,7 @@ import { local } from './space';
 import { deduce, type Rule, type Proof } from './developmental/reasoning';
 import type { Atom } from './developmental/mir';
 import type { Teacher, TeachRequest } from './host';
+import { recallFacts } from './entity-talk';
 
 const KEY = 'lessons.v1';
 const MAX = 400;
@@ -48,6 +49,10 @@ export interface Claim extends Told {
   why?: string; whys?: string;
   /** only for those of the kind that are so ("that are sick", "with white tails", "in Pell"): the words' stems */
   r?: string[];
+  /** only so when this holds ("Gruffins can fly if it is warm"), or always so unless it holds (`unless`) */
+  if?: string; unless?: boolean;
+  /** "most": so for most of the kind, not all: a member probably is */
+  most?: boolean;
   neg: boolean;
 }
 export interface Cause extends Told { c: string[]; cs: string; e: string[]; es: string }
@@ -222,33 +227,36 @@ const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5
 type Read = { claim: Claim } | { cause: Cause } | { advice: Advice } | { steps: Steps; at?: number } | { pref: Pref } | { was: Was } | { tried: Tried } | { like: Like };
 
 /* how something tried went: it worked, or it did not */
-const WENT_OK = /^(?:worked|helped|fixed\s+(?:it|that|the\s+problem|things)|solved\s+(?:it|that|the\s+problem)|did\s+the\s+trick|sorted\s+it(?:\s+out)?|cured\s+it|was\s+(?:the\s+)?(?:fix|answer|solution))$/i;
-const WENT_BAD = /^(?:(?:did\s+not|didn't|does\s+not|doesn't)\s+(?:help|work|fix\s+(?:it|anything|that|the\s+problem)|do\s+anything|change\s+anything|solve\s+(?:it|anything))|failed|made\s+(?:it|things)\s+worse|was\s+(?:no|not\s+(?:any|much))\s+(?:help|use|good)|had\s+no\s+effect|was\s+useless|changed\s+nothing|did\s+nothing)$/i;
+const WENT_OK = /^(?:(?:really\s+|finally\s+)?(?:worked|helped)|fixed\b|solved\b|did\s+the\s+trick|sorted\s+it(?:\s+out)?|cured\s+it|was\s+(?:the\s+)?(?:fix|answer|solution))/i;
+const WENT_BAD = /^(?:(?:did\s+not|didn't|does\s+not|doesn't|never)\s+(?:really\s+)?(?:help|work|fix|do\s+anything|change\s+anything|solve)|failed|made\s+(?:it|things|\w+)\s+worse|was\s+(?:no|not\s+(?:any|much))\s+(?:help|use|good)|had\s+no\s+effect|was\s+useless|changed\s+nothing|did\s+nothing|was\s+a\s+waste)/i;
 const WHEN_SAID = /\s+(?:last\s+\w+|yesterday|earlier(?:\s+today)?|before|already|this\s+(?:morning|week|evening)|once|twice|a\s+while\s+ago|recently|today|again)\b/gi;
 /** "I trimmed the wick last week and it did not help", "Cleaning the glass fixed it", "That worked": what was tried
  *  and whether it worked; act "" when it is what was last advised ("that"). */
 function readTried(t: string, said: string, at: number): Tried | null {
   let m: RegExpExecArray | null, act = '', went = '';
-  if ((m = /^(?:i|we)\s+(?:tried\s+)?(.+?)\s*,?\s+(?:and|but)\s+(?:it|that|this)\s+(.+)$/i.exec(t))) { act = m[1]; went = m[2]; }
+  if ((m = /^(?:i|we)\s+(?:tried\s+|already\s+tried\s+)?(.+?)\s*,?\s+(?:(?:and|but)\s+(?:it|that|this)|which|but\s+it)\s+(.+)$/i.exec(t))) { act = m[1]; went = m[2]; }
   else if ((m = /^(?:that|this|it|doing\s+that)\s+(.+)$/i.exec(t))) went = m[1];
-  else if ((m = /^(\S+ing\b.*?|.{1,40}?)\s+((?:did\s+not|didn't|does\s+not|doesn't)\s+\S+(?:\s+(?:it|anything|that|the\s+problem))?|fixed\s+\S+(?:\s+problem)?|solved\s+\S+(?:\s+problem)?|did\s+the\s+trick|worked|helped|failed|made\s+(?:it|things)\s+worse|had\s+no\s+effect|changed\s+nothing|did\s+nothing)$/i.exec(t))) {
+  else if ((m = /^(\S+ing\b.*?|.{1,40}?)\s+((?:did\s+not|didn't|does\s+not|doesn't|never)\s+(?:really\s+)?(?:help|work|fix|solve)\b.*|fixed\s+.{1,40}|solved\s+.{1,40}|did\s+the\s+trick.*|(?:really\s+)?(?:worked|helped)\b.*|failed.*|made\s+\S+\s+worse.*|had\s+no\s+effect.*|changed\s+nothing.*|did\s+nothing.*)$/i.exec(t))) {
     /* a plain subject ("The pump worked") is no trial: only "doing something", or "X fixed it" */
-    if (!/^\S+ing\b/i.test(m[1]) && !/\b(?:it|that|the\s+problem)$/i.test(m[2])) return null;
+    if (!/^\S+ing\b/i.test(m[1]) && !/^(?:fixed|solved)\s+(?:it|that|the\s+problem)$/i.test(m[2])) return null;
     act = m[1]; went = m[2];
   } else return null;
   went = went.replace(WHEN_SAID, '').trim();
   const ok = WENT_OK.test(went) ? true : WENT_BAD.test(went) ? false : null;
   if (ok === null) return null;
-  act = act.replace(WHEN_SAID, '').replace(/^tried\s+/i, '').trim();
+  act = act.replace(WHEN_SAID, '').replace(/^(?:tried|already\s+tried)\s+/i, '').trim();
   return { act, ac: content(act), ok, ctx: [], said, at };
 }
 
 /** "Dorrin used to guard the gate", "Dorrin no longer guards it", "The bridge was closed until last spring": what held
  *  and doesn't now, kept said as if it still held ("Dorrin guards the gate") */
 function readWas(t: string, said: string, at: number): Was | null {
-  if (!/\b(?:used\s+to|no\s+longer|any\s*more|formerly|until\s+(?:last|recently|this|a\s+\w+\s+ago|\d))/i.test(t)) return null;
-  let base = t.replace(/\s+until\s+(?:last|recently|this|a\s+\w+\s+ago|\d)[^,]*$/i, '').replace(/\bformerly\s+/i, '').replace(/\bused\s+to\s+/i, '').replace(/\bno\s+longer\s+/i, '');
-  if (/\bany\s*more\b/i.test(base)) base = base.replace(/\s*\bany\s*more\b/i, '').replace(/\b(?:doesn't|does\s+not|don't|do\s+not)\s+/i, '').replace(/\b(is|are|was|were)(?:n't|\s+not)\b/i, '$1');
+  /* not "I'm used to the noise" (being used to something), not "sleeps until 9" (a time of day) */
+  if (!/\b(?:used\s+to|no\s+longer|any\s*more|formerly|until\s+(?:last|recently|a\s+\w+\s+ago))/i.test(t) || /\b(?:am|'m|is|are|was|were|be|been|get|got|getting)\s+used\s+to\b/i.test(t)) return null;
+  let base = t.replace(/\s+until\s+(?:last|recently|a\s+\w+\s+ago)[^,]*$/i, '').replace(/\b(?:stayed|remained|kept)\s+(?=\w)/i, 'was ').replace(/\bformerly\s+/i, '').replace(/\bused\s+to\s+/i, '').replace(/\bno\s+longer\s+/i, '');
+  /* "..., but she doesn't anymore": the rest only says it ended */
+  base = base.replace(/\s*,?\s+(?:but|and)\s+(?:\S+\s+)?(?:doesn't|does\s+not|don't|do\s+not|isn't|is\s+not|aren't|no\s+longer|not|now)\b.*$/i, '').replace(/\s*;.*$/, '');
+  if (/\bany\s*more\b/i.test(base)) base = base.replace(/\s*\bany\s*more\b/i, '').replace(/\b(?:doesn't|does\s+not)\s+(\w+)/i, (_x, v: string) => third(v)).replace(/\b(?:don't|do\s+not)\s+/i, '').replace(/\b(is|are|was|were)(?:n't|\s+not)\b/i, '$1');
   base = base.trim();
   const bc = content(base);
   return bc.length >= 2 ? { base, bc, said, at } : null;
@@ -279,7 +287,7 @@ const cause = (cs: string, es: string, said: string, at: number): Cause => ({ c:
 function readOne(sentence: string, at: number, last: string): Read[] {
   const said = clean(sentence).replace(/[.!]+$/, '');
   /* "at seven o'clock, not six": the correction's own "not" goes */
-  const t = unfix(said).replace(/,\s+not\s+[^,]+$/i, '').trim();
+  const t = unfix(said).replace(/,\s+not\s+[^,]+(?=,|$)/i, '').replace(/^(?:now|these\s+days|nowadays)\s*,?\s+/i, '').trim();
   if (!t || /\?\s*$/.test(t) || t.split(' ').length > 40) return [];
   let m: RegExpExecArray | null;
   /* a preference */
@@ -298,8 +306,13 @@ function readOne(sentence: string, at: number, last: string): Read[] {
   if ((m = /^(?:you(?:'ll|\s+will|\s+can|\s+should)?\s+(?:know|tell|see)|the\s+sign\s+(?:that|of))\s+(?:that\s+)?(.+?)\s+(?:when|if|once|because|by)\s+(.+)$/i.exec(t))) return [{ advice: { c: content(m[1]), cs: m[1].trim(), a: m[2].trim(), k: 'check', said, at } }];
   /* how to do something: "To X, (first) A, then B, (and finally) C" */
   if ((m = /^(?:to|in order to|how to)\s+(.+?)\s*[,:]\s*(.+)$/i.exec(t))) {
-    const steps = m[2].split(/\s*(?:,|;)?\s*(?:and\s+)?(?:then|after that|next|finally|lastly|and finally)\s+|\s*;\s*|\.\s+/i).map(x => x.replace(/^(?:first|firstly|start by|begin by)\s*,?\s*/i, '').replace(/[.,]+$/, '').trim()).filter(Boolean);
+    const steps = stepsIn(m[2]);
     if (steps.length >= 2) return [{ steps: { g: content(m[1]), gs: m[1].trim(), steps, said, at } }];
+  }
+  /* "First the elders light the lantern, then the children carry it...": the steps of what was being described */
+  if (/^(?:first|firstly)\b/i.test(t) && /\b(?:then|finally|next|after\s+that)\b/i.test(t) && last) {
+    const steps = stepsIn(t);
+    if (steps.length >= 2) return [{ steps: { g: content(last), gs: last.replace(/[.!]+$/, ''), steps, said, at } }];
   }
   /* a numbered step ("Step one is to boil the sap", "The last step is to cool the beads"): part of what was described */
   if ((m = /^(?:step\s+(\w+)|the\s+(\w+)\s+step|(first|next|then|finally|lastly)),?\s+(?:is\s+)?(?:to\s+)?(.+)$/i.exec(t)) && (m[1] || m[2] || m[3])) {
@@ -310,6 +323,12 @@ function readOne(sentence: string, at: number, last: string): Read[] {
   /* an order ("Combine the invoices and add a watermark") asks for something to be done: it teaches nothing */
   if (orders(t) && !/^(?:to|in\s+order\s+to)\b/i.test(t)) return [];
   /* "if this, then that": a cause, a cause to look for, or what to do */
+  /* "Unless the head elder is present, the lantern cannot be lit": so, except when the condition holds */
+  if ((m = /^unless\s+(.+?)\s*,\s*(.+)$/i.exec(t)) || (m = /^(.+?)\s*,?\s+unless\s+(.+)$/i.exec(t))) {
+    const [cond, main] = /^unless/i.test(t) ? [m[1], m[2]] : [m[2], m[1]];
+    const cs = readClaim(main, said, at).map(c => ({ ...c, if: cond.trim(), unless: true }));
+    if (cs.length) return cs.map(claim => ({ claim }));
+  }
   if ((m = /^(?:if|when|whenever|once|should|in\s+case(?:\s+of)?|in\s+the\s+event\s+(?:of|that)|after|before|during|in|on)\s+(.+?)(?:\s*,\s*|\s+then\s+)(?:then\s+)?(.+)$/i.exec(t))) {
     const cond = m[1].trim(), rest = m[2].trim();
     const by = CAUSE_AFTER.exec(rest);
@@ -318,10 +337,10 @@ function readOne(sentence: string, at: number, last: string): Read[] {
       const lead = /^(before|after)\b/i.exec(t)?.[1].toLowerCase() as 'before' | 'after' | undefined;
       return [{ advice: { c: content(cond), cs: cond, a: rest, ...(lead ? { k: lead } : {}), said, at } }];
     }
-    if (/^(?:if|when|whenever|once|should|in\s+case|in\s+the\s+event|after)\b/i.test(t)) return [{ cause: cause(cond, rest, said, at) }];
+    if (/^(?:if|when|whenever|once|should|in\s+case|in\s+the\s+event|after)\b/i.test(t)) return [{ cause: cause(cond, rest, said, at) }, ...readClaim(rest, said, at).map(c => ({ claim: { ...c, if: cond } }))];
   }
   if ((m = /^(.+?)\s+(?:is|are|was|were|can be|may be|is often|is usually)\s+caused\s+by\s+(.+)$/i.exec(t))) return [{ cause: cause(m[2], m[1], said, at) }];
-  if ((m = /^(.+?)\s+(?:happens?\s+|occurs?\s+)?because(?:\s+of)?\s+(.+)$/i.exec(t))) return [{ cause: cause(m[2], m[1], said, at) }];
+  if ((m = /^(.+?)\s*,?\s+(?:happens?\s+|occurs?\s+)?because(?:\s+of)?\s+(.+)$/i.exec(t))) return [{ cause: cause(m[2], m[1], said, at) }, ...readClaims(m[1], said, at)];
   if ((m = CAUSE_VERB.exec(t)) && !/^(?:every|all|each|no|not)\b/i.test(t)) {
     /* "Ice stops the water wheel": what stops is the effect */
     const es = /^stop/i.test(m[2]) ? `${m[3]} stops` : m[3];
@@ -333,9 +352,73 @@ function readOne(sentence: string, at: number, last: string): Read[] {
   if ((m = /^(.+?)\s+(?:when|whenever|if|once|after)\s+(.+)$/i.exec(t)) && toks(m[1]).length >= 2) {
     const head = subjectOf(m[1]);
     const cond = m[2].replace(/^(?:it|they)(?:'s|\s+is|\s+are|'re)?\s+/i, `${head} `).replace(/^(?=heated|cooled|wet|dry|broken|damaged|cracked|frozen|opened|closed)/i, `${head} `);
-    return [{ cause: cause(cond === m[2] && !/\s/.test(m[2]) ? `${head} ${m[2]}` : cond, m[1], said, at) }];
+    return [{ cause: cause(cond === m[2] && !/\s/.test(m[2]) ? `${head} ${m[2]}` : cond, m[1], said, at) }, ...(/^(?:if|once)\b/i.test(t.slice(m[1].length + 1)) ? readClaim(m[1], said, at).map(c => ({ claim: { ...c, if: m![2].trim() } })) : [])];
   }
   return readClaims(t, said, at);
+}
+
+/* the words a pronoun at the start of a clause stands for: the subject of what was said just before */
+const PRON = /^(it|its|he|she|they|their|his|her|them)\b\s*/i;
+function antecedent(prev: string): string {
+  const t = unfix(clean(prev)).replace(/[.!]+$/, '').replace(/^(?:now|these\s+days|nowadays|today)\s*,?\s+/i, '');
+  if (PRON.test(t)) return '';
+  const c = readClaim(t, t, 0)[0];
+  if (c && c.s !== '*') return c.q === 'one' ? c.ss : (/^(?:a|an|the)\s/i.test(t) ? `${/^the\s/i.test(t) ? 'the' : 'a'} ${c.ss}` : c.ss);
+  const s = subjectOf(t.replace(/^(?:if|when|once|to)\s+\S+\s+/i, ''));
+  return toks(s).length <= 5 ? s : '';
+}
+/** One sentence as the clauses it says one by one ("X, but Y; Z", "X, so Y"), each pronoun at a clause's start put back
+ *  as what it stands for ("It is powered by a crank" -> "The Pellick press is powered by a crank"). A sentence that reads
+ *  whole as a procedure, a condition, a trial or a past state is kept whole. */
+function clausesOf(sentence: string, prev: string): string[] {
+  const t = clean(sentence).replace(/[.!]+$/, '');
+  const whole = readOne(t, 0, prev);
+  const plain = !whole.length || whole.every(x => 'claim' in x);
+  const parts = plain ? t.split(/\s*;\s*|,\s+(?:but|so|and\s+so|except\s+that|whereas|while)\s+(?!(?:it|that|this|which)\s+(?:did|didn't|does|doesn't|worked|helped|failed|was)\b)/i).filter(Boolean) : [t];
+  const out: string[] = [];
+  let before = prev;
+  for (const p0 of parts) {
+    let p = p0.replace(/^(?:and|but|so|now)\s*,?\s+/i, '');
+    const pm = PRON.exec(p);
+    if (pm) {
+      const who = antecedent(before);
+      if (who) p = /^(?:its|their|his|her)$/i.test(pm[1]) ? `${who}'s ${p.slice(pm[0].length)}` : `${who} ${p.slice(pm[0].length)}`;
+    }
+    out.push(p.charAt(0).toUpperCase() + p.slice(1));
+    before = p;
+  }
+  return out.length > 1 && out.slice(1).every(x => !readOne(x, 0, '').length) ? [t] : out;
+}
+/** "X, not Y" said as a correction: each taught sentence with Y in it, said again with X in Y's place (the words of X
+ *  lined up with Y by the words around Y: "heated for three hours" -> "four hours, not three" -> "for four hours") */
+function substitute(b: Book, sentence: string): string[] {
+  const t = unfix(clean(sentence)).replace(/[.!]+$/, '');
+  const m = /^(.*?)\s*,\s+not\s+(?:a\s+|an\s+|the\s+)?([^,]+?)(?:\s*,.*)?$/i.exec(t);
+  if (!m) return [];
+  const y = m[2].trim(), k = toks(y).length, pre = toks(m[1]);
+  if (!k || k > 3 || pre.length < k) return [];
+  const out: string[] = [];
+  for (const x of taught(b)) {
+    const at = new RegExp(`(^|\\s)${y.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=\\s|$)`, 'i').exec(x.said);
+    if (!at) continue;
+    const ws = toks(x.said), i = toks(x.said.slice(0, at.index + at[1].length)).length;
+    const after = ws[i + k]?.toLowerCase(), before = ws[i - 1]?.toLowerCase();
+    let j = pre.length - k;
+    for (let n = 0; n + k <= pre.length; n++) if ((after && pre[n + k]?.toLowerCase() === after) || (before && pre[n - 1]?.toLowerCase() === before)) { j = n; break; }
+    const put = pre.slice(j, j + k).join(' ');
+    if (put.toLowerCase() === y.toLowerCase()) continue;
+    out.push(`${x.said.slice(0, at.index + at[1].length)}${put}${x.said.slice(at.index + at[0].length)}`);
+    for (const k2 of TAUGHT) (b[k2] as Told[]) = (b[k2] as Told[]).filter(z => z.said !== x.said);
+    b.history.push({ said: x.said, at: Date.now(), by: sentence });
+  }
+  return out;
+}
+
+/** the steps in "first A, then B, and finally C" or "A, B, and C" (a list of orders) */
+function stepsIn(s: string): string[] {
+  const parts = s.split(/\s*(?:,|;)?\s*(?:and\s+)?(?:then|after\s+that|next|finally|lastly|and\s+finally)\s*,?\s+|\s*;\s*|\.\s+/i).map(x => x.replace(/^(?:first|firstly|start\s+by|begin\s+by)\s*,?\s*/i, '').replace(/[.,]+$/, '').trim()).filter(Boolean);
+  /* "loosen the bolt, level the legs": each part said as an order is a step of its own */
+  return parts.flatMap(x => { const sub = x.split(/\s*,\s*(?:and\s+)?/).map(y => y.trim()).filter(Boolean); return sub.length > 1 && sub.every(y => orders(y)) ? sub : [x]; });
 }
 
 /* the subject's words of a clause, for "it" in its condition ("pellow cracks when it's heated") */
@@ -360,6 +443,9 @@ function readClaims(t: string, said: string, at: number): Read[] {
 /** "Every Zeron requires a blue crystal to operate", "Alpha is a Zeron", "Penguins cannot fly", "Not all X Y",
  *  "Yaffs that are sick grow thin hair": the claims a sentence makes (several for "X is a Y that Zs") */
 function readClaim(t: string, said: string, at: number): Claim[] {
+  /* "Nothing that is quiet is loud", "Everyone who lives in the vale keeps goats": a rule about anything so narrowed */
+  const any = /^(nothing|no\s*one|nobody|everything|everyone|everybody|anything|anyone|anybody)\s+(?=(?:that|who|which)\s)/i.exec(t);
+  if (any) return readClaim(`${/^no/i.test(any[1]) ? 'no' : 'every'} thing ${t.slice(any[0].length)}`, said, at).map(c => c.s === 'thing' ? { ...c, s: '*', ss: /one|body/i.test(any[1]) ? 'anyone' : 'anything' } : c);
   let ws = toks(t);
   /* "is able to X", "is allowed to X": can X */
   const joined = ws.join(' ').replace(/\b(?:is|are|was|were)\s+(not\s+)?(?:able|allowed|permitted)\s+to\b/gi, (_x, n: string | undefined) => n ? 'cannot' : 'can');
@@ -368,7 +454,7 @@ function readClaim(t: string, said: string, at: number): Claim[] {
   let i = 0, q: Claim['q'] = 'one', flip = false, generic = false;
   const w0 = ws[0].toLowerCase();
   if (w0 === 'not' && /^(?:all|every|each)$/i.test(ws[1] ?? '')) { q = 'notall'; i = 2; }
-  else if (/^(?:every|each|all|any|most)$/.test(w0)) { q = 'all'; i = 1; }
+  else if (/^(?:every|each|all|any|most|usually)$/.test(w0)) { q = 'all'; i = 1; }
   else if (w0 === 'no') { q = 'all'; flip = true; i = 1; }
   else if (/^(?:some|many)$/.test(w0)) { q = 'notall'; flip = true; i = 1; }
   else if (/^(?:a|an|the)$/.test(w0)) { generic = true; i = 1; }
@@ -428,7 +514,7 @@ function readClaim(t: string, said: string, at: number): Claim[] {
   if (k >= ws.length) return [];
   const sKey = key(head);
   if (!sKey) return [];
-  const base: Omit<Claim, 'v' | 'vl' | 'o' | 'os'> = { q, s: sKey, ss: head.join(' '), neg, said, at, ...(r?.length ? { r } : {}) };
+  const base: Omit<Claim, 'v' | 'vl' | 'o' | 'os'> = { q, s: sKey, ss: head.join(' '), neg, said, at, ...(r?.length ? { r } : {}), ...(w0 === 'most' ? { most: true } : {}) };
   const out: Claim[] = [];
   /* "belongs to the dusk-crawler family", "is a kind of vine": what kind it is */
   const kindOf = /^(?:a\s+)?(?:kind|type|sort|form|member|variety|species|breed)\s+of\s+(?:the\s+)?(.+)$/i.exec(ws.slice(k).join(' '));
@@ -494,9 +580,13 @@ export async function learn(text: string, now = Date.now(), src?: string[]): Pro
 const sentencesOf = (text: string) => clean(text).split(/(?<=[.!])\s+(?=\p{Lu})/u).filter(Boolean);
 /** What a text teaches, kept in `b` (not saved): the sentences kept and notes on what they replaced; null for none. */
 function absorb(b: Book, text: string, now: number, src?: string[]): { said: string[]; notes: string[] } | null {
-  const sentences = sentencesOf(text);
   const last = () => [...b.claims, ...b.causes, ...b.advice, ...b.steps, ...b.tried].sort((x, y) => y.at - x.at)[0]?.said ?? '';
-  const reads = sentences.map(s => ({ s, r: readOne(s, now, last()) }));
+  const reads: { s: string; r: Read[] }[] = [];
+  for (const sentence of sentencesOf(text)) for (const s of clausesOf(sentence, last())) {
+    reads.push({ s, r: readOne(s, now, last()) });
+    /* "the tool is called a whistlehook, not a whistlepick": what was said with the wrong word, said again right */
+    if (FIX.test(clean(sentence))) for (const again of substitute(b, sentence)) reads.push({ s: again, r: readOne(again, now, last()) });
+  }
   if (!reads.some(x => x.r.length)) return null;
   const said: string[] = [], notes: string[] = [];
   let kept = 0;
@@ -598,17 +688,20 @@ const keyOf = (a: Atom) => `${a.relation}(${a.args.join(',')})`;
 function world(b: Book, about: { k: string; props?: string[] }[] = []): World {
   const facts: Atom[] = [], given = new Map<string, Claim>(), rules: Rule[] = [], byId = new Map<string, Claim>();
   for (const c of b.claims) {
+    if (c.if) continue;
     if (c.q === 'one') {
       const a = atom(c, c.s);
       facts.push(a); given.set(keyOf(a), c);
       /* what is said of a thing is something it is: a premise for rules narrowed to "those in Pell", "those that are sick" */
-      if (!c.neg) for (const w of stems(c.o)) facts.push({ relation: 'prop', args: [c.s, w] });
+      if (!c.neg) for (const w of [...stems(c.o), ...(c.vl ? [stem(c.vl)] : [])]) facts.push({ relation: 'prop', args: [c.s, w] });
     } else if (c.q === 'all') {
       const id = `t${rules.length}`, then = atom(c, '?x');
       /* no exception here: when a rule and its opposite both apply, the more particular one wins (beats()) */
-      rules.push({ id, if: [{ relation: 'isa', args: ['?x', c.s] }, ...(c.r ?? []).map(w => ({ relation: 'prop', args: ['?x', w] }))], then });
+      const kindIf = c.s === '*' ? [] : [{ relation: 'isa', args: ['?x', c.s] }];
+      if (!kindIf.length && !c.r?.length) continue;
+      rules.push({ id, if: [...kindIf, ...(c.r ?? []).map(w => ({ relation: 'prop', args: ['?x', w] }))], then });
       byId.set(id, c);
-      if (!c.neg && c.v === 'be') for (const w of stems(c.o)) rules.push({ id: `${id}p${w}`, if: [{ relation: 'isa', args: ['?x', c.s] }, ...(c.r ?? []).map(x => ({ relation: 'prop', args: ['?x', x] }))], then: { relation: 'prop', args: ['?x', w] } });
+      if (!c.neg && c.v === 'be') for (const w of stems(c.o)) rules.push({ id: `${id}p${w}`, if: [...kindIf, ...(c.r ?? []).map(x => ({ relation: 'prop', args: ['?x', x] }))], then: { relation: 'prop', args: ['?x', w] } });
     }
   }
   for (const a of about) {
@@ -655,7 +748,7 @@ function known(b: Book): Map<string, string> {
   const m = new Map<string, string>();
   const PREP = /^(?:on|in|at|to|with|from|into|through|by|for)\s+/i;
   for (const c of b.claims) {
-    m.set(c.s, c.ss);
+    if (c.s !== '*') m.set(c.s, c.ss);
     if (c.v === 'isa') m.set(c.o, c.os.replace(/^(?:a|an)\s+/i, '').split(/\s+(?:that|which|who|with|in|on|of|near)\s+/)[0]);
     /* a named thing as the object ("Router A can reach Router B") is a name too */
     else if (c.o && /^\p{Lu}/u.test(c.os.replace(PREP, ''))) m.set(c.o, c.os.replace(PREP, ''));
@@ -683,7 +776,21 @@ const kindsOf = (w: World, s: string) => [...w.proofs.values()].filter(p => p.fa
 export interface Answer { text: string; why: string }
 
 /** An answer from what was taught, or null when the question is about nothing taught. */
-function reply(b: Book, t: string, full: string): Answer | null {
+/** What you told about named people and things where they live and work (entity-talk.ts), as facts the lessons'
+ *  rules can use ("everyone who lives in the vale keeps goats" + "Tavi lives in the vale"); not kept here twice. */
+function withNamed(b: Book): Book {
+  let facts: ReturnType<typeof recallFacts> = [];
+  try { facts = recallFacts(new Date()).filter(f => f.nowHolds); } catch { return b; }
+  if (!facts.length) return b;
+  const extra = facts.map((f): Claim => {
+    const [verb, ...prep] = f.rel.split(' ');
+    const vl = lemma(verb);
+    return { q: 'one', s: key(toks(f.name)), ss: f.name, v: relKey('', vl), vl, o: key(toks(f.o)), os: [...prep, f.o].join(' '), neg: false, said: `${f.name} ${f.rel} ${f.o}`, at: 0 };
+  }).filter(c => !b.claims.some(y => y.s === c.s && y.v === c.v && y.o === c.o));
+  return { ...b, claims: [...b.claims, ...extra] };
+}
+function reply(b0: Book, t: string, full: string): Answer | null {
+  const b = withNamed(b0);
   const first = assess(b, t) ?? whyNot(b, t) ?? past(b, t) ?? triedQ(b, t);
   if (first) return first;
   const claimed = claims(b, t);
@@ -697,7 +804,7 @@ export async function answer(question: string): Promise<Answer | null> {
   const full = clean(question);
   /* "I've wound the spindle. What comes next?": the question is the last sentence, the rest is what it is about */
   const t = full.replace(/\?+\s*$/, '').trim().replace(/^(?:in|at|on|during|for)\s+(?=(?:which|what)\b)/i, '');
-  if (!t || !(/\?\s*$/.test(full) || /^(?:what|why|how|which|who|where|when|does|do|did|can|could|is|are|was|were|must|will|would|should|has|have|tell\s+me|describe|name)\b/i.test(t) || /\b(?:why|what\s+now|what\s+next|what'?s\s+the\s+cause|what\s+is\s+the\s+cause)$/i.test(t))) return null;
+  if (!t || !(/\?\s*$/.test(full) || /^(?:what|why|how|which|who|where|when|does|do|did|can|could|is|are|was|were|must|will|would|should|has|have|tell\s+me|teach\s+me|show\s+me|explain|describe|name)\b/i.test(t) || /\b(?:why|what\s+now|what\s+next|what'?s\s+the\s+cause|what\s+is\s+the\s+cause)$/i.test(t))) return null;
   const a = reply(b, t, full);
   /* what it could not answer is kept, so it knows its gaps */
   if (a && /^(?:I don't know|I can't tell|You've told me two things that disagree)/.test(a.text) && !b.gaps.some(g => g.q === full)) { b.gaps.push({ q: full, at: Date.now() }); save(b); }
@@ -713,8 +820,11 @@ const PAST_Q = /^(?:did|was|were|had)\b|\b(?:ever|used\s+to|before|formerly|in\s
 /** "Does Dorrin guard the north gate?" after "Dorrin no longer guards it": no, not now; "Did he ever?": yes, once */
 function past(b: Book, t: string): Answer | null {
   if (!b.was.length || !/^(?:does|do|is|are|can|has|have|did|was|were|had|could|will)\b/i.test(t)) return null;
-  const q = content(t).filter(w => !/^(?:ever|currently|anymore|longer|before|formerly|used|still|today|past)$/.test(w));
-  const hit = [...b.was].reverse().find(x => sameWords(x.bc, q));
+  const q = content(t.replace(/^\S+\s+/, '').replace(/\b(?:these\s+days|nowadays|at\s+the\s+moment|any\s*more|right\s+now)\b/gi, '')).filter(w => !/^(?:ever|currently|anymore|longer|before|formerly|used|still|today|past|once)$/.test(w));
+  /* the same thing (its subject named), in its own words or near enough */
+  const hit = [...b.was].reverse().find(x => sameWords(x.bc, q) || (q.some(w => same(w, x.bc[0])) && covers(x.bc, q) && covers(q, x.bc)));
+  /* said again since, as so now: not past any more */
+  if (hit && b.claims.some(c => c.at > hit.at && sameWords(content(unfix(clean(c.said))).filter(w => !/^(?:again|now)$/.test(w)), hit.bc))) return null;
   if (!hit) return null;
   const why = 'What you told me held once and no longer does.';
   return PAST_Q.test(t) ? { text: `Yes, but not any more: you told me ${quote(hit.said)}.`, why } : { text: `No, not any more: you told me ${quote(hit.said)}.`, why };
@@ -736,8 +846,9 @@ function triedQ(b: Book, t: string): Answer | null {
   if (!b.tried.length) return null;
   const why = 'From what you told me you tried.';
   let m: RegExpExecArray | null;
-  if ((m = /^(?:did|does|has|have|would|will)\s+(.+?)\s+(?:work|help|fix|solve|do\s+the\s+trick|worked|helped)\b/i.exec(t))) {
-    const tr = [...b.tried].reverse().find(x => matchAct(x.ac, content(m![1])));
+  if ((m = /^(?:did|does|has|have|would|will)\s+(.+?)\s+(?:work|help|fix|solve|do\s+the\s+trick|worked|helped|do\s+(?:any|much)\s+good|make\s+(?:a|any)\s+difference)\b/i.exec(t))) {
+    const qa = content(m[1]);
+    const tr = [...b.tried].reverse().find(x => matchAct(x.ac, qa)) ?? [...b.tried].reverse().find(x => qa.length > 0 && qa.some(w => x.ac.some(a => same(a, w))) && covers(qa, [...x.ac, ...x.ctx]));
     return tr ? { text: `${tr.ok ? 'Yes' : 'No'}: you told me ${yours(tr.said)}.`, why } : null;
   }
   if ((m = /^what\s+(?:has\s+)?(didn't|did\s+not|never|has\s+not|hasn't)?\s*(?:worked|helped|fixed|solved|did\s+the\s+trick|work|help|fix)\b(.*)$/i.exec(t))) {
@@ -859,12 +970,39 @@ function assess(b: Book, t: string): Answer | null {
 const say2 = (c: Claim) => c.v === 'isa' ? `is ${c.os}` : c.v === 'be' ? `is ${c.os}` : `${third(c.vl)} ${c.os}`.trim();
 /** "Why can't you tell me whether Rook sleeps in winter?": the reason the answer is what it is */
 function whyNot(b: Book, t: string): Answer | null {
+  const sure = /^how\s+(?:sure|certain|confident)\s+are\s+you\s+(?:that|whether|if)\s+(.+)$/i.exec(t);
+  if (sure) {
+    const c = readClaim(sure[1], sure[1], 0)[0];
+    const q = c ? askOf(c) : '';
+    const r = (q && (claims(b, q) ?? likeness(b, q))) || null;
+    if (!r) return { text: `Not at all: you haven't told me that.`, why: 'Nothing taught answers it.' };
+    if (/^Yes\b/.test(r.text)) return { text: `Sure: ${r.text.replace(/^Yes[.,:]?\s*/, '')}`, why: r.why };
+    if (/^No\b/.test(r.text)) return { text: `Sure it isn't so: ${r.text.replace(/^No[.,:]?\s*/, '')}`, why: r.why };
+    if (/^(?:Possibly|Probably)/.test(r.text)) return { text: `Not sure: ${r.text}`, why: r.why };
+    return { text: `Not sure: ${r.text}`, why: r.why };
+  }
   const m = /^why\s+(?:can't|cannot|can\s+not|couldn't|don't|do\s+not)\s+you\s+(?:tell(?:\s+me)?|say|know|answer)\s+(?:whether|if)\s+(.+)$/i.exec(t);
   if (!m) return null;
   const r = claims(b, `is it true that ${m[1]}`);
   if (!r) return null;
   if (/^(?:Yes|No)\b/.test(r.text)) return { text: `I can: ${r.text}`, why: r.why };
   return { text: `Because ${r.text.replace(/^I don't know\.\s*/, '').replace(/^I can't tell\.\s*/, '').replace(/^\p{Lu}/u, x => x.toLowerCase())}`, why: r.why };
+}
+
+/** Whether a message names something you taught (a thing, a kind, something like it): then what was taught is asked
+ *  first, before small talk ("are krells afraid of thunder?") or files. */
+export function mentions(text: string): boolean {
+  const b = book();
+  const ws = toks(text).map(w => w.toLowerCase().replace(/'s$/, ''));
+  const names = new Set<string>();
+  for (const c of b.claims) { names.add(c.s); if (c.v === 'isa') names.add(c.o); }
+  for (const l of b.likes) { names.add(l.a); names.add(l.b); }
+  for (const w of b.was) if (w.bc[0]) names.add(sing(w.bc[0]));
+  for (let i = 0; i < ws.length; i++) for (let n = 1; n <= 3 && i + n <= ws.length; n++) {
+    const k = key(ws.slice(i, i + n));
+    if (k.length > 2 && !STOP.has(k) && names.has(k)) return true;
+  }
+  return false;
 }
 
 /** A turn about what was taught rather than teaching: "study Tambers" (with the host's teachers), "confirm that",
@@ -890,6 +1028,11 @@ export async function about(text: string, teachers: Teacher[]): Promise<Answer |
 
 function pref(b: Book, t: string): Answer | null {
   if (!b.prefs.length || !/\b(?:prefer|like|love|favou?rite|rather|enjoy|want|stand|hate)\b/i.test(t) || !/\b(?:i|my|me)\b/i.test(t)) return null;
+  /* "how do I like my mallowdark?": the way it was said to be liked */
+  if (/^how\s+do\s+i\s+(?:like|prefer|take|want)\b/i.test(t)) {
+    const p = [...b.prefs].reverse().find(x => x.sign > 0 && content(t).some(w => content(x.a).some(y => same(w, y))));
+    if (p) return { text: `${cap(p.a.replace(/^(?:my\s+)?/i, '').split(/\s+/).slice(content(t).filter(w => !/^(?:like|prefer|take|want)$/.test(w)).length).join(' ') || p.a)}: you told me ${quote(p.said).replace(/^i\b/i, 'you').replace(/\bmy\b/gi, 'your')}.`, why: 'From what you told me you prefer.' };
+  }
   const low = t.toLowerCase(), has = (x: string) => low.includes(x.toLowerCase());
   const why = 'From what you told me you prefer.';
   for (const p of b.prefs) {
@@ -926,7 +1069,8 @@ function steps(b: Book, t: string): Answer | null {
   /* the procedure asked about: by what it is for, or by one of its steps */
   const score = (s: Steps) => s.g.filter(g => q.some(w => same(g, w))).length * 2 + Math.max(0, ...s.steps.map(st => content(st).filter(x => q.some(w => same(x, w))).length));
   const s = [...b.steps].sort((x, y) => score(y) - score(x))[0];
-  if (!s || score(s) < 2) return null;
+  const nextQ = /\b(?:next|after|then|afterwards|following)\b/i.test(t);
+  if (!s || score(s) < (nextQ ? 1 : 2)) return null;
   const why = `From how you told me to ${s.gs}.`;
   /* which step: "after X", "what comes next" (after a step named in the question), the first, the last */
   const named = s.steps.map((st, i) => ({ i, n: content(st).filter(x => q.some(w => same(x, w))).length, of: content(st).length })).filter(x => x.n > 0 && x.n >= Math.ceil(x.of / 2)).sort((x, y) => y.n - x.n)[0];
@@ -947,7 +1091,7 @@ function steps(b: Book, t: string): Answer | null {
 // ---------------------------------------------------------------- what to do when
 
 function advice(b: Book, t: string): Answer | null {
-  if (!b.advice.length || !/^what\s+if\b|\b(?:what\s+(?:should|do|can|must|would|ought)\s+(?:i|we|you)(?:\s+to)?\s+do|what\s+should\s+be\s+done|what\s+(?:needs|has)\s+to\s+be\s+done|what\s+now|what\s+next|what\s+to\s+do|what\s+do\s+(?:i|we)\s+do|how\s+do\s+(?:i|we)\s+(?:handle|fix|deal\s+with)|what\s+(?:should|do|can)\s+(?:i|we)\s+(?:check|try))\b/i.test(t)) return null;
+  if (!b.advice.length || !/^what\s+if\b|\b(?:which|what)\s+\w+\s+(?:should|do|can|must|would)\s+(?:i|we)\s+(?:use|take|choose|pick|try|get)\b|\b(?:what\s+(?:should|do|can|must|would|ought)\s+(?:i|we|you)(?:\s+to)?\s+do|what\s+should\s+be\s+done|what\s+(?:needs|has)\s+to\s+be\s+done|what\s+now|what\s+next|what\s+to\s+do|what\s+do\s+(?:i|we)\s+do|how\s+do\s+(?:i|we)\s+(?:handle|fix|deal\s+with)|what\s+(?:should|do|can)\s+(?:i|we)\s+(?:check|try))\b/i.test(t)) return null;
   const q = content(t);
   const a = [...b.advice].reverse().find(x => x.k !== 'check' && covers(x.c, q));
   if (!a) return null;
@@ -1028,6 +1172,11 @@ function claims(b: Book, t0: string): Answer | null {
   let t = t0;
   let m: RegExpExecArray | null;
   /* "is it true that every glimmet can swim?": judged as the claim it names */
+  const known2 = /^how\s+do\s+you\s+know\s+(?:that\s+)?(.+)$/i.exec(t);
+  if (known2) {
+    const r = claims(b, `is it true that ${known2[1]}`);
+    return r && /^Yes\b/.test(r.text) ? { ...r, text: r.text.replace(/^Yes[.,:]?\s*/, '') } : r;
+  }
   const judged = /^(?:is\s+it\s+true\s+that|do\s+you\s+think\s+(?:that\s+)?|would\s+you\s+say\s+(?:that\s+)?|is\s+it\s+the\s+case\s+that)\s+(.+)$/i.exec(t);
   if (judged) {
     const c = readClaim(judged[1], judged[1], 0)[0];
@@ -1125,6 +1274,7 @@ function claims(b: Book, t0: string): Answer | null {
     if (lim.length) return { text: `No. You told me ${quote(lim[0].said)}.`, why: 'Told.' };
     if (no.length) return { text: `No. ${how(w, no[0])}`, why: why(no[0]) };
     const rule = b.claims.find(c => c.q === 'all' && c.s === s.k && !c.r?.length && (c.v === v || relEq(c.v, v)) && objEq(c.o, o) && !c.neg);
+    if (rule?.most) return { text: `Not every one: you told me ${quote(rule.said)}.`, why: 'Told.' };
     if (rule || yes.length) return { text: `Yes${rule ? `: you told me ${quote(rule.said)}.` : `. ${how(w, yes[0])}`}`, why: 'Told.' };
     return { text: `I don't know. You haven't told me whether every ${names.get(s.k)} ${v === 'be' ? `is ${o}` : 'does that'}.`, why: 'Nothing taught answers it.' };
   }
@@ -1134,11 +1284,20 @@ function claims(b: Book, t0: string): Answer | null {
     return { text: `You've told me two things that disagree: ${list([...because(w, yes[0]), ...because(w, no[0])].map(c => quote(c.said)))}. Which is right?`, why: 'What you taught disagrees.' };
   }
   const kinds = kindsOf(w, id);
+  /* "Gruffins can fly if it is warm": only so when that holds; "...unless the elder is present": so, except then */
+  if (!yes.length && !no.length) {
+    const cond = b.claims.find(c => c.if && (c.s === s.k || kinds.includes(c.s)) && (c.v === v || relEq(c.v, v)) && objEq(c.o, o));
+    if (cond) {
+      const pos = !cond.neg;
+      return { text: cond.unless ? `${pos ? 'Yes' : 'No'}, unless ${cond.if}: you told me ${quote(cond.said)}.` : `${pos ? 'Only' : 'Not'} if ${cond.if}: you told me ${quote(cond.said)}.`, why: 'Told, with a condition.' };
+    }
+  }
   if (yes.length && !yes[0].given) {
     /* "tambers sleep in winter" and "not all tambers sleep in winter": for one tamber, they disagree */
     const lim = limits(kinds).filter(l => !l.neg && because(w, yes[0]).some(c => c.q === 'all' && c.s === l.s));
     if (lim.length) return { text: `I can't tell. You've told me two things that disagree: ${list([...because(w, yes[0]).filter(c => c.q === 'all'), lim[0]].map(c => `"${quote(c.said)}"`))}. Which is right?`, why: 'What you taught disagrees.' };
   }
+  if (yes.length && because(w, yes[0]).some(c => c.most)) return { text: `Probably, but not surely. ${how(w, yes[0])}`, why: 'Most of a kind, not all.' };
   if (yes.length) return { text: `Yes. ${how(w, yes[0])}`, why: why(yes[0]) };
   if (no.length) return { text: `No. ${how(w, no[0])}`, why: why(no[0]) };
   const lim = limits(kinds);
@@ -1322,8 +1481,14 @@ export function studied(about: string, s: Study): string {
 
 /** No structure fits: the taught (or worked-out) sentence whose words cover the question best, quoted as it was said.
  *  Never a yes or a no from a match alone: for a yes-or-no question it says it isn't sure and shows what it has. */
+const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|hundred|dozen|half|once|twice|several|few)\b/i;
+const ATTR = /^(?:colou?rs?|kinds?|types?|sorts?|sizes?|shapes?|names?|days?|seasons?|times?|places?|ways?|things?|parts?|materials?)$/;
 function recall(b: Book, t: string, full: string): Answer | null {
   const q = content(t);
+  const wh = /^(?:who|what|which|where|when|how\s+(?:many|much|long|often|far|old))\b/i.test(t);
+  /* "how many...": the answer has a number in it; "what colour...": the colour asked for is not a word to find */
+  const count = /^how\s+(?:many|much|long|often|far|old)\b/i.test(t);
+  const focus = q.find(w => !ATTR.test(w));
   if (!q.length) return null;
   /* the names the question uses ("Beta", "Haldry") must all be in the sentence: a sentence about something else is no answer */
   const proper = toks(full).filter((x, i) => i > 0 && /^\p{Lu}/u.test(x) && x !== 'I').map(x => x.toLowerCase().replace(/'s$/, ''));
@@ -1345,7 +1510,9 @@ function recall(b: Book, t: string, full: string): Answer | null {
     const have = content(l.text);
     const hit = q.filter(x => have.some(h => same(x, h))).length;
     return { l, hit, extra: have.length - hit };
-  }).filter(x => x.hit >= 2 && x.hit >= Math.ceil(q.length * 0.6) && proper.every(p => content(x.l.text).some(h => same(p, h)))).sort((x, y) => y.hit - x.hit || x.extra - y.extra);
+  }).filter(x => x.hit >= 2 && x.hit >= Math.ceil(q.length * 0.6) && proper.every(p => content(x.l.text).some(h => same(p, h)))
+    /* "who built the kiln?", "how many people live there?": the word asked about must be there, not only the rest */
+    && (!wh || (count ? NUMBER.test(x.l.text) : !focus || content(x.l.text).some(h => same(focus, h))))).sort((x, y) => y.hit - x.hit || x.extra - y.extra);
   if (!scored.length) return null;
   const best = scored[0].l;
   const yn = /^(?:does|do|did|can|could|is|are|must|will|would|should|has|have|was|were)\b/i.test(t);

@@ -7,7 +7,7 @@ import { report, type Exam } from './exam';
 import EXAM from './development-exam-2.json';
 import { sit } from './harness';
 
-const FLOOR = 17;
+const FLOOR = 29;
 
 it('learns more subjects someone else wrote, from plain sentences', async () => {
   const rs = await sit(EXAM as Exam);

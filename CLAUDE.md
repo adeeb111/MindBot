@@ -28,15 +28,18 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   stated, corrections that win, and "I don't know" for what was not taught.
   - **Open set:** failures are listed to work on. Per-channel floors may rise, never fall.
   - **Sealed set (seed 5501, other wordings):** only run and scored. Never look at what failed, never tune to it.
-    It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38); after lessons, 25/38 (open 38/38); after reading with WordNet, 27/38.
+    It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38); after lessons, 25/38 (open 38/38); after reading with WordNet, 27/38; after clauses and conditions, 28/38.
 - `tests/zero-code/`: the zero-code exam: invented subjects taught in plain sentences, with no code for any of them.
   - **Open set** (exam.ts): written before the engine, frozen; subjects are added, never edited to pass. 29 asks at
     first (4/29 before lessons); five subjects added before their code (time, tried, likeness, skills, knowing what it
     knows): 33/45, then 45/45.
   - **Development exam** (development-exam.json, development.test.ts): written by an agent that never read the code,
     then studied. 4/45 at first, 33/45 after reading with WordNet. Others can be run with `ZERO_CODE_DEV=path`.
+  - **Second development exam** (development-exam-2.json): written blind by a fresh agent after the first was studied.
+    17/57 at first, 29/57 after clauses, pronouns, conditions, "most", corrections by substitution.
   - **Held-out exam** (external.test.ts, `ZERO_CODE_EXAM=path`): written the same way, kept outside the repo, only run
-    and scored, never read. 4/36 at first, 15/36 after reading with WordNet.
+    and scored, never read. 4/36 at first, 15/36 after reading with WordNet, 14/36 after the second development round
+    (not studied: a fall there is reported, not tuned away).
   - A fix that names a subject's words is not a fix.
 - **Honest limit:** sealed sets kept in this repo can be read by any agent working here. They protect against
   tuning only because the rule says so. A truly sealed set has to live outside the repo (Phase 9).

@@ -274,6 +274,17 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
   if (typeof text === 'string' && text.length > 20 && text.includes('\n')) { const p = await pastedTurn(text, src); if (p) return p; }
   if (typeof text !== 'string') text = String(text ?? '');
   if (text.length > MAX_TEXT) { text = text.slice(0, MAX_TEXT); src.why?.push(`Your message is long, so only its first ${numText(MAX_TEXT, 'en-US')} characters were read.`); }
+  /* about something you taught ("Are krells afraid of thunder?"): what was taught answers before small talk or files do */
+  if (src.whole !== false && /"said"/.test(local.getItem('lessons.v1') ?? '')) {
+    const L = await import('./lessons');
+    if (L.mentions(text)) {
+      const ask = /\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|should|has|have)\b/i.test(text);
+      const a = ask ? await L.answer(text) : null;
+      if (a) { src.why?.push(a.why); return { kind: 'say', text: a.text }; }
+      const l = !ask && text.trim().split(/\s+/).length >= 3 ? await L.learn(text) : null;
+      if (l) return { kind: 'say', text: l };
+    }
+  }
   let r = await respondTo(text, src);
   /* files that did not arrive in time are not "no folders": say they were slow */
   if ((src as { [LATE]?: boolean })[LATE] && r.kind === 'none' && r.text === NO_INDEX) r = { ...r, text: 'Your files are taking too long to load, so I answered without them. Ask again in a moment.' };
