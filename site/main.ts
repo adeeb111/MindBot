@@ -84,10 +84,16 @@ const EMPTY = `<div class="empty"><img src="logo.svg" alt="" width="56" height="
 const view = chatView({ chat: $('chat'), form: $<HTMLFormElement>('ask'), q: $<HTMLTextAreaElement>('q'), bot: botReady, docs: async () => docs(), storageKey: 'mindbot.chat', empty: EMPTY });
 const draw = () => { view.draw(); $('filecount').textContent = files.length ? `Files · ${files.length}` : 'Files'; };
 
+/* UTF-8, or UTF-16 with its byte-order mark (what PowerShell's ">" writes) */
+async function readText(f: File): Promise<string> {
+  const b = new Uint8Array(await f.arrayBuffer());
+  const enc = b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8';
+  return new TextDecoder(enc).decode(b);
+}
 $<HTMLInputElement>('files').addEventListener('change', async e => {
   const input = e.target as HTMLInputElement;
   for (const f of Array.from(input.files ?? [])) {
-    const text = await f.text(), id = await idOf(text);
+    const text = await readText(f), id = await idOf(text);
     if (files.some(x => x.id === id)) continue;
     const taken = files.filter(x => x.name === f.name || x.name.startsWith(`${f.name.replace(/\.[^.]+$/, '')} (`)).length;
     files = [...files, { id, name: taken ? f.name.replace(/(\.[^.]+)?$/, ` (${taken + 1})$1`) : f.name, text, modified: f.lastModified }];

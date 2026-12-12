@@ -211,6 +211,8 @@ export async function respond(text: string, given: Sources): Promise<Reply> {
   try { return await respondGuarded(text, given); } finally { useCorpus(null); }
 }
 async function respondGuarded(text: string, given: Sources): Promise<Reply> {
+  /* text saved as UTF-16 (PowerShell's ">") and read as bytes: a byte-order mark and a NUL after every letter */
+  if (typeof text === 'string' && (text.charCodeAt(0) === 0xfeff || text.includes('\u0000'))) text = text.replace(/^(?:\uFEFF|\uFFFD{1,2})/, '').replace(/\u0000/g, '');
   const src = guarded(given, typeof text === 'string' ? text.slice(0, MAX_TEXT) : '');
   /* what a Windows or Linux computer printed, pasted in: read whole (not cut at MAX_TEXT), each line once */
   if (typeof text === 'string' && text.length > 20 && text.includes('\n')) { const p = await pastedTurn(text, src); if (p) return p; }
@@ -264,7 +266,6 @@ const techLike = (raw: string) => {
   const l = ` ${raw.toLowerCase()} `;
   return /\d\.\d+\.\d+\.\d|::|[0-9a-f]{2}[:-][0-9a-f]{2}[:-][0-9a-f]{2}|\s\/\d|0x[0-9a-f]|[a-z]:\\|%\w+%/.test(l.slice(0, 600)) || /\bE[A-Z]{4}/.test(raw) || TECH_WORDS.some(w => l.includes(w));
 };
-const AFTER_PASTE = ['process', 'pid', 'memory', ' ram', 'cpu', 'port', 'listen', 'connection', 'route', 'gateway', 'default', 'disk', 'full', 'suspicious', 'malware', 'copies', 'instances'];
 /* what a process, error code, command, folder or word is (os/ask.ts): asked where general knowledge is, after files */
 async function knownTurn(text: string, src: Sources): Promise<Reply | null> {
   if (!techLike(text)) return null;
@@ -274,7 +275,8 @@ async function knownTurn(text: string, src: Sources): Promise<Reply | null> {
   return { kind: 'say', text: got.text };
 }
 async function techTurn(raw: string, src: Sources): Promise<Reply | null> {
-  const kept = !!sess.get('os.paste'), pasted = kept && AFTER_PASTE.some(w => raw.toLowerCase().includes(w)), tech = techLike(raw);
+  /* while a paste is kept, every message is offered to its reader first: it answers only what is about the paste */
+  const kept = !!sess.get('os.paste'), pasted = kept, tech = techLike(raw);
   if (!pasted && !tech) return null;
   /* (the Windows and Linux tables only when something was pasted: the calculators and the machine don't need them) */
   const O = kept ? await import('./os/ask') : null;

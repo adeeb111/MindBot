@@ -5,7 +5,7 @@
    from it (os/ask.ts).
    Every pattern here reads one line at a time and is anchored, so a long paste costs time in proportion to its
    length. */
-import { WIN_PROCS, LOOKALIKES, WIN_SERVICES } from './windows';
+import { WIN_PROCS, WIN_FAMILIES, LOOKALIKES, WIN_SERVICES } from './windows';
 import { LINUX_PROCS } from './linux';
 import { PORTS, EVENTS, BUGCHECK, HEX } from './codes';
 import { parseNet, maskLen, v4, v4Text, gatewayCheck, type Route } from '../net/ip';
@@ -38,21 +38,47 @@ function kib(s: string, unit = 1024): number {
 }
 const base = (name: string) => name.toLowerCase().replace(/\.exe$/, '').trim();
 
+/* A Windows name as tasklist and installers write it: exact; without a per-install suffix ("AnyDesk-fe9e14db");
+   cut at tasklist's 25 characters ("HPPrintScanDoctorService."); or by its vendor's prefix. */
+export function winProc(b: string, shown = b): [string, string, string?] | null {
+  const hit = WIN_PROCS[b] ?? WIN_PROCS[b.replace(/[-_][0-9a-f]{6,}$/, '')];
+  if (hit) return hit;
+  if (shown.length === 25 && !/\.exe$/i.test(shown)) {
+    const stem = b.replace(/\.(e|ex)?$/, '');
+    const keys = Object.keys(WIN_PROCS).filter(k => k.startsWith(stem));
+    if (keys.length === 1) return WIN_PROCS[keys[0]];
+  }
+  const f = WIN_FAMILIES.find(([re]) => re.test(b));
+  return f ? [f[1], f[2]] : null;
+}
+
 /** What a process is, on Windows or Linux, from its name ("svchost.exe", "kworker/0:1H-kblockd"). */
 export function procInfo(name: string, os: 'windows' | 'linux' | 'any' = 'any'): { what: string; verdict: string; lookalike?: string } | null {
   const b = base(name);
   if (os !== 'linux') {
     if (LOOKALIKES[b]) return { what: `not a Windows process: the name imitates ${LOOKALIKES[b]}.exe, a trick malware uses`, verdict: 'suspicious', lookalike: LOOKALIKES[b] };
-    const w = WIN_PROCS[b];
+    const w = winProc(b, name);
     if (w) return { what: w[0], verdict: w[1] };
   }
   if (os !== 'windows') {
     const stem = b.replace(/[/:].*$/, '').replace(/\d+$/, '').replace(/^\[|\]$/g, '');
     const l = LINUX_PROCS[b] ?? LINUX_PROCS[stem];
     if (l) return { what: l[0], verdict: l[1] };
+    /* top cuts a long name with "+" ("process_a+"): known only if one name starts so */
+    if (b.endsWith('+')) {
+      const keys = Object.keys(LINUX_PROCS).filter(k => k.startsWith(b.slice(0, -1)));
+      if (keys.length === 1) return { what: LINUX_PROCS[keys[0]][0], verdict: LINUX_PROCS[keys[0]][1] };
+    }
+    /* an app that runs on Windows and Linux alike (a browser, an editor, an AI app) */
+    const app = WIN_PROCS[b] ?? WIN_PROCS[stem];
+    if (app && app[1] === 'a') return { what: app[0], verdict: app[1] };
+    /* ps shows a kernel thread in [brackets]; top shows the same names bare */
+    if (/^\[.*\]$/.test(b) || KTHREAD.test(b.replace(/^\[|\]$|\+$/g, ''))) return { what: 'a kernel thread: part of Linux itself, not a program', verdict: 'c' };
   }
   return null;
 }
+/* kernel threads by name, for top, which shows them without brackets */
+const KTHREAD = /^(kthreadd|kworker|ksoftirqd|migration|cpuhp|rcu_|idle_inject|watchdog|kcompactd|khugepaged|kswapd|oom_reaper|writeback|kblockd|pool_work|kdevtmpfs|netns|khungtaskd|kauditd|ksmd|kintegrityd|md\b|edac-poller|devfreq_wq|irq\/|scsi_eh|scsi_tmf|jbd2|ext4-rsv|xfs|btrfs|kthrotld|zswap|kstrp|ipv6_addrconf|charger_manager|tpm_dev_wq|blkcg_punt|mm_percpu_wq|inet_frag_wq|ata_sff|nvme|cryptd|kmpath|krdsd|card\d|ttm|hwrng|psimon|kpsmoused|vfio|kvm)/;
 export const VERDICT: Record<string, string> = {
   c: 'Critical: ending it crashes or signs out the whole system. Leave it.',
   s: 'Part of the system: leave it running (it may come straight back, or something stops working).',
@@ -106,7 +132,7 @@ const ps: Reader = lines => {
   }
   return procs.length ? { kind: aux ? 'ps aux' : 'ps -ef', os: 'linux', title: `a Linux process list (${aux ? 'ps aux' : 'ps -ef'})`, procs, at: Date.now() } : null;
 };
-const progName = (cmd: string) => { const c = cmd.trim(); const k = /^\[([^\]]+)\]/.exec(c); if (k) return k[1]; const f = c.split(/\s+/)[0]; return f.slice(f.lastIndexOf('/') + 1).replace(/:$/, ''); };
+const progName = (cmd: string) => { const c = cmd.trim(); const k = /^\[([^\]]+)\]/.exec(c); if (k) return `[${k[1]}]`; const f = c.split(/\s+/)[0]; return f.slice(f.lastIndexOf('/') + 1).replace(/:$/, ''); };
 /** Linux top (batch or a screen copy) */
 const top: Reader = lines => {
   const h = firstLine(lines, /^\s*PID\s+USER\s+PR\s+NI\s+VIRT\s+RES/);
@@ -487,12 +513,14 @@ export function groups(ps: Proc[]): { name: string; n: number; mem: number; cpu:
   for (const p of ps) { const k = base(p.name); const g = m.get(k) ?? { name: p.name, n: 0, mem: 0, cpu: 0 }; g.n++; g.mem += p.mem ?? 0; g.cpu += p.cpu ?? 0; m.set(k, g); }
   return [...m.values()].sort((a, b) => b.mem - a.mem || b.cpu - a.cpu);
 }
+/** Remote-control tools, with or without a per-install suffix. */
+export const REMOTE = /^(anydesk|teamviewer|rustdesk|screenconnect\.client|connectwisecontrol\.client|ammyy|ultraviewer)(?:[-_][0-9a-f]{6,})?$/i;
 function procFlags(r: Read): string[] {
   const out: string[] = [], ps = r.procs ?? [], os = r.os === 'windows' ? 'windows' : 'linux';
   for (const p of ps) {
     const b = base(p.name);
     if (os === 'windows' && LOOKALIKES[b]) out.push(`${p.name} (PID ${p.pid}) imitates ${LOOKALIKES[b]}.exe: a common malware trick. Check its file location and scan it.`);
-    if (os === 'windows' && /^(anydesk|teamviewer|rustdesk|screenconnect\.client|connectwisecontrol\.client|ammyy|ultraviewer)$/i.test(b)) out.push(`${p.name} is remote-control software. If you didn't install it, someone may have access to this PC: end it, uninstall it, and change your passwords.`);
+    if (os === 'windows' && REMOTE.test(b)) out.push(`${p.name} is remote-control software. Fine if you installed it; if you didn't, someone may have access to this PC: end it, uninstall it, and change your passwords.`);
     if (p.state && /^Z/.test(p.state)) out.push(`PID ${p.pid} (${p.name}) is a zombie: it has ended but its parent hasn't collected it. Harmless alone; many mean the parent is buggy.`);
     if (p.state && /^D/.test(p.state)) out.push(`PID ${p.pid} (${p.name}) is waiting on disk or network I/O it can't be interrupted from (state D): a slow or failing disk, or a hung network share.`);
   }
@@ -512,7 +540,7 @@ export function describe(r: Read, names?: Map<number, string>): string {
     const ps = r.procs;
     if (ps.length) {
       const g = groups(ps), memSum = ps.reduce((s, p) => s + (p.mem ?? 0), 0);
-      out[0] += ` ${ps.length} processes${memSum ? `, ${memText(memSum)} of memory between them` : ''}.`;
+      out[0] += ` ${ps.length} processes${memSum ? `; their memory adds up to ${memText(memSum)}, though memory they share is counted in each, so the real total is lower` : ''}.`;
       const big = g.filter(x => x.mem > 0).slice(0, 5);
       if (big.length) out.push(`Using the most memory:\n${big.map(x => `- ${x.name}${x.n > 1 ? ` (${x.n} processes)` : ''}: ${memText(x.mem)}${tag(x.name, r.os)}`).join('\n')}`);
       else { const busy = g.filter(x => x.cpu > 0).slice(0, 5); if (busy.length) out.push(`Using the most CPU:\n${busy.map(x => `- ${x.name}: ${Math.round(x.cpu * 10) / 10}%${tag(x.name, r.os)}`).join('\n')}`); }

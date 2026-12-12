@@ -5,7 +5,8 @@
 import { WIN_PROCS, WIN_SERVICES, WIN_COMMANDS, WIN_PATHS, WIN_HOWTO } from './windows';
 import { LINUX_COMMANDS, LINUX_PATHS, LINUX_HOWTO } from './linux';
 import { WIN32, HEX, BUGCHECK, EVENTS, SIGNALS, ERRNO, EXIT, PORTS } from './codes';
-import { procInfo, VERDICT, kept, groups, memText, routeList, type Read } from './paste';
+import { procInfo, VERDICT, kept, routeList, type Read } from './paste';
+import { askProcs, oddProcs, askFacts } from './query';
 import { term } from './terms';
 
 type Out = { text: string; note: string } | null;
@@ -29,36 +30,9 @@ function aboutPaste(t: string, low: string): Out {
   if (!r || Date.now() - r.at > 3 * 3600_000) return null;
   const ps = r.procs ?? [];
   if (ps.length) {
-    if (/\b(most|biggest|largest|highest|top|heaviest|hog|hogging|eating|using (the )?most)\b.*\b(memory|ram|mem)\b|\b(memory|ram)\b.*\b(most|biggest|top)\b/.test(low)) {
-      const g = groups(ps).filter(x => x.mem > 0);
-      if (!g.length) return say('The list you pasted doesn\'t show memory.', 'Answered from the process list you pasted.');
-      const one = [...ps].filter(p => p.mem).sort((a, b) => b.mem! - a.mem!)[0];
-      const top = g[0];
-      const i = procInfo(top.name, r.os === 'windows' ? 'windows' : 'linux');
-      return say(`${top.name}${top.n > 1 ? `, across ${top.n} processes,` : ''} uses the most memory: ${memText(top.mem)}.${top.n > 1 ? ` The single largest process is ${one.name} (PID ${one.pid}) with ${memText(one.mem!)}.` : ''}${i ? `\n${top.name}: ${i.what}. ${VERDICT[i.verdict] ?? ''}` : ''}`, 'Answered from the process list you pasted.');
-    }
-    if (/\b(most|biggest|highest|top|using (the )?most)\b.*\bcpu\b|\bcpu\b.*\b(most|highest|top)\b/.test(low)) {
-      const g = groups(ps).filter(x => x.cpu > 0).sort((a, b) => b.cpu - a.cpu);
-      if (!g.length) return say(`The list you pasted ${r.kind === 'tasklist' ? '(tasklist) has no CPU column: tasklist /v shows CPU time, and Task Manager shows CPU %.' : 'doesn\'t show CPU use.'}`, 'Answered from the process list you pasted.');
-      return say(`${g[0].name} uses the most CPU: ${Math.round(g[0].cpu * 10) / 10}${r.kind === 'get-process' ? ' seconds in all since it started (Get-Process shows CPU time, not a percentage)' : '%'}.`, 'Answered from the process list you pasted.');
-    }
-    const pid = /\b(?:pid|process(?: id)?)\s*#?\s*(\d{1,7})\b/.exec(low);
-    if (pid) {
-      const p = ps.find(x => x.pid === Number(pid[1]));
-      if (!p) return say(`PID ${pid[1]} isn't in the list you pasted.`, 'Answered from the process list you pasted.');
-      const i = procInfo(p.name, r.os === 'windows' ? 'windows' : 'linux');
-      return say(`PID ${p.pid} is ${p.name}${p.mem ? `, using ${memText(p.mem)}` : ''}${p.cpu ? ` and ${p.cpu}${r.kind === 'get-process' ? ' s of CPU' : '% CPU'}` : ''}${p.user ? `, run by ${p.user}` : ''}.${i ? `\n${i.what}. ${VERDICT[i.verdict] ?? ''}` : ''}`, 'Answered from the process list you pasted.');
-    }
-    if (/\bhow many\b.*\b(process|processes|copies|instances)\b/.test(low)) {
-      const name = /\bhow many\s+(\S+?)(?:\.exe)?\s+(?:process|processes|copies|instances)/.exec(low)?.[1];
-      if (name && !/^(processes|copies|instances)$/.test(name)) { const n = ps.filter(p => p.name.toLowerCase().replace(/\.exe$/, '') === name).length; return say(`${n} ${name} process${n === 1 ? '' : 'es'} in the list you pasted.`, 'Answered from the process list you pasted.'); }
-      return say(`${ps.length} processes in the list you pasted.`, 'Answered from the process list you pasted.');
-    }
-    if (/\b(suspicious|malware|virus|anything (bad|wrong|odd|weird)|should i worry)\b/.test(low)) {
-      const odd = ps.filter(p => { const i = procInfo(p.name, r.os === 'windows' ? 'windows' : 'linux'); return i?.verdict === 'suspicious' || (r.os === 'windows' && /^(anydesk|teamviewer|rustdesk|screenconnect)/i.test(p.name)); });
-      const unknown = [...new Set(ps.filter(p => !procInfo(p.name, r.os === 'windows' ? 'windows' : 'linux')).map(p => p.name))];
-      return say(`${odd.length ? `Worth checking: ${odd.map(p => `${p.name} (PID ${p.pid})`).join(', ')}.` : 'Nothing in the list imitates a Windows process name or is remote-control software.'}${unknown.length ? `\nNames I don't know (most are ordinary apps and drivers): ${unknown.slice(0, 15).join(', ')}${unknown.length > 15 ? ` and ${unknown.length - 15} more` : ''}.` : ''}\nA name alone proves nothing: check where its file is (Task Manager > right-click > Open file location) and scan it.`, 'Answered from the process list you pasted.');
-    }
+    if (/\b(suspicious|malware|virus|anything (bad|wrong|odd|weird)|should i worry)\b/.test(low)) return say(oddProcs(r), 'Answered from the process list you pasted.');
+    const a = askProcs(t, r);
+    if (a) return a;
   }
   if (r.conns?.length && /\b(port|listening|listen|open|connections?)\b/.test(low)) {
     const port = /\bport\s*(\d{1,5})\b/.exec(low);
@@ -72,11 +46,11 @@ function aboutPaste(t: string, low: string): Out {
     const d = r.routes.filter(x => x.net === '0.0.0.0/0' || x.net === '::/0');
     return say(d.length ? d.map(x => `${x.net} via ${x.via ?? 'direct'}${x.dev ? ` on ${x.dev}` : ''}${x.metric ? `, metric ${x.metric}` : ''}`).join('\n') : 'The table you pasted has no default route.', 'Answered from the routing table you pasted.');
   }
-  if (r.disks?.length && /\b(full|space|disk|free)\b/.test(low)) {
+  if (r.disks?.length && /\b(full|fullest|space|disk|disks|drive|drives|free)\b/.test(low) && !/\b(memory|ram|swap)\b/.test(low)) {
     const d = [...r.disks].sort((a, b) => b.pct - a.pct)[0];
     return say(`The fullest is ${d.on}: ${d.pct}% used, ${d.avail} free.`, 'Answered from the disk list you pasted.');
   }
-  return null;
+  return askFacts(t, r);
 }
 /** The kept routing table, for net/ask.ts. */
 export function keptRoutes() { const r: Read | null = kept(); return r?.routes?.length ? routeList(r) : undefined; }
@@ -111,6 +85,12 @@ function codes(t: string, low: string): Out {
 
 /* ---------- processes and services ---------- */
 function process(t: string, low: string): Out {
+  /* names with spaces that Task Manager and tasklist show: "Memory Compression", "System Idle Process" */
+  const spaced = /^(?:what(?:'s| is)\s+(?:the\s+)?|explain\s+)?([a-z][a-z ]*[a-z])(?:\s+process)?\s*\??$/i.exec(t.trim());
+  if (spaced && spaced[1].includes(' ') && WIN_PROCS[spaced[1].toLowerCase()]) {
+    const k = spaced[1].toLowerCase(), w = WIN_PROCS[k];
+    return say(`${spaced[1]}: ${w[0]}.\n${VERDICT[w[1]] ?? ''}`, 'Looked up in what I know of Windows processes.');
+  }
   const m = /\b([\w.-]+\.exe)\b/i.exec(t) ?? /\b(?:what(?:'s| is)|is|why is|should i (?:end|kill|stop|close)|can i (?:end|kill|stop|close|disable)|safe to (?:end|kill|stop|close|disable))\s+(?:the\s+)?([\w.-]+?)(?:\s+(?:process|service|daemon|running|using|safe|eating|taking|high|so))/i.exec(t)
     ?? /^(?:what(?:'s| is)\s+)?([\w.-]+?)(?:\s+process)?$/i.exec(t);
   if (!m) return null;
@@ -121,6 +101,8 @@ function process(t: string, low: string): Out {
   if (!i && !svc) return null;
   /* a bare name ("what is python") is a process only when it is a part of the system or is called one */
   if (i && !m[0].toLowerCase().includes('.exe') && !/\b(process|daemon|service|running|task manager|safe to|end|kill|using)\b/.test(low) && !['c', 's', 'suspicious'].includes(i.verdict)) return null;
+  /* "the registry" and "the system" mean more than their processes */
+  if (/^(registry|system)$/.test(name) && !/\bprocess\b/.test(low)) return null;
   if (!i && svc) return say(`${name} is the ${svc[0]} service: ${svc[1]}. ${svc[2] ? 'Stopping it is safe, but what it does stops too.' : 'Leave it running.'}`, 'Looked up in the Windows services.');
   const out = [`${name}: ${i!.what}.`, VERDICT[i!.verdict] ?? ''];
   const w = WIN_PROCS[name.replace(/\.exe$/, '')];

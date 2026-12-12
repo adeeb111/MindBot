@@ -50,6 +50,31 @@ Ported from Topogram's calculators (`calc.py`, `calc_more.py`) to TypeScript, fa
   question afterwards is answered from it ("which uses the most memory?", "what is PID 4120?", "which route does
   8.8.8.8 take?"). A paste is read whole, up to 500,000 characters or 8,000 lines, one line at a time.
 
+## Questions about a paste (`src/os/query.ts`)
+
+While a paste is kept (three hours), every message is offered to its reader first. The reader does not match
+phrasings one by one. It takes a question apart:
+
+- **what it is about:** a program in the list (by its name, the start of it, or a common alias: "edge" is msedge), a
+  PID, or the whole list;
+- **what is measured:** memory, CPU, or how many;
+- **what is wanted:** the most, the least, the top few, those over or under a size, whether one is running, a
+  comparison, whether it is safe to end, what it is.
+
+Misspelt words are put right against the words it knows and the names in the list ("wht is usng the most memroy",
+"hwo many"). A word that is neither a question word nor a name means the question is about something else, and the
+reader stays silent ("what is the capital of France" is answered as if nothing were pasted). One unknown name asked
+about with "running" or a measure is answered plainly: "No chrome in the list you pasted."
+
+Facts a paste gave (free, uname, os-release, systeminfo, ping, an error, a service) are matched the same way: the
+question's words to the fact's label ("how much memory is free" is "Available"; "what os is this" is "Distribution"
+or "OS Name").
+
+Names are known by rules as well as by table: tasklist's 25-character cut ("HPPrintScanDoctorService."), per-install
+suffixes ("AnyDesk-fe9e14db"), vendor prefixes (Asus, Intel, Realtek, HP, NVIDIA, AMD and others), top's "+" cut,
+and Linux kernel threads (in [brackets] from ps, by name from top). Text saved as UTF-16 (PowerShell's ">") is read
+in the site's file picker and when pasted with its NULs.
+
 ## The machine it runs on (`src/os/env.ts`, `src/os/pressure.ts`)
 
 `Host.environment()` gives what the app can see (the desktop app asks the OS through `system_snapshot` in
