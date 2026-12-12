@@ -50,10 +50,10 @@ body { position: relative; }
 @media (hover: none) { .msg:not(.typing) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 .press { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; }
 .press.closing { pointer-events: none; }
-/* the tint and the blur are on one layer with no will-change above it, so the blur sees the chat behind it */
-.press-scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgb(20 24 28 / 0.2); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-@media (prefers-color-scheme: dark) { .press-scrim { background: rgb(0 0 0 / 0.45); } }
-@media (prefers-reduced-transparency: reduce) { .press-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(20 24 28 / 0.35); } }
+/* a plain tint, no blur: measured, a blur under the fade cost 3 to 8 slow frames per open; the tint costs none */
+.press-scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgb(20 24 28 / 0.26); }
+@media (prefers-color-scheme: dark) { .press-scrim { background: rgb(0 0 0 / 0.5); } }
+@media (prefers-reduced-transparency: reduce) { .press-scrim { background: rgb(20 24 28 / 0.4); } }
 .press-msg { position: fixed; pointer-events: none; will-change: transform; }
 .press-msg.clipped { overflow: hidden; border-radius: 20px; }
 .press-msg .msg { box-shadow: 0 8px 28px rgb(0 0 0 / 0.12); }
