@@ -78,8 +78,14 @@ const reduced = () => { try { return !!globalThis.matchMedia?.('(prefers-reduced
    globalThis.mindbotFrames. Off otherwise, and then it costs nothing. */
 export interface FrameRun { what: 'open' | 'close'; frames: number; worst: number; mean: number; slow: number; js: number }
 const metering = () => { try { return /[?&]frames\b/.test(globalThis.location?.search ?? '') || globalThis.localStorage?.getItem('mindbot.frames') === '1'; } catch { return false; } };
-function meter(what: 'open' | 'close', ms: number, js: number) {
+function meter(what: 'open' | 'close', ms: number, js: number, scrim?: HTMLElement) {
   if (!metering() || typeof requestAnimationFrame !== 'function') return;
+  /* what the dimmed layer really is on this screen: its size, colour, blur and the engine */
+  const look = scrim ? (() => {
+    const r = scrim.getBoundingClientRect(), cs = getComputedStyle(scrim);
+    const blur = (cs as CSSStyleDeclaration & { webkitBackdropFilter?: string }).backdropFilter || (cs as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter || 'none';
+    return `dim ${Math.round(r.width)}x${Math.round(r.height)} ${cs.backgroundColor} ${blur} · ${(navigator.userAgent.match(/(Chrome|Firefox|Version)\/\d+/) ?? ['?'])[0]}`;
+  })() : '';
   const gaps: number[] = [];
   let last = performance.now();
   const end = last + ms + 60;
@@ -91,7 +97,7 @@ function meter(what: 'open' | 'close', ms: number, js: number) {
     runs.push(run);
     let box = document.querySelector('.frames') as HTMLElement | null;
     if (!box) { box = document.createElement('div'); box.className = 'frames'; document.body.append(box); }
-    box.textContent = runs.slice(-6).map(r => `${r.what}: ${r.frames} frames, mean ${r.mean} ms, worst ${r.worst} ms, slow ${r.slow}, setup ${r.js} ms`).join('\n');
+    box.textContent = [...runs.slice(-6).map(r => `${r.what}: ${r.frames} frames, mean ${r.mean} ms, worst ${r.worst} ms, slow ${r.slow}, setup ${r.js} ms`), ...(look ? [look] : [])].join('\n');
   };
   requestAnimationFrame(step);
 }
@@ -161,7 +167,7 @@ export function openPress(o: PressOptions): Pressed {
   const hold = (e: Event) => e.preventDefault();
   layer.addEventListener('wheel', hold, { passive: false });
   layer.addEventListener('touchmove', hold, { passive: false });
-  meter('open', still ? 120 : TIMING.open, performance.now() - t0);
+  meter('open', still ? 120 : TIMING.open, performance.now() - t0, scrim);
 
   let closed = false, gone = false;
   const finish = () => {
