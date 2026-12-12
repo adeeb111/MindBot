@@ -38,6 +38,9 @@ export interface MindBot {
   respond(text: string, src: Sources): Promise<Reply>;
   /** your thumbs up (true) or down (false) on a reply it gave, by the reply's text */
   feedback(reply: string, up: boolean): Promise<void>;
+  /** Takes back what one reply kept (its `undo`: a name, a rule, a remembered line, a "when I ask, say"), putting back
+   *  what was there before. False when the reply kept nothing. Never throws. */
+  undo(reply: Reply): Promise<boolean>;
   /** forgets everything this MindBot kept (its namespace only): every key, the research engine, IndexedDB, and what
    *  it holds in memory (forget.ts forgetEverything) */
   forget(): Promise<void>;
@@ -368,6 +371,14 @@ export function createMindBot(o: {
       } catch { return { kind: 'none', text: FAILED } as Reply; }
     }, own),
     feedback: (reply, up) => inTurn(host, space, o.store, async () => { try { rate(reply, up); } catch { /* not kept */ } }, own),
+    undo: reply => inTurn(host, space, o.store, async () => {
+      try {
+        const u = reply && reply.kind === 'say' ? reply.undo : undefined;
+        if (!u?.q) return false;
+        const V = await import('./voice.ts');
+        return V.lifeSet(u.q, u.prev ? u.prev.a : null, u.prev?.year !== undefined ? { year: u.prev.year } : {});
+      } catch { return false; }
+    }, own),
     /* each part is forgotten even when another part fails (a research refresh that throws, no storage in Node) */
     forget: () => inTurn(host, space, o.store, async () => {
       await (await F()).forgetEverything({

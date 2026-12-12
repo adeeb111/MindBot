@@ -37,6 +37,7 @@ word tables) is let go when every MindBot is dormant.
 | --- | --- | --- |
 | `respond(text, src)` | Answers one turn. Never throws: a failure gives a plain "something went wrong" reply. | `await bot.respond("where is Japan?", src)` |
 | `feedback(reply, up)` | Your thumbs up or down on a reply, by its text. | `await bot.feedback(reply.text, true)` |
+| `undo(reply)` | Takes back what one reply kept (a name, a rule, a remembered line), putting back what was there before. False when it kept nothing. | `await bot.undo(reply)` |
 | `forget()` | Forgets everything kept in this namespace. | `await bot.forget()` |
 | `index(job, { manual? })` | One gentle pass over the files the app offers. Background passes run only when `host.backgroundIndexing` is true. | `await bot.index(job, { manual: true })` |
 | `indexing()` | Where indexing stands: last full index, next allowed, today's use, a pause. | `bot.indexing().lastFull` |

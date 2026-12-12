@@ -59,6 +59,9 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
   pick shows as a small badge on the message's corner; tap it again to take it off. On MindBot's replies ❤️ and 👍
   are a like, and 👎 is feedback MindBot learns from (it asks what it should have said). Enter opens the bar from the
   keyboard, Escape closes it.
+- Under a pressed message is what you can do with it: Copy and Reply on any message (a reply shows the quote), Edit
+  and Delete on yours (an edit is answered again), Retry on MindBot's replies, and Forget this on a reply that kept
+  something (a name, a rule, a remembered line), which takes it back.
 
 ## The window's build
 

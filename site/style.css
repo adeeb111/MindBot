@@ -47,7 +47,7 @@ body { position: relative; }
 .msg:not(.typing) { position: relative; cursor: pointer; transition: transform 140ms var(--ease); }
 .msg.lifted { transform: scale(1.03); }
 .me.lifted { transform-origin: right center; } .bot.lifted { transform-origin: left center; }
-.tapbar { display: flex; gap: 2px; padding: 3px; margin-top: -4px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.tapbar { display: flex; gap: 2px; padding: 3px; margin-bottom: -4px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
 .tapbar.me { align-self: flex-end; } .tapbar.bot { align-self: flex-start; }
 .tapbar button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; font-size: 16px; line-height: 1; }
 .tapbar button[aria-pressed="true"] { background: var(--soft); }
@@ -82,3 +82,15 @@ body { position: relative; }
 .fine { font-size: 11px; color: var(--muted); margin-top: 6px; text-align: center; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 560px) { .top { flex-wrap: wrap; } .build { justify-content: flex-start; width: 100%; } .msg { max-width: 92%; } }
+/* What you can do with a pressed message: always named, plain line icons, same palette */
+.tapmenu { display: flex; flex-direction: column; min-width: 150px; padding: 4px; margin-top: -4px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.tapmenu.me { align-self: flex-end; } .tapmenu.bot { align-self: flex-start; }
+.tapmenu button { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; font-size: 14px; text-align: left; }
+.tapmenu button:active, .tapmenu button:focus-visible { background: var(--soft); }
+.tapmenu svg, .quoting svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.quote { margin: 0 0 4px; padding-left: 8px; border-left: 2px solid currentColor; opacity: 0.7; font-size: 13px; }
+.edited { display: inline; margin-left: 6px; font-size: 11px; opacity: 0.6; }
+.quoting { display: flex; align-items: center; gap: 8px; max-width: 760px; margin: 0 auto 8px; padding: 6px 10px; border-left: 2px solid var(--accent); border-radius: 6px; background: var(--soft); font-size: 13px; color: var(--muted); }
+.quoting[hidden] { display: none; }
+.quoting-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quoting-x { width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; cursor: pointer; display: grid; place-items: center; }
