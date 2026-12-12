@@ -15,7 +15,10 @@ const defaultRest = (ms: number) => new Promise<void>(resolve => setTimeout(reso
 const defaultClock = () => (globalThis.performance?.now ? globalThis.performance.now() : Date.now());
 const dateOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-export const TIMEOUT: unique symbol = Symbol("timeout");
+export /** Downloads, Documents and Desktop: read last (folder-index.ts cuts them first). */
+const isLowFolder = (path: string) => /(?:^|[\\/])(?:Downloads|Documents|Desktop)(?:[\\/]|$)/i.test(path);
+
+const TIMEOUT: unique symbol = Symbol("timeout");
 /* the person's last click or key press on this page, watched once, passively (a browser host needs no wiring) */
 let lastAt: number | undefined;
 export const inputAt = () => lastAt;
@@ -86,7 +89,7 @@ export async function pass(ix: Indexer, job: IndexJob, manual: boolean, report: 
   };
   const held = device();
   if (held) return { ...report, status: "busy", stoppedBy: "device", detail: held, message: "Indexing waits (" + held + ")." };
-  const until = ix.until(state);
+  const until = job.unchanged && state.lastFull !== null ? state.lastFull + p.recheckHours * 3600000 : ix.until(state);
   if (!manual && !state.inPass && until !== null && now < until) {
     return { ...report, status: "cooling", until, message: "Cooling down until " + dateOf(until) + "." };
   }
@@ -141,8 +144,14 @@ export async function pass(ix: Indexer, job: IndexJob, manual: boolean, report: 
     state.paused = detail;
     return { ...stop("error", detail), status: "paused", message: "Indexing paused: " + detail };
   }
-  entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  const from = state.cursor === null ? 0 : entries.findIndex(e => e.path > state.cursor!);
+  /* low-priority folders last; the cursor keeps the same order next time */
+  const low = (path: string) => { try { return (ix.o.low ?? isLowFolder)(path); } catch { return false; } };
+  const key = (path: string) => (low(path) ? "1" : "0") + path;
+  const keyed = entries.map(e => [key(e.path), e] as const).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  entries.length = 0;
+  for (const [, e] of keyed) entries.push(e);
+  const at = state.cursor === null ? "" : key(state.cursor);
+  const from = state.cursor === null ? 0 : keyed.findIndex(([k]) => k > at);
 
   for (let i = from < 0 ? entries.length : from; i < entries.length; i++) {
     const e = entries[i];
@@ -158,6 +167,10 @@ export async function pass(ix: Indexer, job: IndexJob, manual: boolean, report: 
     const why = notLocal(ix, e);
     if (why) { skip(e.path, why); state.cursor = e.path; continue; }
     if (size !== undefined && size > p.maxFileBytes) { skip(e.path, "too-big"); state.cursor = e.path; continue; }
+    /* kept as it is now: not read again */
+    let kept = false;
+    try { kept = job.unchanged ? (await job.unchanged(e)) === true : false; } catch { kept = false; }
+    if (kept) { report.same = (report.same ?? 0) + 1; state.cursor = e.path; continue; }
     if (report.files >= p.maxFilesPerPass) return stop("files");
     if (state.dayFiles >= p.maxFilesPerDay) return stop("day-files");
     /* (bytes already read count even when the listing gave no sizes) */
@@ -195,7 +208,7 @@ export async function pass(ix: Indexer, job: IndexJob, manual: boolean, report: 
   state.cursor = null;
   state.lastFull = ix.now();
   ix.save(state);
-  const next = ix.until(state)!;
+  const next = job.unchanged ? state.lastFull! + p.recheckHours * 3600000 : ix.until(state)!;
   return { ...report, status: "done",
     message: "Indexed " + report.files + " files" + (report.skippedCount ? ", skipped " + report.skippedCount : "") +
       (truncated ? " (listing cut at " + p.maxEntries + ")" : "") + ". Next look for new files after " + dateOf(next) + "." };

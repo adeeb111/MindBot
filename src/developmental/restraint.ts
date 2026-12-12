@@ -16,6 +16,9 @@ import type { ResourceSample, ResourcePolicy } from "./resources.ts";
 export type IndexPolicy = {
   /** Days to wait after a full index before looking for new or changed files. */
   cooldownDays: number;
+  /** Hours between looks when the job can tell an unchanged file without reading it (IndexJob.unchanged): such a
+   *  look reads only what changed. */
+  recheckHours: number;
   maxFilesPerPass: number;
   maxBytesPerPass: number;
   maxFilesPerDay: number;
@@ -42,6 +45,7 @@ export type IndexPolicy = {
 
 export const DEFAULT_INDEX_POLICY: Readonly<IndexPolicy> = Object.freeze({
   cooldownDays: 7,
+  recheckHours: 4,
   maxFilesPerPass: 200,
   maxBytesPerPass: 32 * 1048576,
   maxFilesPerDay: 1000,
@@ -76,6 +80,8 @@ export type IndexJob = {
   read(entry: IndexEntry): Promise<IndexContent>;
   /** What to do with a file's content (turn it into text units, learn from it). */
   take(entry: IndexEntry, content: IndexContent): void | Promise<void>;
+  /** True when the file is kept as it is now (same date): it is not read again. */
+  unchanged?(entry: IndexEntry): boolean | Promise<boolean>;
 };
 export type SkipReason = "remote" | "host-remote" | "placeholder" | "not-local" | "unsure" | "symlink" | "too-big" | "error" | "timeout" | "binary" | "minified";
 export type IndexStatus = "done" | "partial" | "cooling" | "off" | "busy" | "paused" | "running" | "daily-cap";
@@ -88,6 +94,8 @@ export type IndexReport = {
   until?: number;
   files: number;
   bytes: number;
+  /** Files not read again because they had not changed. */
+  same?: number;
   /** Up to 100 skipped files with the reason; skippedCount counts them all. */
   skipped: { path: string; reason: SkipReason }[];
   skippedCount: number;
@@ -126,6 +134,8 @@ export type IndexerOptions = {
   background?: () => boolean;
   /** The host is busy (a long job, the person typing): stop and resume later. */
   busy?: () => boolean;
+  /** A file in a low-priority folder (Downloads, Documents, Desktop unless set): read after every other. */
+  low?: (path: string) => boolean;
   /** When the person last clicked or typed (ms, the same clock as now). In a browser it is watched without this. */
   lastInput?: () => number | undefined;
   /** The host's own check that a file's data is on this device (true), or not (false), or unknown (undefined). */

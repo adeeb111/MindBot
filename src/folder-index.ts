@@ -12,6 +12,7 @@
      fx.t:<id>         the words it holds, with how many of its pieces hold each (to remove it again)
      fx.v:<letter>     the words that start with a letter: how many pieces hold each, and which posting pages
      fx.s:<word>:<n>   the postings of a word for files n*64 to n*64+63: file, piece, count, piece length
+     fx.c:<path>       a file cut for space: its date then, so it is not read again until it changes
 
    Scores are the search's own (find.ts): the files loaded are searched with the index's figures for all its files
    (Corpus), so a passage scores as it would with every file in memory. Browser-safe: it imports nothing from Node. */
@@ -65,6 +66,10 @@ export interface FolderStats { files: number; pieces: number; words: number; /**
 
 const SEG = 64, PER_PAGE = 8, NAME_PIECE = 1048575;
 const letterOf = (w: string) => w.normalize('NFD').replace(/[̀-ͯ]/g, '')[0] ?? '_';
+
+/** A file in a folder that is read on its own, without the person picking it: Downloads, Documents, Desktop. First to
+ *  be cut when space runs out, and read last. */
+export const isLowFolder = (path: string) => /(?:^|[\\/])(?:Downloads|Documents|Desktop)(?:[\\/]|$)/i.test(path);
 
 /** A small cache of pages under a byte cap, oldest out first. */
 class Lru<V> {
@@ -188,8 +193,15 @@ export class FolderIndex {
   private chain: Promise<unknown> = Promise.resolve();
   private gate: FolderGate | null = null;
 
-  constructor(pages: PageStore, o: { cacheBytes?: number; flushBytes?: number } = {}) {
+  private maxLen: number;
+  private low: (path: string) => boolean;
+  /** maxWords: the words it keeps at most (about 24 bytes on disk a word, so 12 million is about 300 MB, Topogram's
+   *  limit); past it files are cut, low-priority folders first (`low`: Downloads, Documents and Desktop unless set),
+   *  then the oldest. A cut file is remembered with its date, so it is not read again until it changes. */
+  constructor(pages: PageStore, o: { cacheBytes?: number; flushBytes?: number; maxWords?: number; low?: (path: string) => boolean } = {}) {
     this.pages = pages;
+    this.maxLen = o.maxWords ?? 12_000_000;
+    this.low = o.low ?? isLowFolder;
     const cap = o.cacheBytes ?? 2 * 1048576;
     this.cache = new Lru<string>(Math.floor(cap / 2));
     this.vocabs = new Lru<Vocab>(Math.ceil(cap / 2));
@@ -265,6 +277,7 @@ export class FolderIndex {
   remove(path: string, o: { retract?: boolean } = {}): Promise<boolean> {
     return this.serial(async () => {
       const r = await this.removeNow(path);
+      this.put(`fx.c:${path}`, null);
       if (r && o.retract !== false) this.retract(path);
       if (this.dirtyBytes > this.flushBytes) await this.flushNow();
       return r;
@@ -287,9 +300,41 @@ export class FolderIndex {
     if (head && head.hash === hash && head.name === d.name && head.modified === d.modified && head.rev === d.rev) return;
     if (head) await this.removeNow(d.path);
     await this.addNow(d, hash);
+    this.put(`fx.c:${d.path}`, null);
     if (a === 'changed' || (head && head.hash !== hash)) this.retract(d.path);
+    if ((await this.loadMeta()).len > this.maxLen) await this.fitNow();
+  }
+  /* over the space it may use: files go, low-priority folders first, then the oldest, until it is at 85% */
+  private async fitNow() {
+    const meta = await this.loadMeta(), heads: Head[] = [];
+    const paths = new Set((await this.pages.keys('fx.p:')).map(k => k.slice(5)));
+    for (const [k, v] of this.dirty) if (k.startsWith('fx.p:')) { if (v === null) paths.delete(k.slice(5)); else paths.add(k.slice(5)); }
+    for (const p of paths) { const h = await this.headOf(p); if (h) heads.push(h); }
+    const low = (h: Head) => { try { return this.low(h.path) ? 0 : 1; } catch { return 1; } };
+    heads.sort((a, b) => low(a) - low(b) || (a.modified ?? 0) - (b.modified ?? 0));
+    for (const h of heads) {
+      if (meta.len <= this.maxLen * 0.85) break;
+      await this.removeNow(h.path);
+      this.retract(h.path);
+      this.put(`fx.c:${h.path}`, String(h.modified ?? 0));
+    }
   }
   /** Whether a file is indexed. */
+  /** Whether a file is indexed (or was cut for space) as it was at `modified`: then it need not be read again. */
+  same(path: string, modified: number): Promise<boolean> {
+    return this.serial(async () => {
+      if ((await this.read(`fx.c:${path}`)) === String(modified)) return true;
+      return (await this.headOf(path))?.modified === modified;
+    });
+  }
+  /** The files cut for space (their paths), since none were. */
+  cut(): Promise<string[]> {
+    return this.serial(async () => {
+      const out = new Set((await this.pages.keys('fx.c:')).map(k => k.slice(5)));
+      for (const [k, v] of this.dirty) if (k.startsWith('fx.c:')) { if (v === null) out.delete(k.slice(5)); else out.add(k.slice(5)); }
+      return [...out];
+    });
+  }
   has(path: string): Promise<boolean> { return this.serial(async () => (await this.read(`fx.p:${path}`)) !== null); }
   /** The paths of every indexed file. */
   list(): Promise<string[]> {

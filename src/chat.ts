@@ -77,6 +77,9 @@ export interface Sources {
   languages?: (template: string) => Promise<{ dir: string; files: [string, string][] }>;
   /** Stops reading your folders and forgets what was read ("forget my files"); how many folders were let go. */
   forgetFiles?: () => Promise<number>;
+  /** The folders being read, and how to let one go and forget what was read from it ("forget Downloads"). */
+  folders?: () => string[];
+  forgetFolder?: (folder: string) => Promise<number>;
   /** Looks for new or changed files in your folders now ("check my files"). */
   check?: () => void;
   /** How far the reading of your folders is, while it runs (null when the index is ready). */
@@ -527,6 +530,11 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   if (src.forgetFiles && /^\s*(?:please\s+)?(?:forget|stop reading|don'?t read|stop indexing)\s+(?:all\s+)?(?:my|the)\s+(?:files|folders|documents|index)\s*[.!]?$/i.test(t)) {
     const n = await src.forgetFiles();
     return { kind: 'say', text: n ? `Done. I've stopped reading your folders and forgotten what I read from them. Say "check my files" after adding a folder in Your files to start again.` : 'I was not reading any folders, so there is nothing to forget.' };
+  }
+  /* "forget Downloads": a folder let go by its name (forget.ts) */
+  if (src.folders && src.forgetFolder && /^\s*(?:please\s+)?(?:forget|stop reading|don'?t read|stop indexing)\s/i.test(t)) {
+    const r = await (await import('./forget')).forgetNamed(t, src.folders(), src.forgetFolder);
+    if (r) return { kind: 'say', text: r };
   }
   /* "check my files", "update the index": the folders looked at now for new or changed files */
   if (src.check && /^\s*(?:please\s+)?(?:check|update|refresh|re-?index|re-?scan|scan|read)\s+(?:my\s+|the\s+)?(?:files|folders|index|documents)(?:\s+again|\s+now)?\s*[.!?]?$/i.test(t)) {

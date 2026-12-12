@@ -519,6 +519,8 @@ export function createMindBot(o: {
         }
       })(),
       read: e => job.read(e),
+      /* a file the folder index keeps (or cut for space) at this date is not read again: a look every 4 h is cheap */
+      ...(job.unchanged || folder ? { unchanged: async (e: IndexEntry) => (await job.unchanged?.(e)) === true || (!!folder && typeof e.modified === 'number' && await folder.same(e.path, e.modified)) } : {}),
       take: async (e, content) => {
         if ((await ledgerOf()).refused(e.path)) return;
         await job.take(e, content);
@@ -555,6 +557,11 @@ export function createMindBot(o: {
       const n = given ? await given() : 0;
       const here = await (await F()).forgetFiles(paths, await reach()).catch(() => 0);
       return n || here;
+    } };
+    /* "forget Downloads": the app lets that folder go, and MindBot forgets what was read from it */
+    if (src.folders && !src.forgetFolder && host.dropFolder) src = { ...src, forgetFolder: async f => {
+      try { await host.dropFolder!(f); } catch { /* still forgotten here */ }
+      return (await F()).forgetFolder(f, await reach()).catch(() => 0);
     } };
     if (!research || (!explicit && !research.conversation)) {
       dialogue?.reset();

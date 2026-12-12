@@ -157,6 +157,27 @@ export async function sourcesUnder(folder: string, reach: Reach = {}): Promise<s
   return [...out];
 }
 
+/** The folder a "forget Downloads" names, among the folders read: by its last name, or its whole path; with "my",
+ *  "the", "folder" or "files" around it. null when the words name none of them (so they are some other forget). */
+export function folderNamed(text: string, folders: string[]): { folder: string } | { which: string[] } | null {
+  const m = /^\s*(?:please\s+)?(?:forget|stop reading|don'?t read|stop indexing)\s+(?:about\s+|everything\s+(?:in|from)\s+)?(?:(?:my|the)\s+)?(.+?)(?:\s+(?:folder|directory|files))?\s*[.!]?$/i.exec(text);
+  if (!m) return null;
+  const want = m[1].trim().replace(/[\\/]+$/, '').toLowerCase();
+  if (!want) return null;
+  const last = (f: string) => f.replace(/[\\/]+$/, '').split(/[\\/]/).pop()!.toLowerCase();
+  const hit = folders.filter(f => f.replace(/[\\/]+$/, '').toLowerCase() === want || last(f) === want);
+  return hit.length === 1 ? { folder: hit[0] } : hit.length > 1 ? { which: hit } : null;
+}
+
+/** "forget Downloads": the folder named let go (by `drop`), and the reply; null when the words name no folder read. */
+export async function forgetNamed(text: string, folders: string[], drop: (folder: string) => Promise<number>): Promise<string | null> {
+  const r = folderNamed(text, folders);
+  if (!r) return null;
+  if ('which' in r) return `Which one? ${r.which.join(', ')}.`;
+  const n = await drop(r.folder);
+  return `Done. I've stopped reading ${r.folder} and forgotten ${n === 1 ? 'the 1 file' : `the ${n} files`} I read from it. Add it again in Your files to read it again.`;
+}
+
 /** Revokes a folder: every source under it, in every store (forgetSource each, journalled), and the folder itself
  *  tombstoned so a file under it, known or new, is not learned until relearn(folder). How many sources went. */
 export async function forgetFolder(folder: string, reach: Reach = {}): Promise<number> {

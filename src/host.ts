@@ -42,6 +42,8 @@ export interface Teacher { name: string; ask(req: TeachRequest, signal: AbortSig
 export interface Host {
   /** The app's thread was held 3 s or more while MindBot was working (pace.ts): for a line in the app's hang.log. */
   onHang?(h: { lateMs: number; doing: string; at: number }): void;
+  /** Stop reading a folder ("forget Downloads"): the app removes it from the folders it reads. */
+  dropFolder?(folder: string): void | Promise<void>;
   /** teachers to study with ("study Tambers"); none: it learns only from you */
   teachers?: Teacher[];
   /** what it says when asked what it is ("what's this", "what can you do") */
