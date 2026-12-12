@@ -350,6 +350,12 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     note(`Your own answer, taught ${dateText(new Date(k.at), 'en-CA')}: not from your files.`); return { kind: 'say', text: mine };
   } }
+  /* getting, checking and moving files, and rolling software out to devices (transfer-know.ts): general knowledge, so
+     after an answer you taught for the same question; loaded only when the question has a transfer word, so it costs
+     nothing otherwise */
+  if (/\b(?:download\w*|upload\w*|transfer\w*|checksums?|hash\w*|sha\w*|md5|pasv|authenticode|zone\.?identifier|scp|sftp|ftps?|scp|tftp|webdav|multipart|range|etag|crdownload|resume|mirror|metalink|signed|presigned|expired|rsync|delta|canary|rollback|roll\s*back|firmware|image|maintenance|ztp|option\s+6[67]|dhcp|passive|active|mark of the web|motw|code sign\w*|atomic|half-written|connections?|copy|md5\w*|sums?|zone|ftp\w*|dav|partial|ranges?|e-?tag|entity|validator|part|mirrors?|meta4|expir\w*|replace|rename|blocks?|downgrade|window|provisioning|boot\s*file|port mode|fingerprint|check sum)\b|\.part\b/i.test(text)) {
+    const X = await import('./transfer-know'); const ans = X.transferAnswer(text, note); if (ans) return { kind: 'say', text: ans };
+  }
   /* your language: "speak English", "speak Bangla", or a message written in another script */
   const L = await import('./lang');
   let langLead: string | undefined, langDir: string | undefined;
