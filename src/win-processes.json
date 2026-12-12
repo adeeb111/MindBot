@@ -1,0 +1,764 @@
+{
+"format": "mindbot-windows-processes",
+"version": 1,
+"licence": "MIT",
+"provenance": {
+"author": "Adeeb Khan",
+"sources": [
+"AdeeboMeter knowledge/processes.txt (same author), written for people, not from any vendor guide"
+]
+},
+"close": [
+"Safe to close: it opens again when you need it.",
+"Leave it running. Restarting it is fine if it misbehaves.",
+"Don't: Windows needs it, and ending it can sign you out or crash the PC.",
+"Managed by your IT department: leave it."
+],
+"processes": [
+{
+"names": [
+"System"
+],
+"friendly": "Windows kernel",
+"kind": "Windows core",
+"close": 2,
+"what": "Runs the heart of Windows: memory, disks, network and every driver work through here.",
+"without": "It can't be stopped - if it fails you get a blue screen. If it's busy, a driver is struggling (Wi-Fi, disk, or the antivirus checking files)."
+},
+{
+"names": [
+"Idle",
+"System Idle Process"
+],
+"friendly": "System Idle",
+"kind": "Windows core",
+"close": 2,
+"what": "Shows the CPU time nobody is using.",
+"without": "Nothing to remove. A big 'Idle' number is good news."
+},
+{
+"names": [
+"Registry"
+],
+"friendly": "Registry",
+"kind": "Windows core",
+"close": 2,
+"what": "Holds the registry - the giant database of settings for Windows and every app.",
+"without": "Windows couldn't remember anything - it wouldn't even boot."
+},
+{
+"names": [
+"Memory Compression"
+],
+"friendly": "Memory Compression",
+"kind": "Windows core",
+"close": 2,
+"what": "Squeezes memory that apps aren't using right now, instead of writing it out to the disk.",
+"without": "Windows would hit the disk sooner and everything would feel slower. If it's large, your RAM is simply full - close an app or two."
+},
+{
+"names": [
+"Secure System"
+],
+"friendly": "Secure System",
+"kind": "Security",
+"close": 2,
+"what": "Runs Windows' virtualization-based security - a separate, protected world for secrets.",
+"without": "Stealing passwords would be much easier. On a work laptop IT turns this on deliberately."
+},
+{
+"names": [
+"LsaIso"
+],
+"friendly": "Credential Guard",
+"kind": "Security",
+"close": 2,
+"what": "Keeps your sign-in secrets inside the Secure System vault.",
+"without": "Credentials would sit in normal memory - the classic target for attackers."
+},
+{
+"names": [
+"smss"
+],
+"friendly": "Session Manager",
+"kind": "Windows core",
+"close": 2,
+"what": "Builds each session when Windows boots or someone signs in.",
+"without": "Windows would never finish starting."
+},
+{
+"names": [
+"csrss"
+],
+"friendly": "Client / Server Runtime",
+"kind": "Windows core",
+"close": 2,
+"what": "Handles parts of window management, console windows and shutdown - one copy per session.",
+"without": "Windows marks it critical - killing it blue-screens the PC."
+},
+{
+"names": [
+"wininit"
+],
+"friendly": "Windows Start-Up",
+"kind": "Windows core",
+"close": 2,
+"what": "Launches services, lsass and the rest of the system's background side.",
+"without": "Critical - stopping it crashes Windows."
+},
+{
+"names": [
+"winlogon"
+],
+"friendly": "Sign-in (Winlogon)",
+"kind": "Windows core",
+"close": 2,
+"what": "Handles sign-in, locking, sign-out and the Ctrl+Alt+Del screen.",
+"without": "You'd be signed out on the spot."
+},
+{
+"names": [
+"services"
+],
+"friendly": "Service Control Manager",
+"kind": "Windows core",
+"close": 2,
+"what": "Starts, stops and watches every Windows service - networking, updates, printing, VPN agents.",
+"without": "No network, no sound, no updates - Windows would grind to a halt."
+},
+{
+"names": [
+"lsass"
+],
+"friendly": "Local Security Authority",
+"kind": "Security",
+"close": 2,
+"what": "Checks passwords, PINs and smart cards, and hands out the 'tickets' (Kerberos) your PC shows to company servers.",
+"without": "Windows restarts the whole PC within a minute. It's also attackers' favourite target, which is why it's so well guarded."
+},
+{
+"names": [
+"svchost"
+],
+"friendly": "Service Host",
+"kind": "Windows core",
+"close": 2,
+"what": "Each copy is home to one or more Windows services: DHCP (your IP address), DNS client (name lookups), Wi-Fi, Windows Update, time sync, Bluetooth and dozens more.",
+"without": "Kill the wrong copy and the network, the sound or the whole PC goes with it. Seeing 50-90 copies is completely normal."
+},
+{
+"names": [
+"dwm"
+],
+"friendly": "Desktop Window Manager",
+"kind": "Windows core",
+"close": 2,
+"what": "Draws your whole screen - windows, shadows, transparency, animations.",
+"without": "The screen flashes black and Windows restarts it. A busy dwm means lots of video, animation or extra monitors."
+},
+{
+"names": [
+"explorer"
+],
+"friendly": "Explorer (desktop and taskbar)",
+"kind": "Windows core",
+"close": 1,
+"what": "Runs the taskbar, the desktop icons, the system tray and every File Explorer window.",
+"without": "The taskbar and desktop vanish (your apps keep running). Task Manager > Run new task > explorer brings it back."
+},
+{
+"names": [
+"fontdrvhost"
+],
+"friendly": "Font Driver Host",
+"kind": "Windows helpers",
+"close": 2,
+"what": "Turns font files into the letters you see.",
+"without": "Text drawing breaks until Windows restarts it."
+},
+{
+"names": [
+"sihost"
+],
+"friendly": "Shell Infrastructure Host",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Supports the newer parts of the desktop: notifications, the action centre, parts of Start and the taskbar.",
+"without": "Windows restarts it; the desktop may flicker."
+},
+{
+"names": [
+"taskhostw"
+],
+"friendly": "Task Host",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Hosts tasks that run at sign-in, on a timer or after an event - syncing settings, cleaning up.",
+"without": "Those chores just wait until next time."
+},
+{
+"names": [
+"ctfmon"
+],
+"friendly": "Text Input (CTF)",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Handles keyboard layouts, the emoji panel, handwriting and the touch keyboard.",
+"without": "Some text boxes stop accepting typing until it restarts."
+},
+{
+"names": [
+"RuntimeBroker"
+],
+"friendly": "Runtime Broker",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Checks whether modern apps (Photos, Settings, widgets) may use your camera, microphone, location or files.",
+"without": "Those apps lose access to what they asked for; Windows restarts it."
+},
+{
+"names": [
+"SearchHost",
+"SearchApp"
+],
+"friendly": "Windows Search box",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Shows the search panel and its results.",
+"without": "Search does nothing until it restarts."
+},
+{
+"names": [
+"SearchIndexer",
+"SearchProtocolHost",
+"SearchFilterHost"
+],
+"friendly": "Search Indexer",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Builds the index of your files, your Outlook mail and your settings.",
+"without": "Search becomes slow or empty. It's busy for a while after a big Outlook sync - that's normal."
+},
+{
+"names": [
+"StartMenuExperienceHost"
+],
+"friendly": "Start menu",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Draws Start.",
+"without": "Start won't open until it restarts."
+},
+{
+"names": [
+"ShellExperienceHost"
+],
+"friendly": "Taskbar pop-ups",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Draws the flyouts from the corner of the taskbar.",
+"without": "Those pop-ups don't open until it restarts."
+},
+{
+"names": [
+"TextInputHost"
+],
+"friendly": "Emoji and clipboard panel",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Shows the emoji panel (Win + .), clipboard history (Win + V) and the touch keyboard.",
+"without": "Those panels don't appear."
+},
+{
+"names": [
+"conhost"
+],
+"friendly": "Console Host",
+"kind": "Windows helpers",
+"close": 0,
+"what": "Draws the window for cmd, PowerShell and command-line tools - including tshark and ping when AdeeboMeter runs them.",
+"without": "The tool attached to it closes with it."
+},
+{
+"names": [
+"dllhost"
+],
+"friendly": "COM Surrogate",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Runs small pieces of code - like thumbnail makers - outside Explorer.",
+"without": "Thumbnails or a feature stop briefly; it comes back when needed."
+},
+{
+"names": [
+"WmiPrvSE"
+],
+"friendly": "WMI Provider Host",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Answers questions that apps and IT tools ask about the PC - hardware, software, settings, battery.",
+"without": "Those tools get no answers until it restarts. Constant high CPU means some tool keeps asking questions."
+},
+{
+"names": [
+"spoolsv"
+],
+"friendly": "Print Spooler",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Queues print jobs and talks to printer drivers.",
+"without": "No printing - and on some PCs no 'Print to PDF'."
+},
+{
+"names": [
+"audiodg"
+],
+"friendly": "Windows Audio Engine",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Mixes and processes audio - Teams calls, videos, notification dings.",
+"without": "Sound stops for a moment, then comes back. High CPU here usually means a headset 'enhancement' driver."
+},
+{
+"names": [
+"LockApp"
+],
+"friendly": "Lock screen",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Draws the lock screen.",
+"without": "Windows restarts it next time you lock."
+},
+{
+"names": [
+"ApplicationFrameHost"
+],
+"friendly": "App Frame Host",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Draws the title bar and border for modern apps like Settings and Calculator.",
+"without": "Those apps' windows close."
+},
+{
+"names": [
+"backgroundTaskHost"
+],
+"friendly": "Background Task Host",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Runs quick background jobs for modern apps - live tiles, notifications, syncing.",
+"without": "The errand waits until next time."
+},
+{
+"names": [
+"dasHost"
+],
+"friendly": "Device Association",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Finds and pairs devices like Bluetooth headsets and network printers.",
+"without": "Devices may not reconnect automatically."
+},
+{
+"names": [
+"WUDFHost"
+],
+"friendly": "User-Mode Driver Host",
+"kind": "Windows helpers",
+"close": 2,
+"what": "Runs drivers for things like fingerprint readers, sensors and some USB devices.",
+"without": "That device stops working until Windows restarts it."
+},
+{
+"names": [
+"TrustedInstaller",
+"TiWorker"
+],
+"friendly": "Windows Modules Installer",
+"kind": "Windows helpers",
+"close": 2,
+"what": "Installs and removes Windows updates and features.",
+"without": "Updates fail half-way. It's busy after Patch Tuesday - let it finish."
+},
+{
+"names": [
+"MoUsoCoreWorker",
+"usoclient"
+],
+"friendly": "Update Orchestrator",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Checks for Windows updates and schedules installs and restarts.",
+"without": "Updates are delayed until it runs again."
+},
+{
+"names": [
+"smartscreen"
+],
+"friendly": "SmartScreen",
+"kind": "Security",
+"close": 1,
+"what": "Warns about unknown or unsafe apps and files.",
+"without": "No warnings on dodgy downloads."
+},
+{
+"names": [
+"MsMpEng"
+],
+"friendly": "Microsoft Defender Antivirus",
+"kind": "Security",
+"close": 3,
+"what": "Scans files as they're opened, downloaded or written, and runs full scans when the PC is idle.",
+"without": "It can't be stopped (tamper protection). High CPU usually means a scan or a big file copy - it settles down."
+},
+{
+"names": [
+"MpDefenderCoreService"
+],
+"friendly": "Defender Core Service",
+"kind": "Security",
+"close": 3,
+"what": "Supports Defender's engine and keeps it updated.",
+"without": "Protected - managed by Windows and IT."
+},
+{
+"names": [
+"NisSrv"
+],
+"friendly": "Defender Network Inspection",
+"kind": "Security",
+"close": 3,
+"what": "Inspects network traffic for known exploit patterns.",
+"without": "Protected - managed by Windows and IT."
+},
+{
+"names": [
+"MsSense",
+"SenseIR",
+"SenseCncProxy",
+"SenseNdr"
+],
+"friendly": "Defender for Endpoint",
+"kind": "Company / IT tools",
+"close": 3,
+"what": "Records security events on this PC and reports them to your company's security team.",
+"without": "Protected and managed by IT - don't try to stop it."
+},
+{
+"names": [
+"SecurityHealthService",
+"SecurityHealthSystray"
+],
+"friendly": "Windows Security",
+"kind": "Security",
+"close": 3,
+"what": "Shows your protection status.",
+"without": "The icon disappears; the protection itself keeps running."
+},
+{
+"names": [
+"SgrmBroker"
+],
+"friendly": "System Guard",
+"kind": "Security",
+"close": 3,
+"what": "Measures that the system booted cleanly.",
+"without": "Protected."
+},
+{
+"names": [
+"CcmExec"
+],
+"friendly": "Configuration Manager (SCCM)",
+"kind": "Company / IT tools",
+"close": 3,
+"what": "Installs software and patches your company pushes, and reports what's installed.",
+"without": "Managed by IT - leave it running."
+},
+{
+"names": [
+"IntuneManagementExtension",
+"AgentExecutor"
+],
+"friendly": "Intune Management",
+"kind": "Company / IT tools",
+"close": 3,
+"what": "Applies company settings, scripts and apps from Microsoft Intune.",
+"without": "Managed by IT - leave it running."
+},
+{
+"names": [
+"OfficeClickToRun"
+],
+"friendly": "Office Updater",
+"kind": "Company / IT tools",
+"close": 1,
+"what": "Installs and updates Word, Excel, Outlook and the rest.",
+"without": "Office stops updating and some Office apps may not start."
+},
+{
+"names": [
+"vpnagent",
+"csc_ui",
+"vpnui",
+"acwebhelper"
+],
+"friendly": "Cisco Secure Client (VPN)",
+"kind": "Company / IT tools",
+"close": 3,
+"what": "Builds and holds the VPN tunnel.",
+"without": "The VPN drops and internal names stop resolving."
+},
+{
+"names": [
+"CSFalconService",
+"CSFalconContainer"
+],
+"friendly": "CrowdStrike Falcon",
+"kind": "Company / IT tools",
+"close": 3,
+"what": "Watches the PC for attacks and reports to the security team.",
+"without": "Protected and managed by IT."
+},
+{
+"names": [
+"ZSATunnel",
+"ZSAService",
+"ZSATray",
+"ZSATrayManager"
+],
+"friendly": "Zscaler",
+"kind": "Company / IT tools",
+"close": 3,
+"what": "Sends your web traffic through the company's cloud security service.",
+"without": "Managed by IT. If websites fail but ping works, it's worth a look here."
+},
+{
+"names": [
+"msedgewebview2"
+],
+"friendly": "Edge WebView2",
+"kind": "Your apps",
+"close": 1,
+"what": "Lets apps like the new Outlook, Teams and Widgets show web content.",
+"without": "The app that owns it shows blank panels or closes. Many copies is normal."
+},
+{
+"names": [
+"msedge"
+],
+"friendly": "Microsoft Edge",
+"kind": "Your apps",
+"close": 0,
+"what": "The web browser.",
+"without": "Safe to close - you lose your tabs (Edge can restore them)."
+},
+{
+"names": [
+"chrome"
+],
+"friendly": "Google Chrome",
+"kind": "Your apps",
+"close": 0,
+"what": "The web browser.",
+"without": "Safe to close - you lose your tabs (Chrome can restore them)."
+},
+{
+"names": [
+"firefox"
+],
+"friendly": "Firefox",
+"kind": "Your apps",
+"close": 0,
+"what": "The web browser.",
+"without": "Safe to close."
+},
+{
+"names": [
+"ms-teams",
+"teams",
+"msteams"
+],
+"friendly": "Microsoft Teams",
+"kind": "Your apps",
+"close": 0,
+"what": "Teams chat, calls and meetings.",
+"without": "Safe to close, but you'll miss calls. During a call Teams is the biggest user of your network and CPU."
+},
+{
+"names": [
+"outlook"
+],
+"friendly": "Outlook (classic)",
+"kind": "Your apps",
+"close": 0,
+"what": "Email, calendar and contacts.",
+"without": "Safe to close - new mail waits on the server. Busy CPU and disk right after opening means it's syncing."
+},
+{
+"names": [
+"olk"
+],
+"friendly": "Outlook (new)",
+"kind": "Your apps",
+"close": 0,
+"what": "Email, calendar and contacts.",
+"without": "Safe to close."
+},
+{
+"names": [
+"onedrive"
+],
+"friendly": "OneDrive",
+"kind": "Your apps",
+"close": 0,
+"what": "Syncs your OneDrive and SharePoint files.",
+"without": "Closing pauses syncing; your files stay safe and sync when it's back. Heavy upload means a big sync."
+},
+{
+"names": [
+"WINWORD"
+],
+"friendly": "Word",
+"kind": "Your apps",
+"close": 0,
+"what": "Microsoft Word.",
+"without": "Safe to close - save first."
+},
+{
+"names": [
+"EXCEL"
+],
+"friendly": "Excel",
+"kind": "Your apps",
+"close": 0,
+"what": "Microsoft Excel.",
+"without": "Safe to close - save first."
+},
+{
+"names": [
+"POWERPNT"
+],
+"friendly": "PowerPoint",
+"kind": "Your apps",
+"close": 0,
+"what": "Microsoft PowerPoint.",
+"without": "Safe to close - save first."
+},
+{
+"names": [
+"wireshark"
+],
+"friendly": "Wireshark",
+"kind": "Your apps",
+"close": 0,
+"what": "Shows captured packets.",
+"without": "Safe to close."
+},
+{
+"names": [
+"dumpcap"
+],
+"friendly": "Wireshark capture engine",
+"kind": "Your apps",
+"close": 0,
+"what": "Writes packets from the network card to a file.",
+"without": "Safe to close - the capture stops."
+},
+{
+"names": [
+"tshark"
+],
+"friendly": "tshark (Wireshark's brain)",
+"kind": "Your apps",
+"close": 0,
+"what": "Decodes packets into protocols.",
+"without": "Safe to close - live capture stops."
+},
+{
+"names": [
+"putty"
+],
+"friendly": "PuTTY",
+"kind": "Your apps",
+"close": 0,
+"what": "Connects to routers and servers.",
+"without": "Safe to close - the session ends."
+},
+{
+"names": [
+"Code"
+],
+"friendly": "VS Code",
+"kind": "Your apps",
+"close": 0,
+"what": "Edits code and text.",
+"without": "Safe to close - save first."
+},
+{
+"names": [
+"cmd",
+"powershell",
+"pwsh",
+"WindowsTerminal",
+"OpenConsole"
+],
+"friendly": "Command shell",
+"kind": "Your apps",
+"close": 0,
+"what": "A command prompt or PowerShell window.",
+"without": "Safe to close - anything running in it stops."
+},
+{
+"names": [
+"SystemSettings"
+],
+"friendly": "Settings",
+"kind": "Your apps",
+"close": 0,
+"what": "Windows settings.",
+"without": "Safe to close."
+},
+{
+"names": [
+"Widgets",
+"WidgetService"
+],
+"friendly": "Widgets",
+"kind": "Your apps",
+"close": 0,
+"what": "The Widgets board.",
+"without": "Safe to close; it comes back when you open Widgets."
+},
+{
+"names": [
+"PhoneExperienceHost"
+],
+"friendly": "Phone Link",
+"kind": "Your apps",
+"close": 0,
+"what": "Links an Android phone or iPhone to the PC.",
+"without": "Safe to close."
+},
+{
+"names": [
+"msiexec"
+],
+"friendly": "Windows Installer",
+"kind": "Windows helpers",
+"close": 1,
+"what": "Runs .msi installers.",
+"without": "The install in progress fails."
+},
+{
+"names": [
+"AdeeboMeter"
+],
+"friendly": "AdeeboMeter",
+"kind": "Your apps",
+"close": 0,
+"what": "Watches your PC and network so you don't have to open Task Manager.",
+"without": "Safe to close - and when it's closed, nothing of it keeps running."
+}
+]
+}
