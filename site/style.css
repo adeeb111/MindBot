@@ -41,10 +41,20 @@ button, textarea, input { font: inherit; color: inherit; }
 body { position: relative; }
 .down { position: absolute; right: max(16px, calc(50% - 380px)); bottom: 160px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
 .down[hidden] { display: none; }
-.down svg, .rate svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rate { align-self: flex-start; display: flex; gap: 2px; margin-top: -8px; }
-.rate button { width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; font-size: 13px; line-height: 1; filter: grayscale(1); opacity: 0.55; }
-.rate button[aria-pressed="true"] { filter: none; opacity: 1; background: var(--soft); }
+.down svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Tapbacks: a tapped message lifts a little (one short step, nothing else moves) with the reaction bar beside it;
+   the chosen reaction sits on the bubble's corner */
+.msg:not(.typing) { position: relative; cursor: pointer; transition: transform 140ms var(--ease); }
+.msg.lifted { transform: scale(1.03); }
+.me.lifted { transform-origin: right center; } .bot.lifted { transform-origin: left center; }
+.tapbar { display: flex; gap: 2px; padding: 3px; margin-top: -4px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.tapbar.me { align-self: flex-end; } .tapbar.bot { align-self: flex-start; }
+.tapbar button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; font-size: 16px; line-height: 1; }
+.tapbar button[aria-pressed="true"] { background: var(--soft); }
+.tapback { position: absolute; top: -10px; min-width: 22px; height: 22px; padding: 0 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); font-size: 12px; line-height: 20px; text-align: center; pointer-events: none; }
+.me .tapback { left: -10px; } .bot .tapback { right: -10px; }
+.msg:has(> .tapback) { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .msg:not(.typing) { transition: none; } }
 /* MindBot's mark under your message: 👀 while it works, then a small ✓ */
 .mark { align-self: flex-end; margin-top: -8px; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--soft); font-size: 11px; line-height: 18px; text-align: center; color: var(--muted); }
 .typing { display: inline-flex; gap: 4px; padding: 12px 14px; }

@@ -1,12 +1,12 @@
 // The chat screen, shared by the chat page (site/main.ts) and the desktop app (desktop/ui/main.ts): short bubbles,
-// MindBot's mark under your message (👀 while it works, then ✓), typing dots only while it is really working, your
-// 👍 or 👎 on its replies, reply chips,
+// MindBot's mark under your message (👀 while it works, then ✓), typing dots only while it is really working,
+// tapbacks (tap a message, pick a reaction, it shows as a badge on the corner), reply chips,
 // jump to the newest message, and the last 2000 turns kept and drawn a page at a time.
 // Each page gives it its own MindBot, its own files and its own key to keep the chat under.
 import type { MindBot, Reply, Doc } from '../src/index';
-import { MARKS, REACTIONS, markFor, react, type Mark } from './reactions';
+import { MARKS, TAPBACKS, markFor, tapback, tapbackOf, type Mark, type Tapback } from './reactions';
 
-export interface Turn { me: string; reply?: Reply; why: string[]; ms: number; /** your 👍 or 👎 on the reply */ rated?: 'up' | 'down'; /** the turn went wrong (no done mark) */ failed?: boolean }
+export interface Turn { me: string; reply?: Reply; why: string[]; ms: number; /** your reaction on the reply (👍 or 👎 from before tapbacks included) */ rated?: Tapback; /** your reaction on your own message */ mine?: Tapback; /** the turn went wrong (no done mark) */ failed?: boolean }
 
 export interface ChatViewOptions {
   chat: HTMLElement;
@@ -106,7 +106,7 @@ export function chatView(o: ChatViewOptions): ChatView {
   let drawn = 0;
 
   function turnNodes(t: Turn, last: boolean): HTMLElement[] {
-    const out: HTMLElement[] = t.me ? [el('msg me', t.me)] : [];
+    const out: HTMLElement[] = t.me ? [meNode(t)] : [];
     const mark = markFor(t, false);
     if (mark) out.push(markNode(mark));
     if (!t.reply) return out;
@@ -121,36 +121,82 @@ export function chatView(o: ChatViewOptions): ChatView {
       bot.innerHTML = h + (k === html.length - 1 && t.why.length ? `<details class="how"><summary>How it got this · ${Math.round(Number(t.ms)) || 0} ms</summary><ol>${t.why.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '');
       out.push(bot);
     });
-    if (rated) out.push(rating(t));
+    /* the whole reply is one message to react to: any of its bubbles opens the bar, the badge sits on the last */
+    if (rated) { const lastBubble = out[out.length - 1]; for (const b of out) tappable(b, lastBubble, t, 'bot'); badge(lastBubble, t.rated); }
     if (last && turns[turns.length - 1] === t && t.reply.next?.length) out.push(chipRow(t.reply.next));
     return out;
   }
 
-  /* Your reaction on a reply, always in view: 👍 makes MindBot choose that line more, 👎 less, and asks what to change. */
-  function rating(t: Turn): HTMLElement {
-    const row = el('rate');
-    for (const dir of ['up', 'down'] as const) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = REACTIONS[dir].emoji;
-      b.setAttribute('aria-label', REACTIONS[dir].label); b.title = REACTIONS[dir].label;
-      b.setAttribute('aria-pressed', String(t.rated === dir));
-      b.addEventListener('click', () => void rate(t, dir, row));
-      row.append(b);
-    }
-    return row;
+  /** Your message as a bubble you can react to. */
+  function meNode(t: Turn): HTMLElement {
+    const n = el('msg me', t.me);
+    tappable(n, n, t, 'me');
+    badge(n, t.mine);
+    return n;
   }
-  async function rate(t: Turn, dir: 'up' | 'down', row: HTMLElement) {
-    if (!t.reply) return;
-    const r = react(t.rated, dir);
-    if (!r.feedback) return;
-    t.rated = r.rated;
-    for (const [k, b] of [...row.querySelectorAll('button')].entries()) b.setAttribute('aria-pressed', String((k === 0) === (dir === 'up')));
+  /** The reaction badge on a bubble's corner (none when there is no reaction). */
+  function badge(bubble: HTMLElement, r: Tapback | undefined) {
+    bubble.querySelector(':scope > .tapback')?.remove();
+    const tb = tapbackOf(r);
+    if (!tb) return;
+    const b = document.createElement('span'); b.className = 'tapback'; b.textContent = tb.emoji;
+    b.setAttribute('role', 'img'); b.setAttribute('aria-label', `You reacted: ${tb.label}`);
+    bubble.append(b);
+  }
+  /* Tapbacks: a tap or click on a message lifts it a little and puts the reaction bar beside it. Only one bar is open
+     at a time; a tap elsewhere or Escape closes it. A tap on a link, a button, the "how" notes or selected text does
+     not open it. */
+  let openBar: { bubble: HTMLElement; bar: HTMLElement; close: () => void } | null = null;
+  function tappable(bubble: HTMLElement, anchor: HTMLElement, t: Turn, side: 'me' | 'bot') {
+    bubble.tabIndex = 0;
+    bubble.setAttribute('aria-haspopup', 'true');
+    const toggle = () => { if (openBar?.bubble === bubble) openBar.close(); else showBar(bubble, anchor, t, side); };
+    bubble.addEventListener('click', e => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('a, button, summary, details, input, textarea')) return;
+      if (String(globalThis.getSelection?.() ?? '').trim()) return;
+      toggle();
+    });
+    bubble.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === bubble) { e.preventDefault(); toggle(); } });
+  }
+  function showBar(bubble: HTMLElement, anchor: HTMLElement, t: Turn, side: 'me' | 'bot') {
+    openBar?.close();
+    const bar = el(`tapbar ${side}`);
+    bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'React to this message');
+    const current = side === 'me' ? t.mine : t.rated;
+    for (const x of TAPBACKS) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = x.emoji;
+      b.setAttribute('aria-label', x.label); b.title = x.label; b.setAttribute('aria-pressed', String(current === x.id));
+      b.addEventListener('click', () => { close(); void choose(t, side, x.id, anchor); });
+      bar.append(b);
+    }
+    bubble.classList.add('lifted');
+    anchor.after(bar);
+    const outside = (e: PointerEvent) => { const n = e.target as Node | null; if (n && !bar.contains(n) && !bubble.contains(n)) close(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); bubble.focus(); } };
+    function close() {
+      bubble.classList.remove('lifted'); bar.remove();
+      document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', esc, true);
+      if (openBar?.bar === bar) openBar = null;
+    }
+    document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', esc, true);
+    openBar = { bubble, bar, close };
+    (bar.querySelector('button[aria-pressed="true"]') as HTMLElement | null ?? bar.querySelector('button'))?.focus({ preventScroll: true });
+  }
+  async function choose(t: Turn, side: 'me' | 'bot', id: Tapback, anchor: HTMLElement) {
+    const onReply = side === 'bot' && !!t.reply;
+    const r = tapback(side === 'me' ? t.mine : t.rated, id, onReply);
+    if (side === 'me') t.mine = r.now; else t.rated = r.now;
+    badge(anchor, r.now);
     keepLog();
+    if (!r.feedback || !t.reply) return;
     const bot = await o.bot;
     await bot.feedback('text' in t.reply && typeof t.reply.text === 'string' ? t.reply.text : shown(t.reply).text, r.feedback.up);
-    if (dir === 'down' && !row.dataset.asked) {
-      row.dataset.asked = '1';
+    /* after a 👎, once per reply: how to teach it the right answer */
+    if (!r.feedback.up && !anchor.dataset.asked) {
+      anchor.dataset.asked = '1';
       const ask: Turn = { me: '', reply: { kind: 'say', text: 'Thanks for telling me. What should I have said? To teach me, say: when I ask that, say (your answer).' }, why: [], ms: 0 };
-      row.after(...replyNodes(ask, false, false));
+      anchor.after(...replyNodes(ask, false, false));
     }
   }
 
@@ -202,7 +248,7 @@ export function chatView(o: ChatViewOptions): ChatView {
     const turn: Turn = { me: text, why: [], ms: 0 };
     start();
     turns.push(turn); drawn++;
-    const me = el('msg me', text);
+    const me = meNode(turn);
     const typing = el('msg bot typing'); typing.setAttribute('aria-label', 'MindBot is writing');
     typing.innerHTML = '<i></i><i></i><i></i>';
     chat.append(me, typing);

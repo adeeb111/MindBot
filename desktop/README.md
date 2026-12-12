@@ -55,8 +55,10 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
 ## The chat screen
 
 - MindBot puts 👀 under your message as soon as it starts on it, and a small ✓ when it has answered.
-- 👍 and 👎 sit under each reply, always in view. 👍 is a like; 👎 is feedback MindBot learns from, and it asks
-  what it should have said.
+- Tap or click any message, yours or MindBot's, and it lifts a little with a bar of reactions: ❤️ 👍 👎 😂 ❓. Your
+  pick shows as a small badge on the message's corner; tap it again to take it off. On MindBot's replies ❤️ and 👍
+  are a like, and 👎 is feedback MindBot learns from (it asks what it should have said). Enter opens the bar from the
+  keyboard, Escape closes it.
 
 ## The window's build
 
