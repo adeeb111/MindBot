@@ -1,0 +1,382 @@
+{
+  "subjects": [
+    {
+      "name": "glimmets",
+      "teach": [
+        "A glimmet is a small burrowing animal that lives on the island of Varrow.",
+        "Glimmets belong to the dusk-crawler family.",
+        "Every dusk-crawler sleeps through the daytime.",
+        "All dusk-crawlers are covered in grey scales.",
+        "Not all glimmets can swim.",
+        "Glimmets never eat meat."
+      ],
+      "asks": [
+        {
+          "q": "Does a glimmet sleep during the day?",
+          "sort": "infer",
+          "want": "^yes"
+        },
+        {
+          "q": "What colour are a glimmet's scales?",
+          "sort": "infer",
+          "want": "gr[ea]y"
+        },
+        {
+          "q": "Is it true that every glimmet is able to swim?",
+          "sort": "negative",
+          "want": "^no"
+        }
+      ]
+    },
+    {
+      "name": "pellow stone",
+      "teach": [
+        "Pellow is a soft blue stone that is mined near the town of Orrick.",
+        "Pellow usually cracks when it's heated.",
+        "Water gets through a piece of pellow that is cracked.",
+        "Stone that lets water through must not be used for roof tiles.",
+        "Pellow that has been soaked in brine for a week doesn't crack when heated."
+      ],
+      "asks": [
+        {
+          "q": "What happens to pellow if you put it in a fire?",
+          "sort": "cause",
+          "want": "crack"
+        },
+        {
+          "q": "What could heating a pellow roof tile lead to when it rains?",
+          "sort": "cause",
+          "want": "water|leak|rain.*(through|in)"
+        },
+        {
+          "q": "Would pellow that was soaked in brine for a week crack in the heat?",
+          "sort": "exception",
+          "want": "^no"
+        }
+      ]
+    },
+    {
+      "name": "drennic loom",
+      "teach": [
+        "A drennic loom is a weaving machine driven by a leather belt.",
+        "To start a drennic loom, first oil the shuttle, then wind the spindle, and finally pull the brass lever.",
+        "A dry shuttle makes the loom squeal.",
+        "When the belt is loose, the loom runs slowly.",
+        "Whenever the loom squeals, oil the shuttle."
+      ],
+      "asks": [
+        {
+          "q": "What's the very first thing to do when starting a drennic loom?",
+          "sort": "procedure",
+          "want": "oil"
+        },
+        {
+          "q": "I've wound the spindle. What comes next?",
+          "sort": "procedure",
+          "want": "lever|brass"
+        },
+        {
+          "q": "My drennic loom is making a squealing noise. What should I check?",
+          "sort": "diagnose",
+          "want": "shuttle|oil"
+        },
+        {
+          "q": "Why might a drennic loom be running slowly?",
+          "sort": "diagnose",
+          "want": "belt"
+        }
+      ]
+    },
+    {
+      "name": "tarrowball",
+      "teach": [
+        "Tarrowball is played by two teams of five on a hexagonal field.",
+        "A goal in tarrowball is worth three points.",
+        "Any goal scored from behind the red line is worth five points instead.",
+        "Players may never touch the ball with their hands.",
+        "The goalkeeper is allowed to handle the ball inside the circle.",
+        "Should the ball leave the field, the other team throws it back in."
+      ],
+      "asks": [
+        {
+          "q": "How many points does an ordinary tarrowball goal score?",
+          "sort": "recall",
+          "want": "three|\\b3\\b"
+        },
+        {
+          "q": "How much is a goal from behind the red line worth?",
+          "sort": "exception",
+          "want": "five|\\b5\\b"
+        },
+        {
+          "q": "Can the goalkeeper use their hands inside the circle?",
+          "sort": "exception",
+          "want": "^yes"
+        },
+        {
+          "q": "In case the ball goes off the field, what happens?",
+          "sort": "conditional",
+          "want": "other team|opposing|opponent|throw"
+        }
+      ]
+    },
+    {
+      "name": "quillfen",
+      "teach": [
+        "Quillfen is a marsh town in the valley of Ost.",
+        "Mist in Quillfen often brings frogfever.",
+        "Frogfever sometimes causes a purple rash.",
+        "The ferries to Quillfen stop running when the river freezes."
+      ],
+      "asks": [
+        {
+          "q": "What kind of place is Quillfen?",
+          "sort": "recall",
+          "want": "marsh|town"
+        },
+        {
+          "q": "Could the mist in Quillfen lead to a rash?",
+          "sort": "chain",
+          "want": "\\b(possibly|maybe|may|might|could|sometimes|perhaps|can)\\b",
+          "not": "^no\\b|don't know|do not know|not sure|can't tell|\\b(always|certainly|definitely)\\b"
+        },
+        {
+          "q": "What happens to the Quillfen ferries once the river ices over?",
+          "sort": "cause",
+          "want": "stop"
+        },
+        {
+          "q": "How many people live in Quillfen?",
+          "sort": "abstain",
+          "want": "don't know|do not know|haven't told|have not told|can't tell|cannot tell|not sure|no idea|wasn't told|not been told",
+          "not": "^(yes|no)\\b"
+        }
+      ]
+    },
+    {
+      "name": "my tea",
+      "teach": [
+        "I love brellish tea.",
+        "I can't stand ombra leaf because it's far too bitter.",
+        "I prefer my tea without sugar.",
+        "I like drinking tea in the morning, but never at night."
+      ],
+      "asks": [
+        {
+          "q": "Name a tea I enjoy.",
+          "sort": "preference",
+          "want": "brellish"
+        },
+        {
+          "q": "Do I like ombra leaf?",
+          "sort": "preference",
+          "want": "^no"
+        },
+        {
+          "q": "Would I want sugar in my tea?",
+          "sort": "preference",
+          "want": "^no"
+        },
+        {
+          "q": "Do I like karrow tea?",
+          "sort": "abstain",
+          "want": "don't know|do not know|haven't told|have not told|can't tell|cannot tell|not sure|no idea|wasn't told|not been told|never told|didn't tell",
+          "not": "^(yes|no)\\b"
+        }
+      ]
+    },
+    {
+      "name": "haldry ferry",
+      "teach": [
+        "The Haldry ferry leaves the harbour at six o'clock.",
+        "Sorry, I was wrong: the Haldry ferry leaves at seven o'clock, not six.",
+        "The ferry's captain is a man called Ossel.",
+        "Actually, Ossel retired last year, and the captain is now Brannoc."
+      ],
+      "asks": [
+        {
+          "q": "When does the Haldry ferry depart?",
+          "sort": "correct",
+          "want": "seven|\\b7\\b"
+        },
+        {
+          "q": "Who is in charge of the Haldry ferry?",
+          "sort": "correct",
+          "want": "brannoc"
+        },
+        {
+          "q": "Is Ossel still the captain?",
+          "sort": "correct",
+          "want": "^no"
+        },
+        {
+          "q": "How long does the ferry crossing take?",
+          "sort": "abstain",
+          "want": "don't know|do not know|haven't told|have not told|can't tell|cannot tell|not sure|no idea|wasn't told|not been told|never told|didn't tell",
+          "not": "^(yes|no)\\b"
+        }
+      ]
+    },
+    {
+      "name": "thrumweed",
+      "teach": [
+        "Thrumweed is a kind of vine that grows on the cliffs of Pell.",
+        "Every vine in Pell flowers in the cold season.",
+        "Thrumweed flowers are poisonous to goats.",
+        "A goat that eats something poisonous may lose its wool."
+      ],
+      "asks": [
+        {
+          "q": "In which season does thrumweed bloom?",
+          "sort": "infer",
+          "want": "cold|winter"
+        },
+        {
+          "q": "Is it safe for goats to eat thrumweed flowers?",
+          "sort": "negative",
+          "want": "^no"
+        },
+        {
+          "q": "If a goat nibbled thrumweed flowers, would it lose its wool?",
+          "sort": "chain",
+          "want": "\\b(possibly|maybe|may|might|could|perhaps|it can)\\b",
+          "not": "^no\\b|don't know|do not know|not sure|can't tell|\\b(always|certainly|definitely)\\b"
+        }
+      ]
+    },
+    {
+      "name": "vellowork",
+      "teach": [
+        "Vellowork is the craft of shaping hot sap into beads.",
+        "Step one is to boil the sap.",
+        "Step two is to stir in a pinch of ash.",
+        "Step three is to roll the sap into beads.",
+        "The last step is to cool the beads in snow.",
+        "Beads that are cooled too fast turn cloudy.",
+        "Too little ash makes the beads sticky.",
+        "If the beads come out sticky, add more ash next time."
+      ],
+      "asks": [
+        {
+          "q": "In vellowork, what do you do right after boiling the sap?",
+          "sort": "procedure",
+          "want": "ash"
+        },
+        {
+          "q": "How do you finish off vellowork beads?",
+          "sort": "procedure",
+          "want": "snow|cool"
+        },
+        {
+          "q": "My vellowork beads turned out cloudy. Why?",
+          "sort": "diagnose",
+          "want": "cool|fast|quick"
+        },
+        {
+          "q": "Should my beads end up sticky, what ought I to do?",
+          "sort": "conditional",
+          "want": "ash"
+        }
+      ]
+    },
+    {
+      "name": "skarns",
+      "teach": [
+        "Skarns are birds that nest on Tessel Island.",
+        "Skarns usually migrate south in winter.",
+        "Skarns with white tails stay on the island all year.",
+        "A skarn lays two eggs each spring.",
+        "Each skarn egg is green."
+      ],
+      "asks": [
+        {
+          "q": "Does a white-tailed skarn fly south for the winter?",
+          "sort": "exception",
+          "want": "^no"
+        },
+        {
+          "q": "How many green eggs would one skarn lay in a spring?",
+          "sort": "infer",
+          "want": "two|\\b2\\b"
+        },
+        {
+          "q": "Do all skarns leave Tessel Island in winter?",
+          "sort": "negative",
+          "want": "^no"
+        },
+        {
+          "q": "What do skarns eat?",
+          "sort": "abstain",
+          "want": "don't know|do not know|haven't told|have not told|can't tell|cannot tell|not sure|no idea|wasn't told|not been told|never told|didn't tell",
+          "not": "^(yes|no)\\b"
+        }
+      ]
+    },
+    {
+      "name": "borrin clock",
+      "teach": [
+        "A borrin clock is powered by a water wheel.",
+        "A borrin clock contains a small brass bell.",
+        "Ice stops the water wheel.",
+        "When the water wheel stops, the clock stops.",
+        "A borrin clock that has stopped rings its bell three times.",
+        "In freezing weather, cover the water wheel with felt."
+      ],
+      "asks": [
+        {
+          "q": "What happens to a borrin clock if its water wheel gets iced up?",
+          "sort": "cause",
+          "want": "stop"
+        },
+        {
+          "q": "If the wheel of a borrin clock stops turning, what will I hear?",
+          "sort": "cause",
+          "want": "bell|ring"
+        },
+        {
+          "q": "What should be done when the weather turns freezing?",
+          "sort": "conditional",
+          "want": "felt|cover"
+        },
+        {
+          "q": "My borrin clock just rang its bell three times. What should I check?",
+          "sort": "diagnose",
+          "want": "wheel|water|ice"
+        }
+      ]
+    },
+    {
+      "name": "orrin cloth",
+      "teach": [
+        "Orrin cloth is woven from the hair of mountain yaffs.",
+        "Yaffs that are sick grow thin hair.",
+        "Thin hair can make orrin cloth tear easily.",
+        "Orrin cloth is never dyed red.",
+        "Whenever orrin cloth gets wet, hang it in the shade to dry."
+      ],
+      "asks": [
+        {
+          "q": "What is orrin cloth made of?",
+          "sort": "recall",
+          "want": "yaff|hair"
+        },
+        {
+          "q": "Could cloth made from a sick yaff's hair tear easily?",
+          "sort": "chain",
+          "want": "\\b(possibly|maybe|may|might|could|perhaps|it can)\\b",
+          "not": "^no\\b|don't know|do not know|not sure|can't tell|\\b(always|certainly|definitely)\\b"
+        },
+        {
+          "q": "Can you buy red orrin cloth?",
+          "sort": "negative",
+          "want": "^no"
+        },
+        {
+          "q": "My orrin cloth got soaked in the rain. What do I do?",
+          "sort": "conditional",
+          "want": "shade|hang"
+        }
+      ]
+    }
+  ]
+}

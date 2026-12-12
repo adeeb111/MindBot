@@ -279,7 +279,10 @@ export function reply(text: string, now = new Date()): Talk | null {
   }
   /* a question is not a remark about the weather ("what is the boiling point of water?", "how cold is space?") */
   const asks = /^\s*(?:what|which|who|when|where|why|how\s+(?:many|much|long|far|cold|hot|big|old|do|does|is|are))\b/i.test(t);
-  if (!tech && !asks) for (const [k, rx] of WEATHER) if (rx.test(t)) { const r = say(`weather_${k}`); save({ ...state(), weather: [k === 'nice' ? 'nice out' : k, dayOf(now)] }); return r; }
+  /* a remark about the weather now is short, or says so ("it's", "today", "outside"): "cool the beads in snow" and
+     "in freezing weather, cover the wheel" are something taught, not small talk */
+  const aboutNow = t.trim().split(/\s+/).length <= 8 || /\b(?:it'?s|it is|today|outside|out there|here|this morning|tonight|right now)\b/i.test(t);
+  if (!tech && !asks && aboutNow) for (const [k, rx] of WEATHER) if (rx.test(t)) { const r = say(`weather_${k}`); save({ ...state(), weather: [k === 'nice' ? 'nice out' : k, dayOf(now)] }); return r; }
   for (const [k, rx] of HOLIDAY) if (rx.test(t)) return say(k);
   if (!tech) for (const [k, rx] of LIFE) {
     const m = rx.exec(t);

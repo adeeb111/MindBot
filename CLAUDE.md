@@ -28,12 +28,14 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   stated, corrections that win, and "I don't know" for what was not taught.
   - **Open set:** failures are listed to work on. Per-channel floors may rise, never fall.
   - **Sealed set (seed 5501, other wordings):** only run and scored. Never look at what failed, never tune to it.
-    It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38); after lessons, 25/38 (open 38/38).
+    It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38); after lessons, 25/38 (open 38/38); after reading with WordNet, 27/38.
 - `tests/zero-code/`: the zero-code exam: invented subjects taught in plain sentences, with no code for any of them.
   - **Open set** (exam.ts): written before the engine, frozen; subjects are added, never edited to pass.
-  - **Development exam** (dev.test.ts, `ZERO_CODE_DEV=path`) and **held-out exam** (external.test.ts,
-    `ZERO_CODE_EXAM=path`): written outside the repo by someone who has not read the code. Study the development
-    exam; only run and score the held-out one. A fix that names a subject's words is not a fix.
+  - **Development exam** (development-exam.json, development.test.ts): written by an agent that never read the code,
+    then studied. 4/45 at first, 33/45 after reading with WordNet. Others can be run with `ZERO_CODE_DEV=path`.
+  - **Held-out exam** (external.test.ts, `ZERO_CODE_EXAM=path`): written the same way, kept outside the repo, only run
+    and scored, never read. 4/36 at first, 15/36 after reading with WordNet.
+  - A fix that names a subject's words is not a fix.
 - **Honest limit:** sealed sets kept in this repo can be read by any agent working here. They protect against
   tuning only because the rule says so. A truly sealed set has to live outside the repo (Phase 9).
 - The chat page's header shows both sealed scores ("Talk" and "Files") against the start (site/baseline.json).

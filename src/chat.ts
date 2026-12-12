@@ -257,7 +257,7 @@ async function checked(text: string, r: Reply): Promise<Reply> {
     return { kind: 'say', text: 'I can\'t read what I keep right now, so I can\'t tell whether you told me that.' };
   /* "you haven't told me" / "I don't know" while something taught answers it: the lesson wins (lessons.ts) */
   if (typeof text === 'string' && 'text' in r && typeof r.text === 'string' && /^(?:I don't know|You haven't told me|You hadn't told me)/.test(r.text) && /"said"/.test(local.getItem('lessons.v1') ?? '')) {
-    const a = (await import('./lessons')).answer(text);
+    const a = await (await import('./lessons')).answer(text);
     if (a && !/^I don't know/.test(a.text)) return { kind: 'say', text: a.text };
   }
   if (typeof text !== 'string' || r.kind !== 'none' || !r.text.startsWith(NO_INDEX) || FILE_WORDS.test(text)) return r;
@@ -281,7 +281,7 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
      said (reason.ts). Files always come first, so only when they had nothing, they all arrived and none is still being
      read. Loaded on first use; it never throws. */
   /* nothing answered: what you taught in plain sentences, about any subject, reasoned over (lessons.ts) */
-  if (r.kind === 'none' && src.whole !== false && /"said"/.test(local.getItem('lessons.v1') ?? '')) { const a = (await import('./lessons')).answer(text); if (a) { src.why?.push(a.why); r = { kind: 'say', text: a.text }; } }
+  if (r.kind === 'none' && src.whole !== false && /"said"/.test(local.getItem('lessons.v1') ?? '')) { const a = await (await import('./lessons')).answer(text); if (a) { src.why?.push(a.why); r = { kind: 'say', text: a.text }; } }
   /* nothing answered: what you told MindBot, asked in any words, from every store of it (recall.ts) */
   if (r.kind === 'none' && src.whole !== false && await mayRecall(text)) { const rc = await (await import('./recall')).recall(text, src.now ?? new Date()); if (rc) { src.why?.push(rc.why); r = { kind: 'say', text: rc.text }; } }
   let general = false;
@@ -303,7 +303,7 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
     /* keys mashed, or a word no one uses ("asdfghjkl", "x"): said plainly that it wasn't understood */
     if (gibberish(text)) return { ...r, kind: 'say', text: 'Sorry, I didn\'t catch that. Could you say it another way?' };
     /* a statement no step took: read as a lesson about anything (lessons.ts), before "okay" */
-    if (!/\?\s*$/.test(text) && text.trim().split(/\s+/).length >= 3) { const L = (await import('./lessons')).learn(text); if (L) return { kind: 'say', text: L }; }
+    if (!/\?\s*$/.test(text) && text.trim().split(/\s+/).length >= 3) { const L = await (await import('./lessons')).learn(text); if (L) return { kind: 'say', text: L }; }
     if (!T.techy(text) && !/\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|tell|show|find|give|list)\b/i.test(text) && text.trim().split(/\s+/).length <= 20) return { ...r, kind: 'say', text: 'Okay. If you want me to keep that, say "remember \u2026".' };
     if (!T.techy(text) && /\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would)\b/i.test(text)) return { ...r, text: none ? 'I don\'t know that. I only know what you tell me and what\'s in the files you add.' : 'I don\'t know that, and it isn\'t in your files.' };
   }
@@ -423,7 +423,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     const gone = Sd.forgetOf(text);
     if (gone) { note(`Forgot ${gone} fact${gone === 1 ? '' : 's'} you had stated.`); return { kind: 'say', text: 'Done, I\'ve forgotten that.' }; }
-    if (gone === 0 && /"said"/.test(local.getItem('lessons.v1') ?? '')) { const n = (await import('./lessons')).forget(t); if (n) { note(`Forgot ${n} thing${n === 1 ? '' : 's'} you taught.`); return { kind: 'say', text: 'Done, I\'ve forgotten that.' }; } }
+    if (gone === 0 && /"said"/.test(local.getItem('lessons.v1') ?? '')) { const n = await (await import('./lessons')).forget(t); if (n) { note(`Forgot ${n} thing${n === 1 ? '' : 's'} you taught.`); return { kind: 'say', text: 'Done, I\'ve forgotten that.' }; } }
     if (gone === 0) { note('Asked to forget a fact that was never kept.'); return { kind: 'say', text: 'You hadn\'t told me that, so there\'s nothing to forget.' }; }
     if (sess.get(WIPE) || /\b(?:forget|erase|delete|clear|wipe)\b/i.test(t)) { const w = await wipeTurn(t, Sd, note); if (w) return w; }
     if (/^\s*(?:what(?:'s|s|\s+is)\s+my\s+name|what\s+do\s+you\s+call\s+me|who\s+am\s+i|do\s+you\s+(?:know|remember)\s+my\s+name|remind\s+me\s+(?:of\s+)?my\s+name)(?:\s+again)?\s*\??\s*$/i.test(t)) {

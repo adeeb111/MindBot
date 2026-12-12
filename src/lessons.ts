@@ -4,6 +4,7 @@
      "Every Zeron requires a blue crystal to operate."   a rule: whatever is a Zeron requires a blue crystal (to operate)
      "Alpha is a Zeron."                                  a fact: Alpha is one of the kind
      "Penguins cannot fly."                               a rule said in the negative: it overrides "birds can fly"
+     "Yaffs that are sick grow thin hair."                a rule with a condition, and a cause (sick -> thin hair)
      "Not all glimmers glow at night."                    a limit: no "all", and for one glimmer, "I can't tell"
      "A damaged crystal causes overheating."              a cause, followed forwards ("what happens if") and back ("why")
      "If the pump rattles, tighten the bolts."            what to do when
@@ -11,15 +12,17 @@
      "I prefer green tea over black tea."                 a preference
 
    Facts and rules become MIR atoms and rules (developmental/mir.ts, reasoning.ts): `deduce` derives what follows, with
-   a proof, and a rule's own negation is its exception, so the particular beats the general (Pip the penguin can't fly,
-   though birds can). Every answer says how it is known: told, worked out (and from which sentences), possible (a chain
-   no one confirmed), contradicted, or not known, and why not.
+   a proof, and the particular beats the general (Pip the penguin can't fly, though birds can). Every answer says how it
+   is known: told, worked out (and from which sentences), possible (a chain no one confirmed), contradicted, or not
+   known, and why not. When no structure fits a question, the taught or worked-out sentence that matches it best is
+   quoted, never turned into a yes or a no.
 
    Each thing kept holds the sentence it came from and when (provenance), can be corrected ("actually, ...") or
    forgotten ("forget that ..."), and a newer statement that contradicts an older one replaces it, saying so.
 
-   Honest limit: the reading is English grammar (word order, -s endings, a short list of auxiliary and imperative words).
-   It needs no word for any subject, but it is not yet a full parser, and other languages need their own reading. */
+   The words: which words can be verbs, adjectives or adverbs, and which share a common sense, come from WordNet
+   (lexicon.json, scripts/build-lexicon.mjs), loaded only when a lesson is read or asked about. Honest limit: this is
+   English grammar read by rules, not a full parser; other languages need their own reading. */
 import { local } from './space';
 import { deduce, type Rule, type Proof } from './developmental/reasoning';
 import type { Atom } from './developmental/mir';
@@ -38,6 +41,8 @@ export interface Claim extends Told {
   vl: string;
   o: string; os: string;
   why?: string; whys?: string;
+  /** only for those of the kind that are so ("that are sick", "with white tails", "in Pell"): the words' stems */
+  r?: string[];
   neg: boolean;
 }
 export interface Cause extends Told { c: string[]; cs: string; e: string[]; es: string }
@@ -54,14 +59,41 @@ const save = (b: Book) => {
   for (const k of ['claims', 'causes', 'advice', 'steps', 'prefs'] as const) if (b[k].length > MAX) (b[k] as unknown[]).splice(0, b[k].length - MAX);
   local.setItem(KEY, JSON.stringify(b));
 };
-/** Whether anything was taught (chat.ts asks before loading this module's answers). */
-export const anyLessons = () => /"(?:said)"/.test(local.getItem(KEY) ?? '');
 
-// ---------------------------------------------------------------- words
+// ---------------------------------------------------------------- the words (WordNet, lexicon.json)
 
-const clean = (s: string) => s.replace(/[‘’`]/g, '\'').replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+/* The tables stay the strings they were loaded as (" word word ... "): looked up in place, not unpacked into sets, which
+   cost 2.5 MB of heap; a word's sense groups are found once, the first time it is compared, and remembered. */
+interface Lex { v: string; a: string; r: string; syn: string[] }
+let lex: Lex = { v: ' ', a: ' ', r: ' ', syn: [] };
+let lexLoaded = false;
+const senses = new Map<string, number[]>();
+async function loadLex() {
+  if (lexLoaded) return;
+  lexLoaded = true;
+  try {
+    const j = (await import('./lexicon.json', { with: { type: 'json' } })).default as unknown as Lex;
+    lex = { v: ` ${j.v} `, a: ` ${j.a} `, r: ` ${j.r} `, syn: j.syn };
+  } catch { /* no word table: the reading falls back to word endings */ }
+}
+const inTable = (table: string, w: string) => table.includes(` ${w} `);
+function sensesOf(w: string): number[] {
+  let g = senses.get(w);
+  if (!g) {
+    g = [];
+    const pad = ` ${w} `;
+    for (let i = 0; i < lex.syn.length; i++) if (` ${lex.syn[i].slice(2)} `.includes(pad)) g.push(i);
+    if (senses.size > 4000) senses.clear();
+    senses.set(w, g);
+  }
+  return g;
+}
+
+const QUOTES1 = new RegExp(`[${String.fromCharCode(0x2018, 0x2019)}\`]`, 'g');
+const QUOTES2 = new RegExp(`[${String.fromCharCode(0x201c, 0x201d)}]`, 'g');
+const clean = (s: string) => s.replace(QUOTES1, '\'').replace(QUOTES2, '"').replace(/\s+/g, ' ').trim();
 const toks = (s: string) => clean(s).replace(/[,;:!?"()]/g, ' ').replace(/\.(?=\s|$)/g, ' ').split(' ').filter(Boolean);
-const DET = new Set(['a', 'an', 'the', 'some', 'any', 'every', 'all', 'each', 'no', 'this', 'that', 'these', 'those', 'its', 'their', 'his', 'her', 'my', 'your', 'our']);
+const DET = new Set(['a', 'an', 'the', 'some', 'any', 'every', 'all', 'each', 'no', 'this', 'that', 'these', 'those', 'its', 'their', 'his', 'her', 'my', 'your', 'our', 'one']);
 const sing = (w: string) => w.length > 4 && /ies$/.test(w) ? `${w.slice(0, -3)}y` : w.length > 3 && /(?:ss|us|is|ous)$/.test(w) ? w : w.length > 4 && /(?:ches|shes|xes|sses)$/.test(w) ? w.slice(0, -2) : w.length > 2 && /[^s']s$/.test(w) ? w.slice(0, -1) : w;
 const plural = (w: string) => w.length > 3 && /[^s']s$/.test(w) && !/(?:ss|us|is|ous)$/.test(w);
 /** a noun phrase's key: lower case, no leading articles, the last word singular ("the blue Crystals" -> "blue crystal") */
@@ -71,100 +103,173 @@ function key(ws: string[]): string {
   if (x.length) x[x.length - 1] = sing(x[x.length - 1]);
   return x.join(' ');
 }
-const STOP = new Set('a an the is are was were be been am of to in on at for with by and or it its this that there what when whenever if why how do does did would could should will can may might must i you my your me we us they them he she his her their our happen happens happened happening now then so would get gets got any some please tell know about'.split(' '));
-/* a word's stem, for matching a cause or a step said in other words ("overheats", "overheating" -> "overheat") */
+const STOP = new Set('a an the is are was were be been being am of to in on at for with by and or it its this that there what when whenever if why how do does did would could should will can may might must i you my your me we us they them he she his her their our happen happens happened happening now then so get gets got any some please tell know about also still just very really much many one thing things ought done which who whom whose where kind sort type true out up off over down away back'.split(' '));
+/* a word's stem, for matching a word said in another form ("overheats", "overheating" -> "overheat") */
 const stem = (w: string) => { let x = w.toLowerCase().replace(/'s$/, ''); x = x.replace(/(?<=\w{3})(?:ing|ed|es|s|ly)$/, ''); return x.replace(/(?<=\w{3})e$/, ''); };
-const stems = (s: string) => [...new Set(toks(s).map(w => w.toLowerCase()).filter(w => !STOP.has(w)).map(stem))];
-const within = (need: string[], have: string[]) => need.length > 0 && need.every(x => have.includes(x));
+/** the words of a phrase that carry meaning, lower case */
+const content = (s: string) => [...new Set(toks(s).flatMap(w => w.toLowerCase().replace(/'s$/, '').split('-')).filter(w => w && !STOP.has(w)))];
+const stems = (s: string) => [...new Set(content(s).map(stem))];
 
-const MODAL = new Set(['can', 'could', 'must', 'should', 'will', 'would', 'may', 'might', 'shall']);
-const BE = new Set(['is', 'are', 'was', 'were', 'am', 'be']);
-const NEG_AUX: Record<string, [string, string]> = {
-  cannot: ['can', ''], "can't": ['can', ''], "couldn't": ['could', ''], "mustn't": ['must', ''], "shouldn't": ['should', ''], "won't": ['will', ''], "wouldn't": ['would', ''],
-  "doesn't": ['', ''], "don't": ['', ''], "didn't": ['', ''], "isn't": ['', 'be'], "aren't": ['', 'be'], "wasn't": ['', 'be'], "weren't": ['', 'be'],
-};
-const SKIP = new Set(['also', 'only', 'always', 'usually', 'often', 'sometimes', 'really', 'still', 'generally', 'normally', 'typically', 'just']);
-const IRREG: Record<string, string> = { has: 'have', had: 'have', does: 'do', did: 'do', goes: 'go', went: 'go', is: 'be', are: 'be', was: 'be', were: 'be', am: 'be', ran: 'run', made: 'make', took: 'take', got: 'get' };
-/** a verb's base form: "requires" -> "require", "flies" -> "fly", "reaches" -> "reach" */
+const PAST: Record<string, string> = Object.fromEntries('went:go made:make took:take got:get ran:run gave:give ate:eat eaten:eat grew:grow grown:grow wove:weave woven:weave froze:freeze frozen:freeze broke:break broken:break fell:fall fallen:fall left:leave kept:keep held:hold found:find brought:bring bought:buy thought:think told:tell said:say saw:see seen:see wrote:write written:write drove:drive driven:drive rode:ride spoke:speak spoken:speak stood:stand sat:sit lay:lie laid:lay wound:wind spun:spin began:begin begun:begin sang:sing swam:swim flew:fly flown:fly drank:drink bit:bite bitten:bite hid:hide hidden:hide shook:shake shaken:shake struck:strike sold:sell sent:send spent:spend built:build lost:lose meant:mean met:meet paid:pay fed:feed fought:fight felt:feel led:lead lit:light slept:sleep stuck:stick swept:sweep taught:teach threw:throw thrown:throw woke:wake won:win wore:wear worn:wear tore:tear torn:tear chose:choose chosen:choose forgot:forget forgotten:forget rose:rise risen:rise shone:shine shot:shoot sank:sink sunk:sink stole:steal stolen:steal swung:swing wept:weep bent:bend bled:bleed fled:flee hung:hang knew:know known:know sought:seek shrank:shrink slid:slide swore:swear sworn:swear rang:ring rung:ring sprang:spring burnt:burn dug:dig dealt:deal heard:hear'.split(' ').map(x => x.split(':') as [string, string]));
+const IRREG: Record<string, string> = { has: 'have', had: 'have', does: 'do', did: 'do', goes: 'go', is: 'be', are: 'be', was: 'be', were: 'be', am: 'be' };
+/** a verb's base form: "requires" -> "require", "flies" -> "fly", "reaches" -> "reach", "wound" -> "wind" */
 function lemma(w: string): string {
   const x = w.toLowerCase();
   if (IRREG[x]) return IRREG[x];
+  if (PAST[x]) return PAST[x];
   if (/[^aeiou]ies$/.test(x)) return `${x.slice(0, -3)}y`;
   if (/(?:ches|shes|sses|xes|zes|oes)$/.test(x)) return x.slice(0, -2);
   if (/[^s]s$/.test(x) && x.length > 3) return x.slice(0, -1);
   return x;
 }
+/** every base form a word could be ("cooled" -> cool; "stopped" -> stop; "rang" -> ring; "flowers" -> flower) */
+function bases(w: string): string[] {
+  const x = w.toLowerCase().replace(/'s$/, '');
+  const out = [x, lemma(x), sing(x)];
+  if (PAST[x]) out.push(PAST[x]);
+  let m: RegExpExecArray | null;
+  if ((m = /^(.{2,}?)ied$/.exec(x))) out.push(`${m[1]}y`);
+  for (const end of ['ed', 'ing']) if ((m = new RegExp(`^(.{2,}?)${end}$`).exec(x))) out.push(m[1], `${m[1]}e`, /(\w)\1$/.test(m[1]) ? m[1].slice(0, -1) : m[1]);
+  return [...new Set(out)];
+}
+const MODAL = new Set(['can', 'could', 'must', 'should', 'will', 'would', 'may', 'might', 'shall']);
+const BE = new Set(['is', 'are', 'was', 'were', 'am', 'be', 'been', 'being']);
+const NEG_AUX: Record<string, [string, string]> = {
+  cannot: ['can', ''], "can't": ['can', ''], "couldn't": ['could', ''], "mustn't": ['must', ''], "shouldn't": ['should', ''], "won't": ['will', ''], "wouldn't": ['would', ''],
+  "doesn't": ['', ''], "don't": ['', ''], "didn't": ['', ''], "isn't": ['', 'be'], "aren't": ['', 'be'], "wasn't": ['', 'be'], "weren't": ['', 'be'], "hasn't": ['', ''], "haven't": ['', ''],
+};
+const AUXISH = (w: string) => MODAL.has(w.toLowerCase()) || BE.has(w.toLowerCase()) || !!NEG_AUX[w.toLowerCase()] || /^(?:does|do|did|has|have|had|not|never)$/i.test(w);
+const canVerb = (w: string) => AUXISH(w) || bases(w).some(b => inTable(lex.v, b));
+const isAdj = (w: string) => inTable(lex.a, w.toLowerCase()) || /(?:ous|ful|less|able|ible|ic|ive|al|ish)$/.test(w.toLowerCase());
+const isAdv = (w: string) => inTable(lex.r, w.toLowerCase()) || /ly$/.test(w.toLowerCase());
+/** the same word, another form of it, or a word sharing one of its common senses ("bloom", "flower") */
+function same(a: string, b: string): boolean {
+  if (a === b) return true;
+  const sa = stem(a), sb = stem(b);
+  if (sa === sb || (sa.length >= 3 && sb.startsWith(sa)) || (sb.length >= 3 && sa.startsWith(sb))) return true;
+  const A = bases(a), B = bases(b);
+  if (A.some(x => B.includes(x))) return true;
+  const ga = new Set(A.flatMap(sensesOf));
+  return ga.size > 0 && B.some(x => sensesOf(x).some(i => ga.has(i)));
+}
+/** whether the words `have` cover the words `need`: all of them, or for three or more, all but one in three */
+function covers(need: string[], have: string[]): boolean {
+  if (!need.length) return false;
+  const hit = need.filter(n => have.some(h => same(n, h))).length;
+  return need.length <= 2 ? hit === need.length : hit >= Math.ceil(need.length * 2 / 3);
+}
+
+const SKIP = new Set(['also', 'only', 'always', 'usually', 'often', 'sometimes', 'really', 'still', 'generally', 'normally', 'typically', 'just', 'now', 'mostly']);
 /* words that mean the same relation: asked with one, told with the other */
-const SAME: Record<string, string> = { need: 'require', requires: 'require', own: 'have', possess: 'have', contain: 'have', include: 'have', utilise: 'use', utilize: 'use', like: 'like', love: 'like' };
-const relKey = (modal: string, base: string) => `${modal ? `${modal} ` : ''}${SAME[base] ?? base}`;
+const relKey = (modal: string, base: string) => `${modal ? `${modal} ` : ''}${base === 'need' ? 'require' : base}`;
 /* "can reach" and "reach" ask the same thing of what is known */
-const bare = (v: string) => v.replace(/^(?:can|could|will|would|must|should|may|might|shall) /, '');
-const relEq = (a: string, b: string) => bare(a.replace(/^!/, '')) === bare(b.replace(/^!/, ''));
+const bare = (v: string) => v.replace(/^!/, '').replace(/^(?:can|could|will|would|must|should|may|might|shall) /, '');
+const relEq = (a: string, b: string) => { const x = bare(a), y = bare(b); return x === y || (x !== 'isa' && x !== 'be' && y !== 'isa' && y !== 'be' && same(x, y)); };
 const objEq = (have: string, asked: string) => {
   if (!asked) return true;
   if (!have) return false;
-  const h = have.split(' ').map(stem), a = asked.split(' ').map(stem);
-  return a.every(x => h.includes(x)) || h.every(x => a.includes(x));
+  const h = have.split(' '), a = asked.split(' ');
+  return a.every(x => h.some(y => same(x, y))) || h.every(x => a.some(y => same(x, y)));
 };
 /** the third person: "need" -> "needs", "fly" -> "flies", "have" -> "has" */
 const third = (w: string) => w === 'have' ? 'has' : w === 'be' ? 'is' : w === 'do' ? 'does' : /(?:s|sh|ch|x|z|o)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const FIX = /^(?:sorry,?\s+i\s+was\s+wrong|i\s+was\s+wrong|i\s+made\s+a\s+mistake|let\s+me\s+correct\s+(?:that|myself)|actually|no\s+wait|wait|correction|sorry|oops|no)\b[,:;!.\s-]*/i;
+const unfix = (s: string) => { let t = s; for (let i = 0; i < 3 && FIX.test(t); i++) t = t.replace(FIX, ''); return t; };
 /** a sentence as said, to be quoted inside another: no full stop, no "actually", a lower-case start unless a name */
 function quote(said: string): string {
-  const s = clean(said).replace(/^(?:actually|no wait|wait|correction|sorry|oops|no)\b[,!.\s]*/i, '').replace(/[.!]+$/, '');
+  const s = unfix(clean(said)).replace(/[.!]+$/, '');
   return /^(?:I\b|\p{Lu}[\p{Ll}]*\s+\p{Lu}|\p{Lu}\S*\s+(?:is|was|has|can|cannot|can't|does|doesn't|will|must)\b)/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
 }
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
 
 // ---------------------------------------------------------------- reading what is taught
 
-const FIX = /^(?:actually|no wait|wait|correction|sorry|oops|no)\b[,!.\s]*/i;
-const IMP = /^(?:check|do|restart|reboot|reset|call|use|try|replace|run|stop|start|turn|switch|ask|tell|look|investigate|contact|open|close|unplug|plug|update|wait|test|measure|clean|remove|add|send|save|write|verify|ensure|make|go|take|keep|avoid|don't|do not|never|always|tighten|loosen|press|hold|push|pull|lower|raise|move|cool|warm|charge|refill|fill|empty|drain|clear|flush|disconnect|connect|report|note|inspect|apply|set|change|swap|leave|get|put|let|you should|you must|you need to|please)\b/i;
+const IMP = /^(?:check|do|restart|reboot|reset|call|use|try|replace|run|stop|start|turn|switch|ask|tell|look|investigate|contact|open|close|unplug|plug|update|wait|test|measure|clean|remove|add|send|save|write|verify|ensure|make|go|take|keep|avoid|don't|do not|never|always|tighten|loosen|press|hold|push|pull|lower|raise|move|cool|warm|heat|charge|refill|fill|empty|drain|clear|flush|disconnect|connect|report|note|inspect|apply|set|change|swap|leave|get|put|let|cover|hang|dry|wipe|oil|wind|feed|water|shut|lock|unlock|bring|throw|call|give|bury|wrap|soak|rinse|wash|stir|boil|roll|place|lay|store|repeat|you should|you must|you need to|please|be sure to|make sure)\b/i;
 const CAUSE_AFTER = /^(?:the (?:cause|reason) is|it'?s because(?: of)?|it is because(?: of)?|that'?s because(?: of)?|that is because(?: of)?|it'?s caused by|it is caused by|that means|it means|blame)\s+/i;
+const CAUSE_VERB = /^(.+?)\s+(?:can\s+|may\s+|will\s+|often\s+|usually\s+|always\s+|might\s+|could\s+|sometimes\s+|tends?\s+to\s+)?(causes?|caused|cause|leads?\s+to|led\s+to|results?\s+in|resulted\s+in|triggers?|brings?\s+about|brings?|brought|gives?|makes?|made|make|stops?|stopped)\s+(.+)$/i;
+const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
 
-type Read = { claim: Claim } | { cause: Cause } | { advice: Advice } | { steps: Steps } | { pref: Pref };
+type Read = { claim: Claim } | { cause: Cause } | { advice: Advice } | { steps: Steps; at?: number } | { pref: Pref };
+const cause = (cs: string, es: string, said: string, at: number): Cause => ({ c: content(cs), cs: cs.trim(), e: content(es), es: es.trim(), said, at });
 
-function readOne(sentence: string, at: number): Read | null {
+/** One sentence read into what it teaches (several things for "X is a Y that Zs"), or nothing. `last`: the sentence
+ *  taught before it (a numbered step belongs to what was being described). */
+function readOne(sentence: string, at: number, last: string): Read[] {
   const said = clean(sentence).replace(/[.!]+$/, '');
-  const t = said.replace(FIX, '');
-  if (!t || /\?\s*$/.test(t) || t.split(' ').length > 40) return null;
+  /* "at seven o'clock, not six": the correction's own "not" goes */
+  const t = unfix(said).replace(/,\s+not\s+[^,]+$/i, '').trim();
+  if (!t || /\?\s*$/.test(t) || t.split(' ').length > 40) return [];
   let m: RegExpExecArray | null;
   /* a preference */
   if ((m = /^i\s+(?:prefer|like|love|enjoy)\s+(.+?)\s+(?:over|to|more than|better than|rather than|instead of)\s+(.+)$/i.exec(t)) ||
-      (m = /^i(?:'d| would)\s+rather\s+(?:have\s+)?(.+?)\s+than\s+(.+)$/i.exec(t))) return { pref: { a: m[1].trim(), b: m[2].trim(), sign: 1, said, at } };
-  if ((m = /^i\s+(?:really\s+)?(?:like|love|enjoy|prefer)\s+(.+)$/i.exec(t))) return { pref: { a: m[1].trim(), sign: 1, said, at } };
-  if ((m = /^i\s+(?:don't|do not|really don't)\s+(?:like|enjoy|want)\s+(.+)$/i.exec(t)) || (m = /^i\s+(?:dislike|hate)\s+(.+)$/i.exec(t))) return { pref: { a: m[1].trim(), sign: -1, said, at } };
-  /* how to do something: "To X, A, then B, then C" */
+      (m = /^i(?:'d| would)\s+rather\s+(?:have\s+)?(.+?)\s+than\s+(.+)$/i.exec(t))) return [{ pref: { a: m[1].trim(), b: m[2].trim(), sign: 1, said, at } }];
+  if ((m = /^i\s+(?:can't|cannot|can not)\s+(?:stand|bear)\s+(.+?)(?:\s*,?\s+because\b.*)?$/i.exec(t)) || (m = /^i\s+(?:don't|do not|really don't|never)\s+(?:like|enjoy|want)\s+(.+?)(?:\s*,?\s+because\b.*)?$/i.exec(t)) || (m = /^i\s+(?:dislike|hate|detest|loathe)\s+(.+?)(?:\s*,?\s+because\b.*)?$/i.exec(t))) return [{ pref: { a: m[1].trim(), sign: -1, said, at } }];
+  if ((m = /^i\s+(?:really\s+)?(?:like|love|enjoy|prefer|adore)\s+(.+?)(?:\s*,?\s+but\b.*)?$/i.exec(t))) return [{ pref: { a: m[1].trim().replace(/^my\s+/i, ''), sign: 1, said, at } }];
+  /* how to do something: "To X, (first) A, then B, (and finally) C" */
   if ((m = /^(?:to|in order to|how to)\s+(.+?)\s*[,:]\s*(.+)$/i.exec(t))) {
-    const steps = m[2].split(/\s*(?:,|;)?\s*(?:and\s+)?(?:then|after that|next|finally|lastly|and finally)\s+|\s*;\s*|\.\s+/i).map(x => x.replace(/^(?:first|firstly|start by|begin by)\s+/i, '').replace(/[.,]+$/, '').trim()).filter(Boolean);
-    if (steps.length >= 2) return { steps: { g: stems(m[1]), gs: m[1].trim(), steps, said, at } };
+    const steps = m[2].split(/\s*(?:,|;)?\s*(?:and\s+)?(?:then|after that|next|finally|lastly|and finally)\s+|\s*;\s*|\.\s+/i).map(x => x.replace(/^(?:first|firstly|start by|begin by)\s*,?\s*/i, '').replace(/[.,]+$/, '').trim()).filter(Boolean);
+    if (steps.length >= 2) return [{ steps: { g: content(m[1]), gs: m[1].trim(), steps, said, at } }];
+  }
+  /* a numbered step ("Step one is to boil the sap", "The last step is to cool the beads"): part of what was described */
+  if ((m = /^(?:step\s+(\w+)|the\s+(\w+)\s+step|(first|next|then|finally|lastly)),?\s+(?:is\s+)?(?:to\s+)?(.+)$/i.exec(t)) && (m[1] || m[2] || m[3])) {
+    const word = (m[1] ?? m[2] ?? m[3]).toLowerCase();
+    const n = NUM[word] ?? (/^\d+$/.test(word) ? Number(word) : /^(?:last|final|finally|lastly)$/.test(word) ? 99 : /^(?:next|then)$/.test(word) ? 50 : 0);
+    if (n) return [{ steps: { g: content(last), gs: last.replace(/[.!]+$/, ''), steps: [m[4].replace(/[.,]+$/, '').trim()], said, at }, at: n }];
   }
   /* "if this, then that": a cause, a cause to look for, or what to do */
-  if ((m = /^(?:if|when|whenever|once)\s+(.+?)(?:\s*,\s*|\s+then\s+)(?:then\s+)?(.+)$/i.exec(t))) {
+  if ((m = /^(?:if|when|whenever|once|should|in\s+case(?:\s+of)?|in\s+the\s+event\s+(?:of|that)|after|before|during|in|on)\s+(.+?)(?:\s*,\s*|\s+then\s+)(?:then\s+)?(.+)$/i.exec(t))) {
     const cond = m[1].trim(), rest = m[2].trim();
     const by = CAUSE_AFTER.exec(rest);
-    if (by) return { cause: { c: stems(rest.slice(by[0].length)), cs: rest.slice(by[0].length).trim(), e: stems(cond), es: cond, said, at } };
-    if (IMP.test(rest)) return { advice: { c: stems(cond), cs: cond, a: rest, said, at } };
-    return { cause: { c: stems(cond), cs: cond, e: stems(rest), es: rest, said, at } };
+    if (by) return [{ cause: cause(rest.slice(by[0].length), cond, said, at) }];
+    if (IMP.test(rest)) return [{ advice: { c: content(cond), cs: cond, a: rest, said, at } }];
+    if (/^(?:if|when|whenever|once|should|in\s+case|in\s+the\s+event|after)\b/i.test(t)) return [{ cause: cause(cond, rest, said, at) }];
   }
-  if ((m = /^(.+?)\s+(?:can\s+|may\s+|will\s+|often\s+|usually\s+|always\s+|might\s+|could\s+)?(?:causes?|caused|leads?\s+to|led\s+to|results?\s+in|resulted\s+in|triggers?|brings?\s+about)\s+(.+)$/i.exec(t)))
-    return { cause: { c: stems(m[1]), cs: m[1].trim(), e: stems(m[2]), es: m[2].trim(), said, at } };
-  if ((m = /^(.+?)\s+(?:is|are|was|were|can be|may be|is often|is usually)\s+caused\s+by\s+(.+)$/i.exec(t)))
-    return { cause: { c: stems(m[2]), cs: m[2].trim(), e: stems(m[1]), es: m[1].trim(), said, at } };
-  if ((m = /^(.+?)\s+(?:happens?\s+|occurs?\s+)?because(?:\s+of)?\s+(.+)$/i.exec(t)))
-    return { cause: { c: stems(m[2]), cs: m[2].trim(), e: stems(m[1]), es: m[1].trim(), said, at } };
-  const claim = readClaim(t, said, at);
-  return claim ? { claim } : null;
+  if ((m = /^(.+?)\s+(?:is|are|was|were|can be|may be|is often|is usually)\s+caused\s+by\s+(.+)$/i.exec(t))) return [{ cause: cause(m[2], m[1], said, at) }];
+  if ((m = /^(.+?)\s+(?:happens?\s+|occurs?\s+)?because(?:\s+of)?\s+(.+)$/i.exec(t))) return [{ cause: cause(m[2], m[1], said, at) }];
+  if ((m = CAUSE_VERB.exec(t)) && !/^(?:every|all|each|no|not)\b/i.test(t)) {
+    /* "Ice stops the water wheel": what stops is the effect */
+    const es = /^stop/i.test(m[2]) ? `${m[3]} stops` : m[3];
+    /* not inside "a clock that has stopped" or after "is", "has": there it is not the sentence's verb */
+    const before = toks(m[1]);
+    if (!before.some(w => /^(?:that|which|who)$/i.test(w)) && !AUXISH(before.at(-1) ?? '')) return [{ cause: cause(m[1], es, said, at) }];
+  }
+  /* "the loom runs slowly when the belt is loose": the condition after */
+  if ((m = /^(.+?)\s+(?:when|whenever|if|once|after)\s+(.+)$/i.exec(t)) && toks(m[1]).length >= 2) {
+    const head = subjectOf(m[1]);
+    const cond = m[2].replace(/^(?:it|they)(?:'s|\s+is|\s+are|'re)?\s+/i, `${head} `).replace(/^(?=heated|cooled|wet|dry|broken|damaged|cracked|frozen|opened|closed)/i, `${head} `);
+    return [{ cause: cause(cond === m[2] && !/\s/.test(m[2]) ? `${head} ${m[2]}` : cond, m[1], said, at) }];
+  }
+  return readClaims(t, said, at);
+}
+
+/* the subject's words of a clause, for "it" in its condition ("pellow cracks when it's heated") */
+function subjectOf(s: string): string {
+  const ws = toks(s);
+  const v = ws.findIndex((w, i) => i > 0 && (AUXISH(w) || /^\p{Ll}/u.test(w) && canVerb(w) && !isAdj(w) && !isAdv(w)));
+  return ws.slice(0, v > 0 ? v : 1).join(' ');
 }
 
 const PRONOUN = /^(?:i|you|it|this|that|he|she|they|we|there|here|what|who|which|my|your|me|let|please|ok|okay|yes|no|thanks|thank)$/i;
-const VERBISH = (w: string) => MODAL.has(w.toLowerCase()) || BE.has(w.toLowerCase()) || !!NEG_AUX[w.toLowerCase()] || /^(?:does|do|did|has|have|had|not|never)$/i.test(w);
 const THIRD = (w: string) => w.length > 3 && /[^s]s$/.test(w) && !/(?:ss|us|is|ous)$/i.test(w) && /^\p{Ll}/u.test(w);
+const RELATIVE = /^(?:that|which|who|whose|with|without|in|on|at|near|from|of|for|by|where|living|having)$/i;
 
-/** "Every Zeron requires a blue crystal to operate", "Alpha is a Zeron", "Penguins cannot fly", "Not all X Y" */
-function readClaim(t: string, said: string, at: number): Claim | null {
-  const ws = toks(t);
-  if (ws.length < 2) return null;
+/** "X, and Y": each part that reads alone */
+function readClaims(t: string, said: string, at: number): Read[] {
+  const parts = t.split(/,?\s+and\s+(?=(?:the|a|an|\p{Lu})\S*\s+\S+\s)/u);
+  const out: Read[] = [];
+  for (const p of parts) for (const c of readClaim(p, said, at)) out.push({ claim: c });
+  return out;
+}
+
+/** "Every Zeron requires a blue crystal to operate", "Alpha is a Zeron", "Penguins cannot fly", "Not all X Y",
+ *  "Yaffs that are sick grow thin hair": the claims a sentence makes (several for "X is a Y that Zs") */
+function readClaim(t: string, said: string, at: number): Claim[] {
+  let ws = toks(t);
+  /* "is able to X", "is allowed to X": can X */
+  const joined = ws.join(' ').replace(/\b(?:is|are|was|were)\s+(not\s+)?(?:able|allowed|permitted)\s+to\b/gi, (_x, n: string | undefined) => n ? 'cannot' : 'can');
+  ws = joined.split(' ');
+  if (ws.length < 2) return [];
   let i = 0, q: Claim['q'] = 'one', flip = false, generic = false;
   const w0 = ws[0].toLowerCase();
   if (w0 === 'not' && /^(?:all|every|each)$/i.test(ws[1] ?? '')) { q = 'notall'; i = 2; }
@@ -174,24 +279,43 @@ function readClaim(t: string, said: string, at: number): Claim | null {
   else if (/^(?:a|an|the)$/.test(w0)) { generic = true; i = 1; }
   if (q !== 'one' && /^(?:of)$/i.test(ws[i] ?? '')) i++;
   if (q !== 'one' && /^(?:the)$/i.test(ws[i] ?? '')) i++;
-  if (i >= ws.length || PRONOUN.test(ws[i])) return null;
-  /* where the subject ends */
-  let j: number;
+  if (i >= ws.length || PRONOUN.test(ws[i])) return [];
+  /* the subject: its head, then a "that ..." / "with ..." / "in ..." part that narrows it */
+  let j = i;
   let named = false;
   if (q === 'one' && !generic && /^\p{Lu}/u.test(ws[0])) {
     j = 1;
-    while (j < ws.length && (/^\p{Lu}/u.test(ws[j]) || /^\d+$/.test(ws[j])) && !VERBISH(ws[j])) j++;
+    while (j < ws.length && (/^\p{Lu}/u.test(ws[j]) || /^\d+$/.test(ws[j])) && !AUXISH(ws[j])) j++;
     const next = ws[j] ?? '';
     /* one word that looks plural, said with a plural verb ("Penguins cannot fly", "Glimmers are plants"): a kind */
     if (j === 1 && plural(ws[0]) && !/^(?:is|was|has|does|doesn't|isn't|wasn't|hasn't)$/i.test(next) && !THIRD(next)) generic = true;
     else named = true;
+    /* "Thrumweed flowers are poisonous": a word before "are" belongs to the subject */
+    while (j < ws.length - 1 && !AUXISH(ws[j]) && !RELATIVE.test(ws[j]) && AUXISH(ws[j + 1]) && !/^(?:not|never)$/i.test(ws[j + 1])) { j++; named = false; generic = true; }
   } else {
     j = i + 1;
-    while (j < ws.length && !VERBISH(ws[j]) && !THIRD(ws[j]) && !(plural(ws[j - 1]) && j > i)) j++;
-    if (j > i + 4) return null;
+    while (j < ws.length && !RELATIVE.test(ws[j]) && !AUXISH(ws[j]) && !(THIRD(ws[j]) && !AUXISH(ws[j + 1] ?? '')) && !(plural(ws[j - 1]) && canVerb(ws[j]) && !isAdj(ws[j]))) j++;
   }
-  if (j >= ws.length) return null;
-  const subj = ws.slice(i, j);
+  const head = ws.slice(i, j);
+  if (!head.length || head.length > 4 || j >= ws.length) return [];
+  /* the narrowing part: up to the main verb, past the part's own verb and what follows it */
+  let r: string[] | undefined;
+  if (RELATIVE.test(ws[j]) && j > i) {
+    const start = j;
+    let k = j + 1, seenVerb = /^(?:with|without|in|on|at|near|from|of|for|by|having|living)$/i.test(ws[j]) ? 1 : 0;
+    for (; k < ws.length; k++) {
+      const w = ws[k];
+      const verby = AUXISH(w) || (/^\p{Ll}/u.test(w) && canVerb(w) && !isAdv(w) && !(isAdj(w) && !THIRD(w)) && !DET.has(w.toLowerCase()));
+      if (!seenVerb) { if (verby) seenVerb = 2; continue; }
+      if (seenVerb === 2 && (AUXISH(w) || verby && k > start + 2 && !/ed$/.test(w))) { if (!AUXISH(ws[k - 1]) || MODAL.has(w.toLowerCase()) || NEG_AUX[w.toLowerCase()]) break; continue; }
+      if (seenVerb === 2) continue;
+      if (AUXISH(w) || (verby && (THIRD(w) || plural(head.at(-1) ?? '') || generic || q !== 'one'))) break;
+    }
+    if (k >= ws.length) return [];
+    r = stems(ws.slice(start + 1, k).filter(w => !/^(?:is|are|was|were|has|have|had|been|be)$/i.test(w)).join(' '));
+    j = k;
+    if (q === 'one') { q = 'all'; generic = true; }
+  }
   if (generic && q === 'one') q = 'all';
   /* the verb group */
   let modal = '', neg = flip, be = false, k = j;
@@ -202,59 +326,115 @@ function readClaim(t: string, said: string, at: number): Claim | null {
     if (BE.has(w)) { be = true; continue; }
     if (w === 'not' || w === 'never') { neg = !neg; continue; }
     if (/^(?:does|do|did)$/.test(w) && k + 1 < ws.length) continue;
+    if (/^(?:has|have|had)$/.test(w) && k + 1 < ws.length && /(?:ed|en)$/i.test(ws[k + 1])) continue;
     if (SKIP.has(w)) continue;
     break;
   }
-  if (k >= ws.length) return null;
-  const sKey = key(subj);
-  if (!sKey) return null;
-  const base: Omit<Claim, 'v' | 'vl' | 'o' | 'os'> = { q, s: sKey, ss: subj.join(' '), neg, said, at };
+  if (k >= ws.length) return [];
+  const sKey = key(head);
+  if (!sKey) return [];
+  const base: Omit<Claim, 'v' | 'vl' | 'o' | 'os'> = { q, s: sKey, ss: head.join(' '), neg, said, at, ...(r?.length ? { r } : {}) };
+  const out: Claim[] = [];
+  /* "belongs to the dusk-crawler family", "is a kind of vine": what kind it is */
+  const kindOf = /^(?:a\s+)?(?:kind|type|sort|form|member|variety|species|breed)\s+of\s+(?:the\s+)?(.+)$/i.exec(ws.slice(k).join(' '));
+  const belongs = !be && /^belongs?$|^belonged$/i.test(ws[k]) ? /^to\s+(?:the\s+)?(.+?)\s+(?:family|group|class|order|kind|tribe|line|genus|type)\b/i.exec(ws.slice(k + 1).join(' ')) : null;
+  if ((be && kindOf) || belongs) {
+    const rest = toks((kindOf ?? belongs)![1]);
+    return [...out, ...kinds(base, rest, named)];
+  }
   if (be) {
     const rest = ws.slice(k);
-    if (/^(?:a|an)$/i.test(rest[0]) && rest.length > 1) return { ...base, v: 'isa', vl: '', o: key(rest.slice(1)), os: rest.join(' ') };
+    if (/^(?:a|an)$/i.test(rest[0]) && rest.length > 1) return [...out, ...kinds(base, rest.slice(1), named)];
     /* "Glimmers are plants": a plural noun after a plural subject names a kind */
-    if (!named && rest.length === 1 && plural(rest[0]) && plural(subj[subj.length - 1])) return { ...base, v: 'isa', vl: '', o: key(rest), os: `a ${sing(rest[0].toLowerCase())}` };
-    if (rest.length > 6) return null;
-    return { ...base, v: 'be', vl: '', o: key(rest), os: rest.join(' ') };
+    if (!named && rest.length === 1 && plural(rest[0]) && !isAdj(rest[0]) && (plural(head[head.length - 1]) || q !== 'one')) return [{ ...base, v: 'isa', vl: '', o: key(rest), os: `a ${sing(rest[0].toLowerCase())}` }];
+    if (rest.length > 8) return [];
+    return [{ ...base, v: 'be', vl: '', o: key(rest.filter((w, n) => !(n === 0 && /^(?:in|on|at|near|from|by)$/i.test(w)) || rest.length === 1)), os: rest.join(' ') }];
   }
   const verb = ws[k];
-  if (!/^\p{L}+$/u.test(verb) || DET.has(verb.toLowerCase())) return null;
+  if (!/^\p{L}+$/u.test(verb) || DET.has(verb.toLowerCase())) return [];
   const vl = lemma(verb);
   let rest = ws.slice(k + 1);
   let why: string | undefined, whys: string | undefined;
-  const to = rest.findIndex((w, n) => n > 0 && /^to$/i.test(w) && rest[n + 1] && !DET.has(rest[n + 1].toLowerCase()));
+  const to = rest.findIndex((w, n) => n > 0 && /^to$/i.test(w) && rest[n + 1] && !DET.has(rest[n + 1].toLowerCase()) && canVerb(rest[n + 1]));
   if (to > 0) { whys = rest.slice(to).join(' '); why = lemma(rest[to + 1]); rest = rest.slice(0, to); if (/^order$/i.test(rest.at(-1) ?? '') && /^in$/i.test(rest.at(-2) ?? '')) rest = rest.slice(0, -2); }
-  if (rest.length > 8) return null;
+  if (rest.length > 10) return [];
   const os = rest.join(' ');
   /* "runs on fresh water": the preposition stays in the words, not in the key */
-  const o = key(rest.filter((w, n) => !(n === 0 && /^(?:on|in|at|to|with|from|into|onto|through|by|for|over|under)$/i.test(w))));
-  return { ...base, v: relKey(modal, vl), vl, o, os, ...(why ? { why, whys } : {}) };
+  const o = key(rest.filter((w, n) => !(n === 0 && /^(?:on|in|at|to|with|from|into|onto|through|by|for|over|under|during|across|around)$/i.test(w))));
+  return [{ ...base, v: relKey(modal, vl), vl, o, os, ...(why ? { why, whys } : {}) }];
+}
+
+/** "Alpha is a small burrowing animal that lives on Varrow": a kind (animal), what it is like (small, burrowing), and
+ *  what the rest says (Alpha lives on Varrow); "a marsh town" is a kind of town too. */
+function kinds(base: Omit<Claim, 'v' | 'vl' | 'o' | 'os'>, np: string[], named: boolean): Claim[] {
+  const cut = np.findIndex((w, n) => n > 0 && RELATIVE.test(w));
+  const core = cut > 0 ? np.slice(0, cut) : np;
+  const tail = cut > 0 ? np.slice(cut) : [];
+  let h = core.length - 1;
+  const mods: string[] = [];
+  while (h > 0 && (isAdj(core[0]) || /ing$/i.test(core[0]) || /-/.test(core[0])) && !DET.has(core[0].toLowerCase())) { mods.push(core.shift()!); h--; }
+  const kindKey = key(core);
+  const said = `a${/^[aeiou]/i.test(core.join(' ')) ? 'n' : ''} ${[...mods, ...core].join(' ')}${tail.length ? ` ${tail.join(' ')}` : ''}`;
+  const out: Claim[] = [{ ...base, v: 'isa', vl: '', o: kindKey, os: said }];
+  for (const a of mods) out.push({ ...base, v: 'be', vl: '', o: a.toLowerCase(), os: a.toLowerCase() });
+  /* "a marsh town" is a town: said as a rule about the kind, once */
+  if (core.length > 1 && !base.neg) out.push({ q: 'all', s: kindKey, ss: core.join(' '), v: 'isa', vl: '', o: key(core.slice(-1)), os: `a ${sing(core.at(-1)!.toLowerCase())}`, neg: false, said: base.said, at: base.at });
+  if (tail.length && !base.neg) {
+    const subject = named ? base.ss : `${base.q === 'all' ? 'every ' : ''}${base.ss}`;
+    const rel = /^(?:that|which|who)$/i.test(tail[0]) ? tail.slice(1) : ['is', ...tail];
+    for (const c of readClaim(`${subject} ${rel.join(' ')}`, base.said, base.at)) out.push(c);
+  }
+  return out;
 }
 
 /** Reads what you taught, keeps it, and says back what was kept; null when nothing in it reads as a lesson. */
-export function learn(text: string, now = Date.now()): string | null {
+export async function learn(text: string, now = Date.now()): Promise<string | null> {
+  await loadLex();
   const sentences = clean(text).split(/(?<=[.!])\s+(?=\p{Lu})/u).filter(Boolean);
-  const reads = sentences.map(s => ({ s, r: readOne(s, now) }));
-  if (!reads.some(x => x.r)) return null;
-  /* in a single sentence, a lone "X is Y" with nothing else is too thin to be sure of: other steps already passed on it */
   const b = book();
+  const last = () => [...b.claims, ...b.causes, ...b.advice, ...b.steps].sort((x, y) => y.at - x.at)[0]?.said ?? '';
+  const reads = sentences.map(s => ({ s, r: readOne(s, now, last()) }));
+  if (!reads.some(x => x.r.length)) return null;
   const said: string[] = [], notes: string[] = [];
   for (const { s, r } of reads) {
-    if (!r) { notes.push(`I couldn't read "${s.replace(/[.!]+$/, '')}" as something to keep.`); continue; }
+    if (!r.length) { notes.push(`I couldn't read "${s.replace(/[.!]+$/, '')}" as something to keep.`); continue; }
     const fix = FIX.test(clean(s));
-    if ('claim' in r) {
-      const c = r.claim;
-      const same = (x: Claim) => x.s === c.s && x.v.replace(/^!/, '') === c.v && x.q === c.q;
-      const opposite = b.claims.filter(x => same(x) && x.o === c.o && x.neg !== c.neg);
-      const replaced = fix ? b.claims.filter(x => same(x) && x.neg === c.neg && x.o !== c.o && (c.v !== 'isa')) : [];
-      const gone = [...opposite, ...replaced];
-      b.claims = b.claims.filter(x => !gone.includes(x) && !(same(x) && x.o === c.o && x.neg === c.neg));
-      b.claims.push(c);
-      if (gone.length) notes.push(`That replaces what you told me before: "${quote(gone[0].said)}".`);
-    } else if ('cause' in r) { b.causes = b.causes.filter(x => !(x.cs.toLowerCase() === r.cause.cs.toLowerCase() && x.es.toLowerCase() === r.cause.es.toLowerCase())); b.causes.push(r.cause); }
-    else if ('advice' in r) { b.advice = b.advice.filter(x => !(within(x.c, r.advice.c) && within(r.advice.c, x.c))); b.advice.push(r.advice); }
-    else if ('steps' in r) { b.steps = b.steps.filter(x => !(within(x.g, r.steps.g) && within(r.steps.g, x.g))); b.steps.push(r.steps); }
-    else { const p = r.pref; b.prefs = b.prefs.filter(x => !(x.a.toLowerCase() === p.a.toLowerCase() || (p.b && x.a.toLowerCase() === p.b.toLowerCase() && x.b?.toLowerCase() === p.a.toLowerCase()))); b.prefs.push(p); }
+    for (const x of r) {
+      if ('claim' in x) {
+        const c = x.claim;
+        const like = (y: Claim) => y.s === c.s && y.v === c.v && y.q === c.q && JSON.stringify(y.r ?? []) === JSON.stringify(c.r ?? []);
+        const opposite = b.claims.filter(y => like(y) && y.o === c.o && y.neg !== c.neg);
+        const replaced = fix ? b.claims.filter(y => like(y) && y.neg === c.neg && y.o !== c.o && c.v !== 'isa') : [];
+        const gone = [...opposite, ...replaced];
+        b.claims = b.claims.filter(y => !gone.includes(y) && !(like(y) && y.o === c.o && y.neg === c.neg));
+        b.claims.push(c);
+        if (gone.length) notes.push(`That replaces what you told me before: "${quote(gone[0].said)}".`);
+        /* "yaffs that are sick grow thin hair": also a cause, sick -> thin hair, for "why" and "what happens" */
+        if (c.r?.length && c.v !== 'isa') {
+          const ws = toks(unfix(clean(s)));
+          /* split at the main verb (with its modal or "not"), after the part that narrows the subject */
+          const rel = ws.findIndex(w => RELATIVE.test(w));
+          let k = ws.findIndex((w, i) => i > rel && bases(w).includes(c.vl));
+          while (k > 0 && /^(?:can|cannot|can't|may|might|will|would|must|could|should|doesn't|don't|does|do|never|not|usually|often|always|sometimes)$/i.test(ws[k - 1])) k--;
+          const cut = k > 0 ? k : ws.length;
+          b.causes.push({ c: [...new Set([...content(c.ss), ...content(ws.slice(0, cut).join(' '))])], cs: ws.slice(0, cut).join(' '), e: [...new Set([...content(c.ss), ...content(ws.slice(cut).join(' '))])], es: ws.slice(cut).join(' '), said: c.said, at: c.at });
+        }
+      } else if ('cause' in x) { b.causes = b.causes.filter(y => !(y.cs.toLowerCase() === x.cause.cs.toLowerCase() && y.es.toLowerCase() === x.cause.es.toLowerCase())); b.causes.push(x.cause); }
+      else if ('advice' in x) { b.advice = b.advice.filter(y => !(covers(y.c, x.advice.c) && covers(x.advice.c, y.c))); b.advice.push(x.advice); }
+      else if ('steps' in x) {
+        if (x.at) {
+          /* a numbered step joins the procedure being described, in its place */
+          const open = b.steps.find(y => y.said === x.steps.gs || (y as Steps & { n?: number[] }).n);
+          const p = (open ?? { ...x.steps, steps: [], n: [] as number[] }) as Steps & { n?: number[] };
+          if (!open) b.steps.push(p);
+          p.n = p.n ?? p.steps.map((_, i) => i + 1);
+          const at = x.at === 50 ? (p.n.length ? Math.max(...p.n.filter(n => n < 99)) + 1 : 1) : x.at;
+          p.steps.push(x.steps.steps[0]); p.n.push(at);
+          const order = p.steps.map((st, i) => ({ st, n: p.n![i] })).sort((a, b2) => a.n - b2.n);
+          p.steps = order.map(o => o.st); p.n = order.map(o => o.n);
+        } else { b.steps = b.steps.filter(y => !(covers(y.g, x.steps.g) && covers(x.steps.g, y.g))); b.steps.push(x.steps); }
+      } else { const p = x.pref; b.prefs = b.prefs.filter(y => !(y.a.toLowerCase() === p.a.toLowerCase() || (p.b && y.a.toLowerCase() === p.b.toLowerCase() && y.b?.toLowerCase() === p.a.toLowerCase()))); b.prefs.push(p); }
+    }
     said.push(cap(quote(s)));
   }
   save(b);
@@ -263,12 +443,13 @@ export function learn(text: string, now = Date.now()): string | null {
 
 /** Forgets what was taught about something ("forget that every Zeron requires a blue crystal", "forget what I taught
  *  you about Zerons"); the number of things forgotten, or null when the request names nothing taught. */
-export function forget(text: string): number | null {
+export async function forget(text: string): Promise<number | null> {
+  await loadLex();
   const m = /^\s*(?:please\s+)?(?:forget|unlearn|drop|remove)\s+(?:that\s+|what\s+i\s+(?:told|taught)\s+you\s+about\s+|everything\s+about\s+|about\s+)?(.+?)[.!]?\s*$/i.exec(clean(text));
   if (!m) return null;
-  const b = book(), want = stems(m[1]);
+  const b = book(), want = content(m[1]);
   if (!want.length) return null;
-  const hits = (said: string) => within(want, stems(said));
+  const hits = (said: string) => covers(want, content(said));
   const n0 = b.claims.length + b.causes.length + b.advice.length + b.steps.length + b.prefs.length;
   b.claims = b.claims.filter(x => !hits(x.said)); b.causes = b.causes.filter(x => !hits(x.said)); b.advice = b.advice.filter(x => !hits(x.said));
   b.steps = b.steps.filter(x => !hits(x.said)); b.prefs = b.prefs.filter(x => !hits(x.said));
@@ -281,91 +462,113 @@ export function forget(text: string): number | null {
 
 const atom = (c: Claim, s: string): Atom => ({ relation: `${c.neg ? '!' : ''}${c.v}`, args: [s, c.o] });
 interface World { proofs: Map<string, Proof>; given: Map<string, Claim>; rules: Map<string, Claim>; b: Book }
+const keyOf = (a: Atom) => `${a.relation}(${a.args.join(',')})`;
 /** Everything that follows from what was taught, with a proof each; `about`: kinds asked of as "a glimmer" (one
- *  member, imagined, named "#glimmer"). */
-function world(b: Book, about: string[] = []): World {
+ *  member, imagined, named "#glimmer"), with what the question says it is like ("a white-tailed skarn"). */
+function world(b: Book, about: { k: string; props?: string[] }[] = []): World {
   const facts: Atom[] = [], given = new Map<string, Claim>(), rules: Rule[] = [], byId = new Map<string, Claim>();
   for (const c of b.claims) {
-    if (c.q === 'one') { const a = atom(c, c.s); facts.push(a); given.set(`${a.relation}(${a.args.join(',')})`, c); }
-    else if (c.q === 'all') {
+    if (c.q === 'one') {
+      const a = atom(c, c.s);
+      facts.push(a); given.set(keyOf(a), c);
+      /* what is said of a thing is something it is: a premise for rules narrowed to "those in Pell", "those that are sick" */
+      if (!c.neg) for (const w of stems(c.o)) facts.push({ relation: 'prop', args: [c.s, w] });
+    } else if (c.q === 'all') {
       const id = `t${rules.length}`, then = atom(c, '?x');
       /* no exception here: when a rule and its opposite both apply, the more particular one wins (beats()) */
-      rules.push({ id, if: [{ relation: 'isa', args: ['?x', c.s] }], then });
+      rules.push({ id, if: [{ relation: 'isa', args: ['?x', c.s] }, ...(c.r ?? []).map(w => ({ relation: 'prop', args: ['?x', w] }))], then });
       byId.set(id, c);
+      if (!c.neg && c.v === 'be') for (const w of stems(c.o)) rules.push({ id: `${id}p${w}`, if: [{ relation: 'isa', args: ['?x', c.s] }, ...(c.r ?? []).map(x => ({ relation: 'prop', args: ['?x', x] }))], then: { relation: 'prop', args: ['?x', w] } });
     }
   }
-  for (const k of about) facts.push({ relation: 'isa', args: [`#${k}`, k] });
+  for (const a of about) {
+    facts.push({ relation: 'isa', args: [`#${a.k}`, a.k] });
+    for (const p of a.props ?? []) facts.push({ relation: 'prop', args: [`#${a.k}`, p] });
+  }
   let proofs = new Map<string, Proof>();
   try { proofs = deduce(facts, rules).proofs; } catch { /* past the budget: what is given still answers */ }
+  for (const [k, p] of [...proofs]) if (p.fact.relation === 'prop') proofs.delete(k);
   return { proofs, given, rules: byId, b };
 }
 /** Whether conclusion p overrides its opposite q: what was told of the thing itself beats any rule, and a rule about
- *  a narrower kind beats one about a wider kind ("penguins cannot fly" over "birds can fly"). Neither: they disagree. */
+ *  a narrower kind, or one with more conditions, beats one about a wider kind ("penguins cannot fly" over "birds can
+ *  fly", "white-tailed skarns stay" over "skarns migrate"). Neither: they disagree. */
 function beats(w: World, p: Proof, q: Proof): boolean {
-  if (p.given !== q.given) return !!p.given;
-  const kp = p.rule ? w.rules.get(p.rule)?.s : undefined, kq = q.rule ? w.rules.get(q.rule)?.s : undefined;
-  if (!kp || !kq || kp === kq) return false;
-  return world(w.b, [kp]).proofs.has(`isa(#${kp},${kq})`);
+  if (!!p.given !== !!q.given) return !!p.given;
+  const cp = p.rule ? w.rules.get(p.rule) : undefined, cq = q.rule ? w.rules.get(q.rule) : undefined;
+  if (!cp || !cq) return false;
+  if (cp.s === cq.s) return (cp.r?.length ?? 0) > (cq.r?.length ?? 0);
+  return world(w.b, [{ k: cp.s }]).proofs.has(`isa(#${cp.s},${cq.s})`);
 }
 /** the sentences a proof rests on, in the order they lead to it */
 function because(w: World, p: Proof, out: Claim[] = []): Claim[] {
   for (const f of p.from) because(w, f, out);
-  const c = p.rule ? w.rules.get(p.rule) : w.given.get(`${p.fact.relation}(${p.fact.args.join(',')})`);
+  const c = p.rule ? w.rules.get(p.rule) : w.given.get(keyOf(p.fact));
   if (c && !out.includes(c)) out.push(c);
   return out;
 }
 const how = (w: World, p: Proof) => p.given ? 'You told me so.' : `I worked that out: ${list(because(w, p).map(c => quote(c.said)))}.`;
-const derived = (w: World, s: string) => [...w.proofs.values()].filter(p => p.fact.args[0] === s);
+const derived = (w: World, s: string) => [...w.proofs.values()].filter(p => p.fact.args[0] === s && (p.given || p.rule?.startsWith('t') && !/p/.test(p.rule.slice(1))));
+const claimOf = (w: World, p: Proof) => p.rule ? w.rules.get(p.rule) : w.given.get(keyOf(p.fact));
 /** a derived fact in words, about its subject as asked */
 function say(w: World, p: Proof, name: string): string {
-  const c = p.rule ? w.rules.get(p.rule) : w.given.get(`${p.fact.relation}(${p.fact.args.join(',')})`);
+  const c = claimOf(w, p);
   if (!c) return '';
   const modal = /^(?:can|could|must|should|will|would|may|might|shall) /.exec(c.v)?.[0].trim();
   const verb = c.v === 'isa' || c.v === 'be' ? (c.neg ? 'is not' : 'is') : modal ? (c.neg ? (modal === 'can' ? 'cannot' : `${modal} not`) : modal) + ` ${c.vl}` : c.neg ? `does not ${c.vl}` : third(c.vl);
   return [name, verb, c.os, c.whys].filter(Boolean).join(' ');
 }
 
-/* the names and kinds taught, longest first, to find what a question is about */
+/* the names and kinds taught, to find what a question is about */
 function known(b: Book): Map<string, string> {
   const m = new Map<string, string>();
+  const PREP = /^(?:on|in|at|to|with|from|into|through|by|for)\s+/i;
   for (const c of b.claims) {
     m.set(c.s, c.ss);
-    if (c.v === 'isa') m.set(c.o, c.os.replace(/^(?:a|an)\s+/i, ''));
+    if (c.v === 'isa') m.set(c.o, c.os.replace(/^(?:a|an)\s+/i, '').split(/\s+(?:that|which|who|with|in|on|of|near)\s+/)[0]);
     /* a named thing as the object ("Router A can reach Router B") is a name too */
-    else if (c.o && /^\p{Lu}/u.test(c.os.replace(/^(?:on|in|at|to|with|from|into|through|by|for)\s+/i, ''))) m.set(c.o, c.os.replace(/^(?:on|in|at|to|with|from|into|through|by|for)\s+/i, ''));
+    else if (c.o && /^\p{Lu}/u.test(c.os.replace(PREP, ''))) m.set(c.o, c.os.replace(PREP, ''));
   }
   return m;
 }
-/** the thing a question's words start with: [key, words used, generic], or null */
-function subjectAt(ws: string[], names: Map<string, string>): { k: string; n: number; generic: boolean } | null {
+/** the thing a question's words start with: its key, the words used, whether it is a kind, and what the words before
+ *  its name say it is like ("a white-tailed skarn") */
+function subjectAt(ws: string[], names: Map<string, string>): { k: string; n: number; generic: boolean; props: string[] } | null {
   let lead = 0, generic = false;
-  if (/^(?:a|an|the|every|all|each|any)$/i.test(ws[0] ?? '')) { lead = 1; generic = true; }
-  for (let n = Math.min(5, ws.length - lead); n >= 1; n--) {
-    const k = key(ws.slice(lead, lead + n));
-    if (names.has(k)) return { k, n: lead + n, generic: generic || (n === 1 && plural(ws[lead]) && !/^\p{Lu}/u.test(ws[lead])) || (!/^\p{Lu}/u.test(ws[lead])) };
+  if (/^(?:a|an|the|every|all|each|any|one)$/i.test(ws[0] ?? '')) { lead = 1; generic = true; }
+  for (let start = lead; start <= Math.min(lead + 2, ws.length - 1); start++) {
+    for (let n = Math.min(5, ws.length - start); n >= 1; n--) {
+      const k = key(ws.slice(start, start + n));
+      if (names.has(k)) return { k, n: start + n, generic: generic || start > lead || !/^\p{Lu}/u.test(ws[start]), props: stems(ws.slice(lead, start).join(' ')) };
+    }
   }
   return null;
 }
 const isKind = (b: Book, k: string) => b.claims.some(c => (c.q !== 'one' && c.s === k) || (c.v === 'isa' && c.o === k));
 const display = (names: Map<string, string>, k: string, generic: boolean) => generic ? `a ${sing(names.get(k) ?? k)}` : names.get(k) ?? k;
-/** the kinds a thing is (proved), itself included */
+/** the kinds a thing is (proved) */
 const kindsOf = (w: World, s: string) => [...w.proofs.values()].filter(p => p.fact.relation === 'isa' && p.fact.args[0] === s).map(p => p.fact.args[1]);
 
 export interface Answer { text: string; why: string }
 
 /** An answer from what was taught, or null when the question is about nothing taught. */
-export function answer(question: string): Answer | null {
+export async function answer(question: string): Promise<Answer | null> {
   const b = book();
-  const t = clean(question).replace(/\?+\s*$/, '').trim();
-  /* only a question: "poor airflow causes overheating" is something taught, not asked */
-  if (!t || !(/\?\s*$/.test(clean(question)) || /^(?:what|why|how|which|who|where|when|does|do|did|can|could|is|are|was|were|must|will|would|should|has|have|tell\s+me|describe)\b/i.test(t) || /\b(?:why|what\s+now|what\s+next|what'?s\s+the\s+cause|what\s+is\s+the\s+cause)$/i.test(t))) return null;
-  return pref(b, t) ?? steps(b, t) ?? advice(b, t) ?? causes(b, t) ?? claims(b, t);
+  if (!b.claims.length && !b.causes.length && !b.advice.length && !b.steps.length && !b.prefs.length) return null;
+  await loadLex();
+  const full = clean(question);
+  /* "I've wound the spindle. What comes next?": the question is the last sentence, the rest is what it is about */
+  const t = full.replace(/\?+\s*$/, '').trim().replace(/^(?:in|at|on|during|for)\s+(?=(?:which|what)\b)/i, '');
+  if (!t || !(/\?\s*$/.test(full) || /^(?:what|why|how|which|who|where|when|does|do|did|can|could|is|are|was|were|must|will|would|should|has|have|tell\s+me|describe|name)\b/i.test(t) || /\b(?:why|what\s+now|what\s+next|what'?s\s+the\s+cause|what\s+is\s+the\s+cause)$/i.test(t))) return null;
+  const claimed = claims(b, t);
+  if (claimed && !/^I don't know/.test(claimed.text)) return claimed;
+  return pref(b, t) ?? steps(b, t) ?? advice(b, t) ?? causes(b, t) ?? recall(b, t, full) ?? claimed;
 }
 
 // ---------------------------------------------------------------- preferences
 
 function pref(b: Book, t: string): Answer | null {
-  if (!b.prefs.length || !/\b(?:prefer|like|love|favou?rite|rather|enjoy)\b/i.test(t) || !/\b(?:i|my|me)\b/i.test(t)) return null;
+  if (!b.prefs.length || !/\b(?:prefer|like|love|favou?rite|rather|enjoy|want|stand|hate)\b/i.test(t) || !/\b(?:i|my|me)\b/i.test(t)) return null;
   const low = t.toLowerCase(), has = (x: string) => low.includes(x.toLowerCase());
   const why = 'From what you told me you prefer.';
   const yours = (said: string) => quote(said).replace(/^i\b/i, 'you').replace(/\bi\b/g, 'you').replace(/\bmy\b/gi, 'your');
@@ -377,118 +580,171 @@ function pref(b: Book, t: string): Answer | null {
     if (m) return { text: `${m[1].toLowerCase().includes(p.a.toLowerCase()) ? 'Yes' : 'No'}: ${told}.`, why };
     return { text: `${cap(p.a)}: ${told}.`, why };
   }
-  if (/\bfavou?rite\b|\bwhat\b.*\bprefer\b/i.test(t)) {
-    const liked = b.prefs.filter(p => p.sign > 0);
-    if (liked.length) return { text: `You told me ${list(liked.map(p => yours(p.said)))}.`, why };
+  /* "would I want sugar in my tea?" after "I prefer my tea without sugar" */
+  for (const p of b.prefs) {
+    const wo = /\bwithout\s+(\S+)/i.exec(p.a);
+    if (wo && has(wo[1]) && !/\bwithout\b/i.test(t) && /^(?:do|would|will|should)\b/i.test(t)) return { text: `No: you told me ${yours(p.said)}.`, why };
   }
-  for (const p of b.prefs) if (!p.b && has(p.a) && /^(?:do|would)\s+i\s+(?:like|love|enjoy|want)\b/i.test(t)) return { text: `${p.sign > 0 ? 'Yes' : 'No'}: you told me ${yours(p.said)}.`, why };
+  if (/^(?:do|would|will)\s+i\s+(?:like|love|enjoy|want|prefer)\b/i.test(t)) {
+    const p = [...b.prefs].reverse().find(x => covers(content(x.a), content(t)));
+    if (p) return { text: `${p.sign > 0 ? 'Yes' : 'No'}: you told me ${yours(p.said)}.`, why };
+  }
+  if (/\bfavou?rite\b|\b(?:what|which|name)\b.*\b(?:prefer|like|love|enjoy)\b/i.test(t)) {
+    const liked = b.prefs.filter(p => p.sign > 0);
+    const about = liked.filter(p => content(t).some(w => content(p.a).some(x => same(w, x))));
+    const use = about.length ? about : liked;
+    if (use.length) return { text: `You told me ${list(use.map(p => yours(p.said)))}.`, why };
+  }
   return null;
 }
 
 // ---------------------------------------------------------------- how to do something
 
 function steps(b: Book, t: string): Answer | null {
-  if (!b.steps.length) return null;
-  const m = /^(?:how\s+(?:do|can|should|would|could)\s+(?:i|you|we|one)|how\s+to|what\s+are\s+the\s+steps\s+(?:to|for)|what(?:'s|\s+is)\s+the\s+(first|last|next|second|third|final)\s+step\s+(?:to|for|in|of))\s+(.+)$/i.exec(t);
-  if (!m) return null;
-  const q = stems(m[2]);
-  const s = b.steps.find(x => within(x.g, q));
-  if (!s) return null;
+  if (!b.steps.length || !/\b(?:how|steps?|first|next|then|after|afterwards|last|final|finish|finally|begin|start|comes?|thing\s+to\s+do)\b/i.test(t)) return null;
+  const q = content(t);
+  /* the procedure asked about: by what it is for, or by one of its steps */
+  const score = (s: Steps) => s.g.filter(g => q.some(w => same(g, w))).length * 2 + Math.max(0, ...s.steps.map(st => content(st).filter(x => q.some(w => same(x, w))).length));
+  const s = [...b.steps].sort((x, y) => score(y) - score(x))[0];
+  if (!s || score(s) < 2) return null;
   const why = `From how you told me to ${s.gs}.`;
-  const n = m[1]?.toLowerCase();
-  if (n) {
-    const at = n === 'first' ? 0 : n === 'second' ? 1 : n === 'third' ? 2 : s.steps.length - 1;
-    return s.steps[at] ? { text: `${cap(s.steps[at])}.`, why } : null;
-  }
-  return { text: `To ${s.gs}:\n${s.steps.map((x, i) => `${i + 1}. ${cap(x)}.`).join('\n')}`, why };
+  /* which step: "after X", "what comes next" (after a step named in the question), the first, the last */
+  const named = s.steps.map((st, i) => ({ i, n: content(st).filter(x => q.some(w => same(x, w))).length, of: content(st).length })).filter(x => x.n > 0 && x.n >= Math.ceil(x.of / 2)).sort((x, y) => y.n - x.n)[0];
+  if (named && /\b(?:after|next|then|afterwards|comes?|following)\b/i.test(t)) return s.steps[named.i + 1] ? { text: `${cap(s.steps[named.i + 1])}.`, why } : { text: `That's the last step: ${s.steps[named.i]}.`, why };
+  if (/\b(?:first|begin|start\s+with|very\s+first)\b/i.test(t)) return { text: `${cap(s.steps[0])}.`, why };
+  if (/\b(?:last|final|finish|finally|end)\b/i.test(t)) return { text: `${cap(s.steps.at(-1)!)}.`, why };
+  if (!/\bhow\b|\bsteps?\b/i.test(t)) return null;
+  return { text: `To ${s.gs.replace(/^(?:to\s+)/i, '')}:\n${s.steps.map((x, i) => `${i + 1}. ${cap(x)}.`).join('\n')}`, why };
 }
 
 // ---------------------------------------------------------------- what to do when
 
 function advice(b: Book, t: string): Answer | null {
-  if (!b.advice.length || !/\b(?:what\s+(?:should|do|can|must|would)\s+(?:i|we|you)\s+do|what\s+now|what\s+next|what\s+to\s+do|what\s+do\s+(?:i|we)\s+do|how\s+do\s+(?:i|we)\s+(?:handle|fix|deal\s+with))\b/i.test(t)) return null;
-  const q = stems(t);
-  const a = [...b.advice].reverse().find(x => within(x.c, q));
+  if (!b.advice.length || !/\b(?:what\s+(?:should|do|can|must|would|ought)\s+(?:i|we|you)(?:\s+to)?\s+do|what\s+should\s+be\s+done|what\s+(?:needs|has)\s+to\s+be\s+done|what\s+now|what\s+next|what\s+to\s+do|what\s+do\s+(?:i|we)\s+do|how\s+do\s+(?:i|we)\s+(?:handle|fix|deal\s+with)|what\s+(?:should|do|can)\s+(?:i|we)\s+(?:check|try))\b/i.test(t)) return null;
+  const q = content(t);
+  const a = [...b.advice].reverse().find(x => covers(x.c, q));
   return a ? { text: `${cap(a.a.replace(/[.!]+$/, ''))}: you told me ${quote(a.said)}.`, why: 'From what you told me to do.' } : null;
 }
 
 // ---------------------------------------------------------------- causes
 
-const FORWARD = /^what\s+(?:happens|will\s+happen|would\s+happen|could\s+happen|can\s+happen|might\s+happen|happened)\s+(?:if|when|once|after)\s+(.+)$|^what\s+(?:can|could|does|will|would|might|may|do)\s+(.+?)\s+(?:lead\s+to|cause|result\s+in|trigger|bring\s+about)$|^what\s+(?:are|is)\s+the\s+(?:effects?|results?|consequences?)\s+of\s+(.+)$/i;
+const FORWARD = /^what\s+(?:happens|will\s+happen|would\s+happen|could\s+happen|can\s+happen|might\s+happen|happened)\s+(?:to\s+(.+?)\s+)?(?:if|when|once|after|in\s+case)\s+(.+)$|^what\s+(?:can|could|does|will|would|might|may|do)\s+(.+?)\s+(?:lead\s+to|cause|result\s+in|trigger|bring\s+about|bring|make)(?:\s+.*)?$|^what\s+(?:are|is)\s+the\s+(?:effects?|results?|consequences?)\s+of\s+(.+)$|^(?:if|when|once|in\s+case(?:\s+of)?|should)\s+(.+?),\s*(?:what|how)\b.*$/i;
 const BACK = /\b(?:why|cause[sd]?|reason|investigate|check|look\s+at|look\s+for|inspect|suspect|diagnose|examine|to\s+blame|explains?)\b/i;
 
+/** the causes that follow from a condition, in order: those it meets, then what their effects lead to */
+function follow(b: Book, cond: string[]): Cause[] {
+  const chain = b.causes.filter(c => covers(c.c, cond));
+  for (let i = 0; i < chain.length && chain.length < 6; i++) for (const c of b.causes) if (!chain.includes(c) && covers(c.c, chain[i].e)) chain.push(c);
+  return chain;
+}
 function causes(b: Book, t: string): Answer | null {
   if (!b.causes.length) return null;
   const w = world(b);
   const fwd = FORWARD.exec(t);
   if (fwd) {
-    const cond = fwd[1] ?? fwd[2] ?? fwd[3];
+    const cond = [fwd[1], fwd[2], fwd[3], fwd[4], fwd[5]].filter(Boolean).join(' ');
     const owner = /^(\p{Lu}[\p{L}\d]*(?:\s+\p{Lu}[\p{L}\d]*)*)'s\b/u.exec(cond)?.[1];
-    const q = stems(cond).filter(x => !owner || x !== stem(owner));
-    const first = b.causes.filter(c => within(c.c, q));
-    if (!first.length) return null;
-    /* and what each effect leads to in turn */
-    const chain: Cause[] = [...first];
-    for (let i = 0; i < chain.length && chain.length < 6; i++) for (const c of b.causes) if (!chain.includes(c) && within(c.c, chain[i].e)) chain.push(c);
+    const q = content(cond).filter(x => !owner || x !== owner.toLowerCase());
+    const chain = follow(b, q);
+    if (!chain.length) return null;
+    const first = chain.filter(c => covers(c.c, q));
     const effects = [...new Set(chain.map(c => c.es.replace(/[.!]+$/, '')))];
     let tie = '';
     if (owner) {
-      const o = key([owner]);
-      const link = derived(w, o).find(p => p.fact.relation !== 'isa' && first.some(c => c.c.some(x => p.fact.args[1].split(' ').map(stem).includes(x))));
+      const link = derived(w, key([owner])).find(p => p.fact.relation !== 'isa' && first.some(c => c.c.some(x => p.fact.args[1].split(' ').some(y => same(x, y)))));
       if (link) tie = `, and ${say(w, link, owner)}${link.given ? '' : ` (${list(because(w, link).filter(c => c.q === 'one').map(c => quote(c.said)))})`}`;
     }
     const text = `${cap(effects.length > 1 ? `${effects[0]}, and then ${list(effects.slice(1))}` : effects[0])}: ${list(chain.map(c => quote(c.said)))}${tie}.`;
     return { text, why: 'Followed the causes you taught me.' };
   }
+  /* "could the mist lead to a rash?": a chain from what is named to what is asked */
+  const yn = /^(?:can|could|does|do|will|would|might|may|is|are)\s+(.+?)\s+(?:lead\s+to|cause|result\s+in|bring|give|make|trigger)\s+(.+)$/i.exec(t)
+    ?? /^(?:can|could|does|do|will|would|might|may)\s+(.+?)\s+(\S+(?:\s+\S+)?)$/i.exec(t);
+  if (yn) {
+    const chain = follow(b, content(yn[1]));
+    const target = content(yn[2]);
+    const end = chain.findIndex(c => target.length && covers(target, c.e));
+    if (end >= 0) {
+      const used = chain.slice(0, end + 1);
+      const no = /\b(?:not|never|no|doesn't|don't|cannot|can't|won't)\b/i.test(chain[end].es);
+      return { text: `${no ? 'No' : 'Yes, it can'}: ${list(used.map(c => quote(c.said)))}.`, why: 'Followed the causes you taught me.' };
+    }
+    if (yn[0].match(/\b(?:lead\s+to|cause|result\s+in|trigger)\b/i) && chain.length) return null;
+  }
   if (!BACK.test(t)) return null;
-  const q = stems(t);
-  const hits = b.causes.filter(c => within(c.e, q));
+  const q = content(t);
+  const hits = b.causes.filter(c => covers(c.e, q));
   if (!hits.length) return null;
   /* and what each cause comes from in turn */
-  const deeper = b.causes.filter(c => !hits.includes(c) && hits.some(h => within(h.c, c.e)));
+  const deeper = b.causes.filter(c => !hits.includes(c) && hits.some(h => covers(h.c, c.e)));
   const owner = /\b(?:if|when|does|did|would|is)\s+(\p{Lu}[\p{L}\d]*)/u.exec(clean(t))?.[1];
   const look = (c: Cause) => {
+    const that = /^(?:a|an|the)?\s*(.+?)\s+(?:that|which|who)\s+(.+)$/i.exec(c.cs);
+    if (that) return `whether the ${that[1]} ${that[2]}`;
     const ws = c.cs.replace(/^(?:a|an|the)\s+/i, '').split(' ');
     if (owner && ws.length === 2 && /ed$/i.test(ws[0])) return `whether ${owner}'s ${ws[1]} is ${ws[0]}`;
     return c.cs.replace(/^(?:a|an|the)\s+/i, '');
   };
   const only = hits.length === 1 ? ` It's the only cause of that you've taught me, so it's where I'd start, not a certainty.` : '';
   const more = deeper.length ? ` ${cap(list(deeper.map(c => quote(c.said))))}.` : '';
-  const lead = /\b(?:investigate|check|look|inspect|examine|suspect|diagnose)\b/i.test(t) ? `I'd check ${list(hits.map(look))}` : `Most likely ${list(hits.map(c => c.cs.replace(/^(?:a|an|the)\s+/i, (x) => x.toLowerCase())))}`;
+  const lead = /\b(?:investigate|check|look|inspect|examine|suspect|diagnose)\b/i.test(t) ? `I'd check ${list(hits.map(look))}` : `Most likely ${list(hits.map(c => c.cs.replace(/^(?:a|an|the)\s+/i, x => x.toLowerCase())))}`;
   return { text: `${lead}: you taught me ${list(hits.map(c => quote(c.said)))}.${more}${only}`, why: 'Worked back from the effect to the causes you taught me.' };
 }
 
 // ---------------------------------------------------------------- facts and rules
 
-function claims(b: Book, t: string): Answer | null {
+function claims(b: Book, t0: string): Answer | null {
   if (!b.claims.length) return null;
   const names = known(b);
+  let t = t0;
   let m: RegExpExecArray | null;
-  /* "what does Alpha need (to operate)?", "what does Kel run on?" */
-  if ((m = /^(?:what|which(?:\s+\w+)?)\s+(does|do|did|can|could|must|should|will|would)\s+(.+)$/i.exec(t))) {
-    const rest = toks(m[2]);
+  /* "is it true that every glimmet can swim?": judged as the claim it names */
+  const judged = /^(?:is\s+it\s+true\s+that|do\s+you\s+think\s+(?:that\s+)?|would\s+you\s+say\s+(?:that\s+)?|is\s+it\s+the\s+case\s+that)\s+(.+)$/i.exec(t);
+  if (judged) {
+    const c = readClaim(judged[1], judged[1], 0)[0];
+    if (!c) return null;
+    const aux = c.v === 'isa' || c.v === 'be' ? 'is' : /^can /.test(c.v) ? 'can' : 'does';
+    const verb = c.v === 'isa' ? `a ${c.o}` : c.v === 'be' ? c.os : `${bare(c.v)} ${c.os}`;
+    const r = claims(b, `${aux} ${c.q === 'all' ? 'every ' : ''}${c.ss} ${verb}`);
+    return r && c.neg ? { ...r, text: r.text.replace(/^Yes\b/, 'No').replace(/^No\b(?!:)/, 'Yes') } : r;
+  }
+  t = t.replace(/\b(?:is|are)\s+(not\s+)?(?:able|allowed|permitted)\s+to\b/gi, (_x, n: string | undefined) => n ? 'cannot' : 'can');
+  /* "what kind of place is Quillfen?": what kind it is */
+  if ((m = /^what\s+(?:kind|sort|type)\s+of\s+(?:\w+\s+)?(?:is|are)\s+(.+)$/i.exec(t))) {
+    const s = subjectAt(m[1].split(' '), names);
+    if (!s) return null;
+    const kind = s.generic && isKind(b, s.k);
+    const w = world(b, kind ? [{ k: s.k }] : []);
+    const isa = derived(w, kind ? `#${s.k}` : s.k).filter(p => p.fact.relation === 'isa' && p.fact.args[1] !== s.k);
+    if (!isa.length) return null;
+    return { text: `${cap(say(w, isa[0], display(names, s.k, kind)))}. ${how(w, isa[0])}`, why: 'Told.' };
+  }
+  /* "what does Alpha need (to operate)?", "what does Kel run on?", "which season does thrumweed bloom in?" */
+  if ((m = /^(?:what|which(?:\s+\w+)?|when|where|how\s+(?:much|many|often|long))\s+(does|do|did|can|could|must|should|will|would)\s+(.+)$/i.exec(t))) {
+    const rest = m[2].split(' ');
     const s = subjectAt(rest, names);
     if (!s || rest.length <= s.n) return null;
     const kind = s.generic && isKind(b, s.k);
     const id = kind ? `#${s.k}` : s.k;
-    const w = world(b, kind ? [s.k] : []);
+    const w = world(b, kind ? [{ k: s.k, props: s.props }] : []);
     const v = relKey(MODAL.has(m[1].toLowerCase()) ? m[1].toLowerCase() : '', lemma(rest[s.n]));
     const after = rest.slice(s.n + 1);
     const to = after.findIndex(x => /^to$/i.test(x));
     const purpose = to >= 0 && after[to + 1] ? lemma(after[to + 1]) : '';
     const name = display(names, s.k, kind);
     const hits = derived(w, id).filter(p => !p.fact.relation.startsWith('!') && relEq(p.fact.relation, v));
-    const fit = hits.filter(p => { const c = p.rule ? w.rules.get(p.rule) : w.given.get(`${p.fact.relation}(${p.fact.args.join(',')})`); return !purpose || !c?.why || c.why === purpose; });
+    const fit = hits.filter(p => { const c = claimOf(w, p); return !purpose || !c?.why || c.why === purpose; });
     if (!fit.length) return { text: `I don't know. You haven't told me that about ${name}.`, why: 'Nothing taught answers it.' };
     const p = fit[fit.length - 1];
     return { text: `${cap(fit.map(x => say(w, x, name)).join('; '))}. ${how(w, p)}`, why: p.given ? 'Told.' : 'Worked out from what you taught.' };
   }
   /* "what is Alpha?", "tell me about Alpha", "what do you know about Zerons?" */
   if ((m = /^(?:what\s+(?:is|are)|who\s+is|tell\s+me\s+about|what\s+do\s+you\s+know\s+about|describe)\s+(.+)$/i.exec(t))) {
-    const s = subjectAt(toks(m[1]), names);
-    if (!s || s.n !== toks(m[1]).length) return null;
+    const ws = m[1].split(' ');
+    const s = subjectAt(ws, names);
+    if (!s || s.n !== ws.length) return null;
     const kind = s.generic && isKind(b, s.k);
-    const w = world(b, kind ? [s.k] : []);
+    const w = world(b, kind ? [{ k: s.k, props: s.props }] : []);
     const name = display(names, s.k, kind);
     const all = derived(w, kind ? `#${s.k}` : s.k).filter(p => !(kind && p.fact.relation === 'isa' && p.fact.args[1] === s.k));
     if (!all.length) return null;
@@ -504,9 +760,9 @@ function claims(b: Book, t: string): Answer | null {
   const n = s.n + (all ? 1 : 0);
   const kind = (s.generic || all) && isKind(b, s.k);
   const id = kind ? `#${s.k}` : s.k;
-  const w = world(b, kind ? [s.k] : []);
+  const w = world(b, kind ? [{ k: s.k, props: s.props }] : []);
   const name = display(names, s.k, kind);
-  const pred = rest.slice(n);
+  const pred = rest.slice(n).filter(x => !SKIP.has(x.toLowerCase()));
   if (!pred.length) return null;
   let v: string, o: string, without = '';
   if (BE.has(aux)) {
@@ -514,20 +770,20 @@ function claims(b: Book, t: string): Answer | null {
     const not = /^not$/i.test(p[0]); if (not) p = p.slice(1);
     if (/^(?:a|an)$/i.test(p[0]) && p.length > 1) { v = 'isa'; o = key(p.slice(1)); }
     else if (p.length === 1 && plural(p[0]) && all) { v = 'isa'; o = key(p); }
-    else { v = 'be'; o = key(p); }
+    else { v = 'be'; o = key(p.filter((x, i) => !(i === 0 && /^(?:in|on|at|near|from|by)$/i.test(x)) || p.length === 1)); }
   } else {
     const vb = lemma(pred[0]);
     v = relKey(MODAL.has(aux) ? aux : '', vb);
     const tail = pred.slice(1);
     const wo = tail.findIndex(x => /^without$/i.test(x));
     if (wo >= 0) { without = key(tail.slice(wo + 1)); o = key(tail.slice(0, wo)); }
-    else o = key(tail.filter((x, i) => !(i === 0 && /^(?:on|in|at|to|with|from|into|through|by|for)$/i.test(x))));
+    else o = key(tail.filter((x, i) => !(i === 0 && /^(?:on|in|at|to|with|from|into|through|by|for|during|across|around)$/i.test(x))));
   }
   const why = (p: Proof) => p.given ? 'Told.' : 'Worked out from what you taught.';
   /* "can Alpha operate without a crystal?": what it needs for that */
   if (without) {
     const purpose = lemma(pred[0]);
-    const need = derived(w, id).find(p => !p.fact.relation.startsWith('!') && objEq(p.fact.args[1], without) && (() => { const c = p.rule ? w.rules.get(p.rule) : w.given.get(`${p.fact.relation}(${p.fact.args.join(',')})`); return c?.why === purpose || bare(p.fact.relation) === 'require'; })());
+    const need = derived(w, id).find(p => !p.fact.relation.startsWith('!') && objEq(p.fact.args[1], without) && (() => { const c = claimOf(w, p); return c?.why === purpose || bare(p.fact.relation) === 'require'; })());
     if (need) return { text: `No. ${cap(say(w, need, name))}. ${how(w, need)}`, why: why(need) };
     return { text: `I don't know. You haven't told me that ${name} needs anything to ${purpose}.`, why: 'Nothing taught answers it.' };
   }
@@ -539,9 +795,9 @@ function claims(b: Book, t: string): Answer | null {
     const lim = limits([s.k]).filter(c => !c.neg);
     if (lim.length) return { text: `No. You told me ${quote(lim[0].said)}.`, why: 'Told.' };
     if (no.length) return { text: `No. ${how(w, no[0])}`, why: why(no[0]) };
-    const rule = b.claims.find(c => c.q === 'all' && c.s === s.k && (c.v === v || relEq(c.v, v)) && objEq(c.o, o) && !c.neg);
+    const rule = b.claims.find(c => c.q === 'all' && c.s === s.k && !c.r?.length && (c.v === v || relEq(c.v, v)) && objEq(c.o, o) && !c.neg);
     if (rule || yes.length) return { text: `Yes${rule ? `: you told me ${quote(rule.said)}.` : `. ${how(w, yes[0])}`}`, why: 'Told.' };
-    return { text: `I don't know. You haven't told me whether every ${names.get(s.k)} ${v === 'be' ? `is ${o}` : `does that`}.`, why: 'Nothing taught answers it.' };
+    return { text: `I don't know. You haven't told me whether every ${names.get(s.k)} ${v === 'be' ? `is ${o}` : 'does that'}.`, why: 'Nothing taught answers it.' };
   }
   if (yes.length && no.length) {
     if (yes.some(p => no.every(q => beats(w, p, q)))) return { text: `Yes. ${how(w, yes.find(p => no.every(q => beats(w, p, q)))!)}`, why: 'The more particular of two things you taught.' };
@@ -572,4 +828,38 @@ function claims(b: Book, t: string): Answer | null {
   if (!names.has(s.k)) return null;
   const what = kinds.filter(k => k !== s.k).map(k => names.get(k) ?? k);
   return { text: `I don't know. ${what.length && !kind ? `You've told me ${name} is a ${what[0]}, but not that.` : `You haven't told me that about ${name}.`}`, why: 'Nothing taught answers it.' };
+}
+
+// ---------------------------------------------------------------- the sentence that answers best
+
+/** No structure fits: the taught (or worked-out) sentence whose words cover the question best, quoted as it was said.
+ *  Never a yes or a no from a match alone: for a yes-or-no question it says it isn't sure and shows what it has. */
+function recall(b: Book, t: string, full: string): Answer | null {
+  const q = content(t);
+  if (!q.length) return null;
+  /* the names the question uses ("Beta", "Haldry") must all be in the sentence: a sentence about something else is no answer */
+  const proper = toks(full).filter((x, i) => i > 0 && /^\p{Lu}/u.test(x) && x !== 'I').map(x => x.toLowerCase().replace(/'s$/, ''));
+  const names = known(b);
+  const lines: { text: string; how: string }[] = [];
+  for (const c of [...b.claims, ...b.causes, ...b.advice, ...b.steps, ...b.prefs]) lines.push({ text: quote(c.said), how: 'You told me' });
+  /* what follows for the things the question names: "a glimmet is covered in grey scales" */
+  const ws = toks(t);
+  for (let i = 0; i < ws.length; i++) {
+    const s = subjectAt(ws.slice(i), names);
+    if (!s) continue;
+    const kind = s.generic && isKind(b, s.k);
+    const w = world(b, kind ? [{ k: s.k, props: s.props }] : []);
+    const name = display(names, s.k, kind);
+    for (const p of derived(w, kind ? `#${s.k}` : s.k)) if (!p.given && p.fact.relation !== 'isa') lines.push({ text: say(w, p, name), how: `I worked out from what you taught that` });
+    break;
+  }
+  const scored = lines.map(l => {
+    const have = content(l.text);
+    const hit = q.filter(x => have.some(h => same(x, h))).length;
+    return { l, hit, extra: have.length - hit };
+  }).filter(x => x.hit >= 2 && x.hit >= Math.ceil(q.length * 0.6) && proper.every(p => content(x.l.text).some(h => same(p, h)))).sort((x, y) => y.hit - x.hit || x.extra - y.extra);
+  if (!scored.length) return null;
+  const best = scored[0].l;
+  const yn = /^(?:does|do|did|can|could|is|are|must|will|would|should|has|have|was|were)\b/i.test(t);
+  return { text: `${yn ? 'I\'m not sure. ' : ''}${best.how} ${best.text}.`, why: 'The closest thing you taught.' };
 }
