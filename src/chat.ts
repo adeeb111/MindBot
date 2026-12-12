@@ -227,7 +227,7 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
     const T = await import('./talk'), who = /^\s*(?:who\s+is|who's|what\s+does)\s+(\p{Lu}[\p{L}'-]+)(?:\s+do)?\s*\??\s*$/u.exec(text);
     if (who) return { ...r, kind: 'say', text: `I don't know ${who[1]}. You haven't told me about them.` };
     const none = !(await src.docs().catch(() => [])).length;
-    if (!T.techy(text) && !/\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|tell|show|find|give|list)\b/i.test(text) && text.trim().split(/\s+/).length <= 20) return { ...r, kind: 'say', text: 'Okay. If you want me to keep that, say "remember …".' };
+    if (!T.techy(text) && !/\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|tell|show|find|give|list|define|explain|describe)\b/i.test(text) && text.trim().split(/\s+/).length <= 20) return { ...r, kind: 'say', text: 'Okay. If you want me to keep that, say "remember …".' };
     if (!T.techy(text) && /\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would)\b/i.test(text)) return { ...r, text: none ? 'I don\'t know that. I only know what you tell me and what\'s in the files you add.' : 'I don\'t know that, and it isn\'t in your files.' };
   }
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
@@ -317,6 +317,15 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
           note(`Your files disagree about "${ask[1]}": ${its.length} different values. All shown, none picked.`);
           return { kind: 'answer', text: `Your files disagree: ${its.map(f => `${f.file} says ${f.o}`).join(', and ')}.${its[0].source.from === 'file' && (its[0].source as { ver?: number }).ver !== (its[1].source as { ver?: number }).ver ? ` ${its[0].file} is the newer file.` : ''}`, cites: its.map(f => ({ path: (f.source as { path: string }).path, name: f.file, where: (f.source as { where: string }).where })), from: 'files', fixed: [], state: 'closest' } as Reply;
         }
+      }
+    }
+    /* money and documents worked out exactly: tax on a price or out of a total, and when a bill is due (documents.ts) */
+    { const D = await import('./documents');
+      const tx = D.taxAnswer(t); if (tx) { note('Worked out exactly; a tax rate is never assumed.'); return { kind: 'say', text: tx }; }
+      if (/\b(?:due|overdue|late)\b/i.test(t)) {
+        (await import('./store')).sync(await src.docs().catch(() => []));
+        const du = D.dueAnswer(t, src.now ?? new Date());
+        if (du) { note('The due date is the file\'s own; the days are counted from today on this device\'s clock.'); return { kind: 'answer', text: du.text, cites: du.cites.map(c => ({ path: c.source.from === 'file' ? c.source.path : '', name: c.file, where: c.source.from === 'file' ? c.source.where : '' })), from: 'files', fixed: [], state: 'verified' } as Reply; }
       }
     }
     if (/\b(?:pay|paid)\b/i.test(t)) { const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text }))); const pd = lines.length ? R.paidOf(t, lines) : null; if (pd) { note('Paid only when a file says so; a bill alone is not a payment.'); return { kind: 'answer', text: pd.text, cites: pd.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; } }

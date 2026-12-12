@@ -14,7 +14,10 @@ Patch releases fix facts. A fixed fact may get a new id, because ids come from t
 Releases that add facts within 1.1 (each package stays under the 480-fact limit):
   maths 1.1.2: squares and square roots to 20, cubes of 11 and 12, factorials to 6, 496 is perfect.
   science 1.1.2: fourteen more elements with their symbols and atomic numbers.
-  geography 1.1.1: eight more countries with their capitals and continents."""
+  geography 1.1.1: eight more countries with their capitals and continents.
+New packages:
+  documents 1.0.0: kinds of everyday documents, what each holds, short forms, opposites, uses and plain meanings
+    (Canada first, Bangladesh where it differs); written for PDFBrick and the other apps' Ask."""
 import json, os
 
 def pkg(id, title, domain, facts, deps=(), meanings=(), release="1.1.0", language=()):
@@ -734,6 +737,77 @@ for country, capital, cont in [("afghanistan", "kabul", "asia"), ("malaysia", "k
                                ("libya", "tripoli", "africa"), ("belize", "belmopan", "north-america")]:
     geo += [("member", country, "country"), ("capital-of", capital, country), ("located-in", country, cont)]
 
+
+# ---------------------------------------------------------------- documents and money (PDFBrick's part)
+# What everyday documents are, what each one holds, what their words mean and what they are for; Canada first, with
+# Bangladesh where it differs. Kinds of documents, their parts, short forms, opposites, uses and plain meanings.
+DOC_KINDS = {
+  "financial-document": ["invoice", "receipt", "bill", "bank-statement", "credit-card-statement", "quote", "estimate",
+                         "purchase-order", "credit-note", "debit-note", "pay-stub", "pay-slip", "tax-return", "tax-slip", "budget", "expense-report"],
+  "legal-document": ["contract", "lease", "will", "power-of-attorney", "deed", "non-disclosure-agreement", "terms-of-service", "warranty"],
+  "identity-document": ["passport", "drivers-licence", "birth-certificate", "national-id-card", "permanent-resident-card", "visa"],
+  "insurance-document": ["insurance-policy", "insurance-claim", "certificate-of-insurance"],
+  "work-document": ["resume", "cover-letter", "offer-letter", "employment-letter", "reference-letter", "timesheet", "report", "memo", "meeting-minutes"],
+}
+docs = []
+for kind, members in DOC_KINDS.items():
+    docs += [("member", m, kind) for m in members] + [("subclass", kind, "document")]
+docs += [("subclass", "lease", "contract"), ("subclass", "non-disclosure-agreement", "contract"), ("subclass", "bill", "invoice"),
+         ("subclass", "pay-slip", "pay-stub"), ("subclass", "estimate", "quote")]
+DOC_PARTS = {
+  "invoice": ["invoice-number", "invoice-date", "due-date", "seller", "buyer", "line-items", "subtotal", "tax", "total", "amount-due", "payment-terms"],
+  "receipt": ["date-of-purchase", "seller", "items", "total", "amount-paid", "payment-method"],
+  "pay-stub": ["pay-period", "gross-pay", "deductions", "net-pay", "year-to-date-totals", "employer", "employee"],
+  "lease": ["landlord", "tenant", "rent", "security-deposit", "term", "start-date", "end-date", "rules"],
+  "insurance-policy": ["policy-number", "insured", "premium", "deductible", "coverage", "coverage-limit", "exclusions", "policy-period"],
+  "bank-statement": ["account-number", "statement-period", "opening-balance", "closing-balance", "deposits", "withdrawals", "fees"],
+  "quote": ["price", "valid-until", "scope-of-work", "seller"],
+  "contract": ["parties", "terms", "signatures", "start-date", "end-date", "termination-clause"],
+  "passport": ["passport-number", "nationality", "date-of-birth", "issue-date", "expiry-date", "photo"],
+  "resume": ["contact-details", "work-experience", "education", "skills"],
+}
+for doc, parts in DOC_PARTS.items():
+    docs += [("part-of", p, doc) for p in parts]
+docs += [("stands-for", a, b) for a, b in [
+  ("po", "purchase-order"), ("apr", "annual-percentage-rate"), ("ytd", "year-to-date"),
+  ("gst", "goods-and-services-tax"), ("hst", "harmonized-sales-tax"), ("pst", "provincial-sales-tax"), ("qst", "quebec-sales-tax"),
+  ("vat", "value-added-tax"), ("cpp", "canada-pension-plan"), ("ei", "employment-insurance"), ("cra", "canada-revenue-agency"),
+  ("rrsp", "registered-retirement-savings-plan"), ("tfsa", "tax-free-savings-account"), ("resp", "registered-education-savings-plan"),
+  ("sin", "social-insurance-number"), ("nsf", "non-sufficient-funds"), ("eft", "electronic-funds-transfer"), ("pad", "pre-authorized-debit"),
+  ("iban", "international-bank-account-number"), ("swift", "society-for-worldwide-interbank-financial-telecommunication"),
+  ("nda", "non-disclosure-agreement"), ("tos", "terms-of-service"), ("cv", "curriculum-vitae"), ("eta", "estimated-time-of-arrival"),
+  ("asap", "as-soon-as-possible"), ("fyi", "for-your-information"), ("tbd", "to-be-determined"),
+  ("cod", "cash-on-delivery"), ("pin", "personal-identification-number"),
+  ("tin", "taxpayer-identification-number"), ("nbr", "national-board-of-revenue"), ("bin", "business-identification-number")]]
+docs += [("opposite", a, b) for a, b in [("gross", "net"), ("debit", "credit"), ("income", "expense"), ("asset", "liability"),
+  ("deposit", "withdrawal"), ("paid", "unpaid"), ("buyer", "seller"), ("landlord", "tenant"), ("employer", "employee"),
+  ("profit", "loss"), ("refund", "charge"), ("signed", "unsigned"), ("original", "copy"), ("draft", "final")]]
+docs += [("used-for", a, b) for a, b in [
+  ("invoice", "asking-to-be-paid"), ("receipt", "proving-a-payment"), ("quote", "giving-a-price-before-the-work"),
+  ("purchase-order", "ordering-from-a-seller"), ("credit-note", "lowering-what-is-owed-on-an-invoice"),
+  ("pay-stub", "showing-what-you-earned-and-what-was-taken-off"), ("bank-statement", "listing-money-in-and-out-of-an-account"),
+  ("lease", "renting-a-home-or-space"), ("contract", "setting-what-each-side-agrees-to-do"), ("warranty", "fixing-or-replacing-a-faulty-product"),
+  ("insurance-policy", "paying-for-losses-it-covers"), ("tax-return", "telling-the-government-your-income-and-tax"),
+  ("resume", "applying-for-a-job"), ("cover-letter", "introducing-yourself-for-a-job"), ("power-of-attorney", "letting-someone-act-for-you"),
+  ("will", "saying-who-gets-what-after-you-die"), ("passport", "travelling-between-countries"), ("timesheet", "recording-hours-worked"),
+  ("pdf", "sharing-a-document-that-looks-the-same-everywhere"), ("signature", "agreeing-to-a-document"), ("notary", "witnessing-signatures")]]
+docs += [("means", a, b) for a, b in [
+  ("amount-due", "what-is-still-owed"), ("balance", "what-is-left-after-payments"), ("subtotal", "the-total-before-tax-and-fees"),
+  ("gross-pay", "pay-before-anything-is-taken-off"), ("net-pay", "pay-after-tax-and-deductions"), ("deduction", "an-amount-taken-off"),
+  ("premium", "what-you-pay-for-insurance"), ("deductible", "what-you-pay-yourself-before-insurance-pays"),
+  ("coverage-limit", "the-most-insurance-will-pay"), ("exclusion", "something-a-policy-does-not-cover"),
+  ("security-deposit", "money-held-against-damage-or-unpaid-rent"), ("due-date", "the-last-day-to-pay-without-being-late"),
+  ("overdue", "not-paid-by-the-due-date"), ("late-fee", "a-charge-for-paying-after-the-due-date"), ("interest", "a-charge-for-borrowing-money"),
+  ("principal", "the-amount-borrowed-before-interest"), ("prorated", "charged-only-for-the-part-of-the-period-used"),
+  ("refund", "money-paid-back"), ("chargeback", "a-payment-reversed-by-the-bank"), ("arrears", "payments-that-are-late-and-still-owed"),
+  ("invoice-number", "the-number-that-names-one-invoice"), ("payment-terms", "when-and-how-an-invoice-must-be-paid"),
+  ("expiry-date", "the-last-day-it-is-valid"), ("valid-until", "the-last-day-an-offer-holds"), ("term", "how-long-an-agreement-lasts"),
+  ("tenant", "the-person-who-rents"), ("landlord", "the-person-who-rents-it-out"), ("guarantor", "someone-who-pays-if-you-cannot"),
+  ("lien", "a-claim-on-property-until-a-debt-is-paid"), ("void", "of-no-effect"), ("draft", "not-yet-final"),
+  ("version", "one-state-of-a-document-over-time"), ("redact", "hide-private-parts-of-a-document-for-good"),
+  ("watermark", "faint-text-or-image-over-a-page"), ("ocr", "reading-text-from-a-picture-of-a-page"),
+  ("net-30", "payment-due-30-days-after-the-invoice-date")]]
+
 os.makedirs("education", exist_ok=True)
 packages = [
     pkg("foundations-maths", "Numbers, shapes and measures", "maths", F(maths), release="1.1.2"),
@@ -744,6 +818,7 @@ packages = [
     pkg("foundations-computing", "Hardware, software, data and units", "computing", F(computing), ["foundations-maths"]),
     pkg("foundations-common-sense", "Everyday knowledge", "common-sense", F(common), release="1.1.1"),
     pkg("foundations-english", "English sentences with their meanings", "english", [], release="1.0.1", language=english),
+    pkg("foundations-documents", "Everyday documents, money words and what they mean", "documents", F(docs), release="1.0.0"),
 ]
 for p in packages:
     with open(f"education/{p['id']}.json", "w") as f: json.dump(p, f, indent=1); f.write("\n")

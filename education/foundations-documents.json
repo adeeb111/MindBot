@@ -1,0 +1,2238 @@
+{
+ "format": "mindbot-education",
+ "version": 1,
+ "id": "foundations-documents",
+ "release": "1.0.0",
+ "title": "Everyday documents, money words and what they mean",
+ "domain": "documents",
+ "licence": "CC0-1.0",
+ "provenance": {
+  "author": "MindBot project",
+  "sources": [
+   "Common knowledge, written for MindBot"
+  ]
+ },
+ "dependencies": [],
+ "facts": [
+  {
+   "id": "member-invoice-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "invoice",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-receipt-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "receipt",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-bill-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "bill",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-bank-statement-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "bank-statement",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-credit-card-statement-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "credit-card-statement",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-quote-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "quote",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-estimate-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "estimate",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-purchase-order-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "purchase-order",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-credit-note-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "credit-note",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-debit-note-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "debit-note",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-pay-stub-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "pay-stub",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-pay-slip-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "pay-slip",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-tax-return-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tax-return",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-tax-slip-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "tax-slip",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-budget-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "budget",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "member-expense-report-financial-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "expense-report",
+     "financial-document"
+    ]
+   }
+  },
+  {
+   "id": "subclass-financial-document-document",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "financial-document",
+     "document"
+    ]
+   }
+  },
+  {
+   "id": "member-contract-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "contract",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "member-lease-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "lease",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "member-will-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "will",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "member-power-of-attorney-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "power-of-attorney",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "member-deed-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "deed",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "member-non-disclosure-agreement-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "non-disclosure-agreement",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "member-terms-of-service-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "terms-of-service",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "member-warranty-legal-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "warranty",
+     "legal-document"
+    ]
+   }
+  },
+  {
+   "id": "subclass-legal-document-document",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "legal-document",
+     "document"
+    ]
+   }
+  },
+  {
+   "id": "member-passport-identity-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "passport",
+     "identity-document"
+    ]
+   }
+  },
+  {
+   "id": "member-drivers-licence-identity-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "drivers-licence",
+     "identity-document"
+    ]
+   }
+  },
+  {
+   "id": "member-birth-certificate-identity-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "birth-certificate",
+     "identity-document"
+    ]
+   }
+  },
+  {
+   "id": "member-national-id-card-identity-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "national-id-card",
+     "identity-document"
+    ]
+   }
+  },
+  {
+   "id": "member-permanent-resident-card-identity-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "permanent-resident-card",
+     "identity-document"
+    ]
+   }
+  },
+  {
+   "id": "member-visa-identity-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "visa",
+     "identity-document"
+    ]
+   }
+  },
+  {
+   "id": "subclass-identity-document-document",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "identity-document",
+     "document"
+    ]
+   }
+  },
+  {
+   "id": "member-insurance-policy-insurance-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "insurance-policy",
+     "insurance-document"
+    ]
+   }
+  },
+  {
+   "id": "member-insurance-claim-insurance-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "insurance-claim",
+     "insurance-document"
+    ]
+   }
+  },
+  {
+   "id": "member-certificate-of-insurance-insurance-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "certificate-of-insurance",
+     "insurance-document"
+    ]
+   }
+  },
+  {
+   "id": "subclass-insurance-document-document",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "insurance-document",
+     "document"
+    ]
+   }
+  },
+  {
+   "id": "member-resume-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "resume",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-cover-letter-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "cover-letter",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-offer-letter-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "offer-letter",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-employment-letter-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "employment-letter",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-reference-letter-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "reference-letter",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-timesheet-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "timesheet",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-report-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "report",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-memo-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "memo",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "member-meeting-minutes-work-document",
+   "atom": {
+    "relation": "member",
+    "args": [
+     "meeting-minutes",
+     "work-document"
+    ]
+   }
+  },
+  {
+   "id": "subclass-work-document-document",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "work-document",
+     "document"
+    ]
+   }
+  },
+  {
+   "id": "subclass-lease-contract",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "lease",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "subclass-non-disclosure-agreement-contract",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "non-disclosure-agreement",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "subclass-bill-invoice",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "bill",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "subclass-pay-slip-pay-stub",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "pay-slip",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "subclass-estimate-quote",
+   "atom": {
+    "relation": "subclass",
+    "args": [
+     "estimate",
+     "quote"
+    ]
+   }
+  },
+  {
+   "id": "part-of-invoice-number-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "invoice-number",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-invoice-date-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "invoice-date",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-due-date-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "due-date",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-seller-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "seller",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-buyer-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "buyer",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-line-items-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "line-items",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-subtotal-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "subtotal",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-tax-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "tax",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-total-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "total",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-amount-due-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "amount-due",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-payment-terms-invoice",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "payment-terms",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "id": "part-of-date-of-purchase-receipt",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "date-of-purchase",
+     "receipt"
+    ]
+   }
+  },
+  {
+   "id": "part-of-seller-receipt",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "seller",
+     "receipt"
+    ]
+   }
+  },
+  {
+   "id": "part-of-items-receipt",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "items",
+     "receipt"
+    ]
+   }
+  },
+  {
+   "id": "part-of-total-receipt",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "total",
+     "receipt"
+    ]
+   }
+  },
+  {
+   "id": "part-of-amount-paid-receipt",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "amount-paid",
+     "receipt"
+    ]
+   }
+  },
+  {
+   "id": "part-of-payment-method-receipt",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "payment-method",
+     "receipt"
+    ]
+   }
+  },
+  {
+   "id": "part-of-pay-period-pay-stub",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "pay-period",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "part-of-gross-pay-pay-stub",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "gross-pay",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "part-of-deductions-pay-stub",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "deductions",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "part-of-net-pay-pay-stub",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "net-pay",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "part-of-year-to-date-totals-pay-stub",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "year-to-date-totals",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "part-of-employer-pay-stub",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "employer",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "part-of-employee-pay-stub",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "employee",
+     "pay-stub"
+    ]
+   }
+  },
+  {
+   "id": "part-of-landlord-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "landlord",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-tenant-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "tenant",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-rent-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "rent",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-security-deposit-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "security-deposit",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-term-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "term",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-start-date-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "start-date",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-end-date-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "end-date",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-rules-lease",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "rules",
+     "lease"
+    ]
+   }
+  },
+  {
+   "id": "part-of-policy-number-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "policy-number",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-insured-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "insured",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-premium-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "premium",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-deductible-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "deductible",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-coverage-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "coverage",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-coverage-limit-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "coverage-limit",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-exclusions-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "exclusions",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-policy-period-insurance-policy",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "policy-period",
+     "insurance-policy"
+    ]
+   }
+  },
+  {
+   "id": "part-of-account-number-bank-statement",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "account-number",
+     "bank-statement"
+    ]
+   }
+  },
+  {
+   "id": "part-of-statement-period-bank-statement",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "statement-period",
+     "bank-statement"
+    ]
+   }
+  },
+  {
+   "id": "part-of-opening-balance-bank-statement",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "opening-balance",
+     "bank-statement"
+    ]
+   }
+  },
+  {
+   "id": "part-of-closing-balance-bank-statement",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "closing-balance",
+     "bank-statement"
+    ]
+   }
+  },
+  {
+   "id": "part-of-deposits-bank-statement",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "deposits",
+     "bank-statement"
+    ]
+   }
+  },
+  {
+   "id": "part-of-withdrawals-bank-statement",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "withdrawals",
+     "bank-statement"
+    ]
+   }
+  },
+  {
+   "id": "part-of-fees-bank-statement",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "fees",
+     "bank-statement"
+    ]
+   }
+  },
+  {
+   "id": "part-of-price-quote",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "price",
+     "quote"
+    ]
+   }
+  },
+  {
+   "id": "part-of-valid-until-quote",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "valid-until",
+     "quote"
+    ]
+   }
+  },
+  {
+   "id": "part-of-scope-of-work-quote",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "scope-of-work",
+     "quote"
+    ]
+   }
+  },
+  {
+   "id": "part-of-seller-quote",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "seller",
+     "quote"
+    ]
+   }
+  },
+  {
+   "id": "part-of-parties-contract",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "parties",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "part-of-terms-contract",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "terms",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "part-of-signatures-contract",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "signatures",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "part-of-start-date-contract",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "start-date",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "part-of-end-date-contract",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "end-date",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "part-of-termination-clause-contract",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "termination-clause",
+     "contract"
+    ]
+   }
+  },
+  {
+   "id": "part-of-passport-number-passport",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "passport-number",
+     "passport"
+    ]
+   }
+  },
+  {
+   "id": "part-of-nationality-passport",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "nationality",
+     "passport"
+    ]
+   }
+  },
+  {
+   "id": "part-of-date-of-birth-passport",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "date-of-birth",
+     "passport"
+    ]
+   }
+  },
+  {
+   "id": "part-of-issue-date-passport",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "issue-date",
+     "passport"
+    ]
+   }
+  },
+  {
+   "id": "part-of-expiry-date-passport",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "expiry-date",
+     "passport"
+    ]
+   }
+  },
+  {
+   "id": "part-of-photo-passport",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "photo",
+     "passport"
+    ]
+   }
+  },
+  {
+   "id": "part-of-contact-details-resume",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "contact-details",
+     "resume"
+    ]
+   }
+  },
+  {
+   "id": "part-of-work-experience-resume",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "work-experience",
+     "resume"
+    ]
+   }
+  },
+  {
+   "id": "part-of-education-resume",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "education",
+     "resume"
+    ]
+   }
+  },
+  {
+   "id": "part-of-skills-resume",
+   "atom": {
+    "relation": "part-of",
+    "args": [
+     "skills",
+     "resume"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-po-purchase-order",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "po",
+     "purchase-order"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-apr-annual-percentage-rate",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "apr",
+     "annual-percentage-rate"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ytd-year-to-date",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ytd",
+     "year-to-date"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-gst-goods-and-services-tax",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "gst",
+     "goods-and-services-tax"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-hst-harmonized-sales-tax",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "hst",
+     "harmonized-sales-tax"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-pst-provincial-sales-tax",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "pst",
+     "provincial-sales-tax"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-qst-quebec-sales-tax",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "qst",
+     "quebec-sales-tax"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-vat-value-added-tax",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "vat",
+     "value-added-tax"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-cpp-canada-pension-plan",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "cpp",
+     "canada-pension-plan"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-ei-employment-insurance",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "ei",
+     "employment-insurance"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-cra-canada-revenue-agency",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "cra",
+     "canada-revenue-agency"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-rrsp-registered-retirement-savings-plan",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "rrsp",
+     "registered-retirement-savings-plan"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-tfsa-tax-free-savings-account",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "tfsa",
+     "tax-free-savings-account"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-resp-registered-education-savings-plan",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "resp",
+     "registered-education-savings-plan"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-sin-social-insurance-number",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "sin",
+     "social-insurance-number"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-nsf-non-sufficient-funds",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "nsf",
+     "non-sufficient-funds"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-eft-electronic-funds-transfer",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "eft",
+     "electronic-funds-transfer"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-pad-pre-authorized-debit",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "pad",
+     "pre-authorized-debit"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-iban-international-bank-account-number",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "iban",
+     "international-bank-account-number"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-swift-society-for-worldwide-interbank-financial-t",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "swift",
+     "society-for-worldwide-interbank-financial-telecommunication"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-nda-non-disclosure-agreement",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "nda",
+     "non-disclosure-agreement"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-tos-terms-of-service",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "tos",
+     "terms-of-service"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-cv-curriculum-vitae",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "cv",
+     "curriculum-vitae"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-eta-estimated-time-of-arrival",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "eta",
+     "estimated-time-of-arrival"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-asap-as-soon-as-possible",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "asap",
+     "as-soon-as-possible"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-fyi-for-your-information",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "fyi",
+     "for-your-information"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-tbd-to-be-determined",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "tbd",
+     "to-be-determined"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-cod-cash-on-delivery",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "cod",
+     "cash-on-delivery"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-pin-personal-identification-number",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "pin",
+     "personal-identification-number"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-tin-taxpayer-identification-number",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "tin",
+     "taxpayer-identification-number"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-nbr-national-board-of-revenue",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "nbr",
+     "national-board-of-revenue"
+    ]
+   }
+  },
+  {
+   "id": "stands-for-bin-business-identification-number",
+   "atom": {
+    "relation": "stands-for",
+    "args": [
+     "bin",
+     "business-identification-number"
+    ]
+   }
+  },
+  {
+   "id": "opposite-gross-net",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "gross",
+     "net"
+    ]
+   }
+  },
+  {
+   "id": "opposite-debit-credit",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "debit",
+     "credit"
+    ]
+   }
+  },
+  {
+   "id": "opposite-income-expense",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "income",
+     "expense"
+    ]
+   }
+  },
+  {
+   "id": "opposite-asset-liability",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "asset",
+     "liability"
+    ]
+   }
+  },
+  {
+   "id": "opposite-deposit-withdrawal",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "deposit",
+     "withdrawal"
+    ]
+   }
+  },
+  {
+   "id": "opposite-paid-unpaid",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "paid",
+     "unpaid"
+    ]
+   }
+  },
+  {
+   "id": "opposite-buyer-seller",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "buyer",
+     "seller"
+    ]
+   }
+  },
+  {
+   "id": "opposite-landlord-tenant",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "landlord",
+     "tenant"
+    ]
+   }
+  },
+  {
+   "id": "opposite-employer-employee",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "employer",
+     "employee"
+    ]
+   }
+  },
+  {
+   "id": "opposite-profit-loss",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "profit",
+     "loss"
+    ]
+   }
+  },
+  {
+   "id": "opposite-refund-charge",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "refund",
+     "charge"
+    ]
+   }
+  },
+  {
+   "id": "opposite-signed-unsigned",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "signed",
+     "unsigned"
+    ]
+   }
+  },
+  {
+   "id": "opposite-original-copy",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "original",
+     "copy"
+    ]
+   }
+  },
+  {
+   "id": "opposite-draft-final",
+   "atom": {
+    "relation": "opposite",
+    "args": [
+     "draft",
+     "final"
+    ]
+   }
+  },
+  {
+   "id": "used-for-invoice-asking-to-be-paid",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "invoice",
+     "asking-to-be-paid"
+    ]
+   }
+  },
+  {
+   "id": "used-for-receipt-proving-a-payment",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "receipt",
+     "proving-a-payment"
+    ]
+   }
+  },
+  {
+   "id": "used-for-quote-giving-a-price-before-the-work",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "quote",
+     "giving-a-price-before-the-work"
+    ]
+   }
+  },
+  {
+   "id": "used-for-purchase-order-ordering-from-a-seller",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "purchase-order",
+     "ordering-from-a-seller"
+    ]
+   }
+  },
+  {
+   "id": "used-for-credit-note-lowering-what-is-owed-on-an-invoice",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "credit-note",
+     "lowering-what-is-owed-on-an-invoice"
+    ]
+   }
+  },
+  {
+   "id": "used-for-pay-stub-showing-what-you-earned-and-what-was-taken",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "pay-stub",
+     "showing-what-you-earned-and-what-was-taken-off"
+    ]
+   }
+  },
+  {
+   "id": "used-for-bank-statement-listing-money-in-and-out-of-an-accou",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "bank-statement",
+     "listing-money-in-and-out-of-an-account"
+    ]
+   }
+  },
+  {
+   "id": "used-for-lease-renting-a-home-or-space",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "lease",
+     "renting-a-home-or-space"
+    ]
+   }
+  },
+  {
+   "id": "used-for-contract-setting-what-each-side-agrees-to-do",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "contract",
+     "setting-what-each-side-agrees-to-do"
+    ]
+   }
+  },
+  {
+   "id": "used-for-warranty-fixing-or-replacing-a-faulty-product",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "warranty",
+     "fixing-or-replacing-a-faulty-product"
+    ]
+   }
+  },
+  {
+   "id": "used-for-insurance-policy-paying-for-losses-it-covers",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "insurance-policy",
+     "paying-for-losses-it-covers"
+    ]
+   }
+  },
+  {
+   "id": "used-for-tax-return-telling-the-government-your-income-and-t",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "tax-return",
+     "telling-the-government-your-income-and-tax"
+    ]
+   }
+  },
+  {
+   "id": "used-for-resume-applying-for-a-job",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "resume",
+     "applying-for-a-job"
+    ]
+   }
+  },
+  {
+   "id": "used-for-cover-letter-introducing-yourself-for-a-job",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "cover-letter",
+     "introducing-yourself-for-a-job"
+    ]
+   }
+  },
+  {
+   "id": "used-for-power-of-attorney-letting-someone-act-for-you",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "power-of-attorney",
+     "letting-someone-act-for-you"
+    ]
+   }
+  },
+  {
+   "id": "used-for-will-saying-who-gets-what-after-you-die",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "will",
+     "saying-who-gets-what-after-you-die"
+    ]
+   }
+  },
+  {
+   "id": "used-for-passport-travelling-between-countries",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "passport",
+     "travelling-between-countries"
+    ]
+   }
+  },
+  {
+   "id": "used-for-timesheet-recording-hours-worked",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "timesheet",
+     "recording-hours-worked"
+    ]
+   }
+  },
+  {
+   "id": "used-for-pdf-sharing-a-document-that-looks-the-same-everywhe",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "pdf",
+     "sharing-a-document-that-looks-the-same-everywhere"
+    ]
+   }
+  },
+  {
+   "id": "used-for-signature-agreeing-to-a-document",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "signature",
+     "agreeing-to-a-document"
+    ]
+   }
+  },
+  {
+   "id": "used-for-notary-witnessing-signatures",
+   "atom": {
+    "relation": "used-for",
+    "args": [
+     "notary",
+     "witnessing-signatures"
+    ]
+   }
+  },
+  {
+   "id": "means-amount-due-what-is-still-owed",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "amount-due",
+     "what-is-still-owed"
+    ]
+   }
+  },
+  {
+   "id": "means-balance-what-is-left-after-payments",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "balance",
+     "what-is-left-after-payments"
+    ]
+   }
+  },
+  {
+   "id": "means-subtotal-the-total-before-tax-and-fees",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "subtotal",
+     "the-total-before-tax-and-fees"
+    ]
+   }
+  },
+  {
+   "id": "means-gross-pay-pay-before-anything-is-taken-off",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "gross-pay",
+     "pay-before-anything-is-taken-off"
+    ]
+   }
+  },
+  {
+   "id": "means-net-pay-pay-after-tax-and-deductions",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "net-pay",
+     "pay-after-tax-and-deductions"
+    ]
+   }
+  },
+  {
+   "id": "means-deduction-an-amount-taken-off",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "deduction",
+     "an-amount-taken-off"
+    ]
+   }
+  },
+  {
+   "id": "means-premium-what-you-pay-for-insurance",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "premium",
+     "what-you-pay-for-insurance"
+    ]
+   }
+  },
+  {
+   "id": "means-deductible-what-you-pay-yourself-before-insurance-pays",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "deductible",
+     "what-you-pay-yourself-before-insurance-pays"
+    ]
+   }
+  },
+  {
+   "id": "means-coverage-limit-the-most-insurance-will-pay",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "coverage-limit",
+     "the-most-insurance-will-pay"
+    ]
+   }
+  },
+  {
+   "id": "means-exclusion-something-a-policy-does-not-cover",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "exclusion",
+     "something-a-policy-does-not-cover"
+    ]
+   }
+  },
+  {
+   "id": "means-security-deposit-money-held-against-damage-or-unpaid-r",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "security-deposit",
+     "money-held-against-damage-or-unpaid-rent"
+    ]
+   }
+  },
+  {
+   "id": "means-due-date-the-last-day-to-pay-without-being-late",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "due-date",
+     "the-last-day-to-pay-without-being-late"
+    ]
+   }
+  },
+  {
+   "id": "means-overdue-not-paid-by-the-due-date",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "overdue",
+     "not-paid-by-the-due-date"
+    ]
+   }
+  },
+  {
+   "id": "means-late-fee-a-charge-for-paying-after-the-due-date",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "late-fee",
+     "a-charge-for-paying-after-the-due-date"
+    ]
+   }
+  },
+  {
+   "id": "means-interest-a-charge-for-borrowing-money",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "interest",
+     "a-charge-for-borrowing-money"
+    ]
+   }
+  },
+  {
+   "id": "means-principal-the-amount-borrowed-before-interest",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "principal",
+     "the-amount-borrowed-before-interest"
+    ]
+   }
+  },
+  {
+   "id": "means-prorated-charged-only-for-the-part-of-the-period-used",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "prorated",
+     "charged-only-for-the-part-of-the-period-used"
+    ]
+   }
+  },
+  {
+   "id": "means-refund-money-paid-back",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "refund",
+     "money-paid-back"
+    ]
+   }
+  },
+  {
+   "id": "means-chargeback-a-payment-reversed-by-the-bank",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "chargeback",
+     "a-payment-reversed-by-the-bank"
+    ]
+   }
+  },
+  {
+   "id": "means-arrears-payments-that-are-late-and-still-owed",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "arrears",
+     "payments-that-are-late-and-still-owed"
+    ]
+   }
+  },
+  {
+   "id": "means-invoice-number-the-number-that-names-one-invoice",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "invoice-number",
+     "the-number-that-names-one-invoice"
+    ]
+   }
+  },
+  {
+   "id": "means-payment-terms-when-and-how-an-invoice-must-be-paid",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "payment-terms",
+     "when-and-how-an-invoice-must-be-paid"
+    ]
+   }
+  },
+  {
+   "id": "means-expiry-date-the-last-day-it-is-valid",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "expiry-date",
+     "the-last-day-it-is-valid"
+    ]
+   }
+  },
+  {
+   "id": "means-valid-until-the-last-day-an-offer-holds",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "valid-until",
+     "the-last-day-an-offer-holds"
+    ]
+   }
+  },
+  {
+   "id": "means-term-how-long-an-agreement-lasts",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "term",
+     "how-long-an-agreement-lasts"
+    ]
+   }
+  },
+  {
+   "id": "means-tenant-the-person-who-rents",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "tenant",
+     "the-person-who-rents"
+    ]
+   }
+  },
+  {
+   "id": "means-landlord-the-person-who-rents-it-out",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "landlord",
+     "the-person-who-rents-it-out"
+    ]
+   }
+  },
+  {
+   "id": "means-guarantor-someone-who-pays-if-you-cannot",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "guarantor",
+     "someone-who-pays-if-you-cannot"
+    ]
+   }
+  },
+  {
+   "id": "means-lien-a-claim-on-property-until-a-debt-is-paid",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "lien",
+     "a-claim-on-property-until-a-debt-is-paid"
+    ]
+   }
+  },
+  {
+   "id": "means-void-of-no-effect",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "void",
+     "of-no-effect"
+    ]
+   }
+  },
+  {
+   "id": "means-draft-not-yet-final",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "draft",
+     "not-yet-final"
+    ]
+   }
+  },
+  {
+   "id": "means-version-one-state-of-a-document-over-time",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "version",
+     "one-state-of-a-document-over-time"
+    ]
+   }
+  },
+  {
+   "id": "means-redact-hide-private-parts-of-a-document-for-good",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "redact",
+     "hide-private-parts-of-a-document-for-good"
+    ]
+   }
+  },
+  {
+   "id": "means-watermark-faint-text-or-image-over-a-page",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "watermark",
+     "faint-text-or-image-over-a-page"
+    ]
+   }
+  },
+  {
+   "id": "means-ocr-reading-text-from-a-picture-of-a-page",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "ocr",
+     "reading-text-from-a-picture-of-a-page"
+    ]
+   }
+  },
+  {
+   "id": "means-net-30-payment-due-30-days-after-the-invoice-date",
+   "atom": {
+    "relation": "means",
+    "args": [
+     "net-30",
+     "payment-due-30-days-after-the-invoice-date"
+    ]
+   }
+  }
+ ]
+}

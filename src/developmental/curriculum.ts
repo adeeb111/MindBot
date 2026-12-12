@@ -341,6 +341,7 @@ export async function progress(kept: Pick<Kept, "getItem">, packages: EducationP
 const FILES: Record<string, () => Promise<{ default: unknown }>> = {
   "foundations-common-sense": () => import("../../education/foundations-common-sense.json", { with: { type: "json" } }),
   "foundations-computing": () => import("../../education/foundations-computing.json", { with: { type: "json" } }),
+  "foundations-documents": () => import("../../education/foundations-documents.json", { with: { type: "json" } }),
   "foundations-english": () => import("../../education/foundations-english.json", { with: { type: "json" } }),
   "foundations-geography": () => import("../../education/foundations-geography.json", { with: { type: "json" } }),
   "foundations-logic": () => import("../../education/foundations-logic.json", { with: { type: "json" } }),

@@ -3,6 +3,7 @@
  "packages": {
   "foundations-common-sense": "2b2644b2772d5b3f62498198375b6173273961c4889859c01faa643e75999cf4",
   "foundations-computing": "e6b78eb50080b9a447c30d5e47e4b6e28d52210eaa693c8f3d1b35a68a607cc7",
+  "foundations-documents": "ef0aa49099ef3f260f1b614cc82e927714d595e506ee4009829bcdfba6cab7f1",
   "foundations-geography": "187edf7375d2e4d2e4d1a38586d1acff26675d61fe8e58426fd6430398162b98",
   "foundations-logic": "c70d934f76e9439f9154fb86ebacf28a64f8de5ce2334b0e289fd681da1a2ca3",
   "foundations-maths": "cc1b289b4ea09849e7c3d5c8a58f90e732313c21a550e3716c01f6846f8c7408",
@@ -103,7 +104,7 @@
    "carnivore"
   ]
  ],
- "found": 37,
+ "found": 39,
  "kept": 11,
  "used": 1,
  "rules": [
@@ -547,6 +548,7 @@
     "learnedOn": [
      "foundations-common-sense",
      "foundations-computing",
+     "foundations-documents",
      "foundations-geography",
      "foundations-logic",
      "foundations-science",

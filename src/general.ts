@@ -28,6 +28,7 @@ type Fact = Pick<V2Fact, 'id' | 'source' | 'atom' | 'negative'>;
 const FILES: Record<string, () => Promise<{ default: unknown }>> = {
   'foundations-common-sense': () => import('../education/foundations-common-sense.json', { with: { type: 'json' } }),
   'foundations-computing': () => import('../education/foundations-computing.json', { with: { type: 'json' } }),
+  'foundations-documents': () => import('../education/foundations-documents.json', { with: { type: 'json' } }),
   'foundations-geography': () => import('../education/foundations-geography.json', { with: { type: 'json' } }),
   'foundations-logic': () => import('../education/foundations-logic.json', { with: { type: 'json' } }),
   'foundations-maths': () => import('../education/foundations-maths.json', { with: { type: 'json' } }),
@@ -175,6 +176,7 @@ const SAY: Record<string, (a: string, b: string) => string> = {
   'default-port': (a, b) => `${a} uses port ${b} by default`,
   sides: (a, b) => `${article(a)} ${a} has ${b} sides`,
   'used-for': (a, b) => `${article(a)} ${a} is used for ${b}`,
+  means: (a, b) => `${a} means ${b}`,
   borders: (a, b) => `${a} borders ${b}`,
   'lives-in': (a, b) => `${a === 'you' ? 'you live' : `${a} lives`} in ${b}`,
   'comes-from': (a, b) => `${a === 'you' ? 'you are' : `${a} is`} from ${b}`,
@@ -226,6 +228,7 @@ const WORDINGS: Wording[] = [
   { rel: 'default-port', find: 1, forms: ['what port does {x} use', 'what is the (?:default )?port (?:for|of) {x}', 'which port does {x} use', 'what port is {x}'] },
   { rel: 'sides', find: 1, forms: ['how many sides does {x} have', 'how many sides (?:has|is there on) {x}'] },
   { rel: 'used-for', find: 1, forms: ['what is {x} used for', 'what do (?:you|we|people) use {x} for', 'what is {x} for'] },
+  { rel: 'means', find: 1, forms: ['what does {x} mean', 'what is meant by {x}', 'what is the meaning of {x}', 'define {x}', 'explain {x}', 'what is (?:a|an) {x} on (?:a|an|my) [\\p{L} -]+'] },
   { rel: ['member', 'subclass'], forms: ['is {x} (?:a|an) {y}', 'is {x} {y}', 'are {x} {y}'] },
 ];
 const SLOT = "[\\p{L}\\p{N}][\\p{L}\\p{N} .'\u2019-]{0,48}?";
@@ -338,7 +341,7 @@ export async function askGeneral(text: string, asked?: Asked | null): Promise<(G
     const q = plainQuestion(head);
     if (!q || q.split(' ').length > 14) return null;
     /* only questions: a statement is never answered from a package */
-    if (!more && !/^(?:what|which|who|where|how|is|are|does|do|name|capital|on|in)\b/i.test(q)) return null;
+    if (!more && !/^(?:what|which|who|where|how|is|are|does|do|name|capital|on|in|define|explain)\b/i.test(q)) return null;
     const g = await general();
     if (!g) return null;
     if (more && asked) { const x = more[1]; const r = find(g, asked.rel, asked.find, names(x), x, asked.rel === 'opposite'); return r && { ...r, asked }; }

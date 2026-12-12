@@ -58,6 +58,7 @@ and the script's header lists what each one changed. The current releases:
 - 1.1.1: foundations-geography, foundations-time, foundations-logic, foundations-common-sense.
 - 1.1.0: foundations-computing.
 - 1.0.1: foundations-english.
+- 1.0.0: foundations-documents (PDFBrick's part).
 
 The seven subject packages hold 2,323 facts in all. Size is the package file on disk:
 
@@ -69,6 +70,7 @@ The seven subject packages hold 2,323 facts in all. Size is the package file on 
 | foundations-science | 478 | 74 KB | Planets and the solar system, states of matter, 36 elements, simple compounds, SI units, forces and energy, light, sound, magnets, cells, the body, kinds of animals, rocks, the water cycle, the air |
 | foundations-geography | 478 | 69 KB | Continents and oceans, 119 countries with their capital and continent, borders, rivers, mountains, deserts, records, latitude and the compass |
 | foundations-computing | 280 | 41 KB | Data units, number bases, character codes, logic gates, hardware, short forms, ports, addresses, OSI layers, data structures, sorting and searching, file formats, security words |
+| foundations-documents | 222 | 40 KB | Kinds of everyday documents (financial, legal, identity, insurance, work), what each holds (invoice, receipt, pay stub, lease, policy, statement…), short forms (HST, GST, APR, YTD, CPP, EI, RRSP, NBR…), opposites (gross and net, debit and credit), what each is for, and plain meanings (deductible, prorated, arrears, net 30…). Canada first, Bangladesh where it differs. Written for PDFBrick's Ask |
 | foundations-common-sense | 236 | 33 KB | Colours, opposites, what things are for, places, parts, materials, animal sounds and young, the senses, everyday counts, how things behave, manners, family words |
 
 Countries whose capital or continent is argued over are left out on purpose (for example Israel, Taiwan, Kosovo,
