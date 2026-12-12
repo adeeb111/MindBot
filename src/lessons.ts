@@ -499,11 +499,20 @@ function absorb(b: Book, text: string, now: number, src?: string[]): { said: str
   const reads = sentences.map(s => ({ s, r: readOne(s, now, last()) }));
   if (!reads.some(x => x.r.length)) return null;
   const said: string[] = [], notes: string[] = [];
+  let kept = 0;
   for (const { s, r } of reads) {
     if (!r.length) { notes.push(`I couldn't read "${s.replace(/[.!]+$/, '')}" as something to keep.`); continue; }
     const fix = FIX.test(clean(s));
     for (const x of r) {
-      if (src) { const v = Object.values(x)[0] as Told; v.src = src; }
+      if (src) {
+        const v = Object.values(x)[0] as Told; v.src = src;
+        /* a teacher never replaces what you told: not your advice for the same case, nor your steps for the same task */
+        const yours = (y: Told) => !y.src || y.src.includes('you');
+        if ('advice' in x && b.advice.some(y => yours(y) && y.k === x.advice.k && covers(y.c, x.advice.c) && covers(x.advice.c, y.c))) continue;
+        if ('steps' in x && !x.at && b.steps.some(y => yours(y) && covers(y.g, x.steps.g) && covers(x.steps.g, y.g))) continue;
+        if ('claim' in x && b.claims.some(y => yours(y) && y.s === x.claim.s && y.v === x.claim.v && y.q === x.claim.q && y.o === x.claim.o && y.neg !== x.claim.neg)) continue;
+        kept++;
+      }
       if ('claim' in x) {
         const c = x.claim;
         const like = (y: Claim) => y.s === c.s && y.v === c.v && y.q === c.q && JSON.stringify(y.r ?? []) === JSON.stringify(c.r ?? []);
@@ -524,7 +533,7 @@ function absorb(b: Book, text: string, now: number, src?: string[]): { said: str
           let k = ws.findIndex((w, i) => i > rel && bases(w).includes(c.vl));
           while (k > 0 && /^(?:can|cannot|can't|may|might|will|would|must|could|should|doesn't|don't|does|do|never|not|usually|often|always|sometimes)$/i.test(ws[k - 1])) k--;
           const cut = k > 0 ? k : ws.length;
-          b.causes.push({ c: [...new Set([...content(c.ss), ...content(ws.slice(0, cut).join(' '))])], cs: ws.slice(0, cut).join(' '), e: [...new Set([...content(c.ss), ...content(ws.slice(cut).join(' '))])], es: ws.slice(cut).join(' '), said: c.said, at: c.at });
+          b.causes.push({ c: [...new Set([...content(c.ss), ...content(ws.slice(0, cut).join(' '))])], cs: ws.slice(0, cut).join(' '), e: [...new Set([...content(c.ss), ...content(ws.slice(cut).join(' '))])], es: ws.slice(cut).join(' '), said: c.said, at: c.at, ...(c.src ? { src: c.src } : {}) });
         }
       } else if ('cause' in x) { b.causes = b.causes.filter(y => !(y.cs.toLowerCase() === x.cause.cs.toLowerCase() && y.es.toLowerCase() === x.cause.es.toLowerCase())); b.causes.push(x.cause); }
       else if ('advice' in x) { b.advice = b.advice.filter(y => !(y.k === x.advice.k && covers(y.c, x.advice.c) && covers(x.advice.c, y.c))); b.advice.push(x.advice); }
@@ -559,6 +568,7 @@ function absorb(b: Book, text: string, now: number, src?: string[]): { said: str
     }
     said.push(cap(quote(s)));
   }
+  if (src && !kept) return null;
   return { said, notes };
 }
 
@@ -673,6 +683,13 @@ const kindsOf = (w: World, s: string) => [...w.proofs.values()].filter(p => p.fa
 export interface Answer { text: string; why: string }
 
 /** An answer from what was taught, or null when the question is about nothing taught. */
+function reply(b: Book, t: string, full: string): Answer | null {
+  const first = assess(b, t) ?? whyNot(b, t) ?? past(b, t) ?? triedQ(b, t);
+  if (first) return first;
+  const claimed = claims(b, t);
+  if (claimed && !/^I don't know/.test(claimed.text)) return claimed;
+  return pref(b, t) ?? skill(b, t) ?? steps(b, t) ?? advice(b, t) ?? causes(b, t) ?? likeness(b, t) ?? recall(b, t, full) ?? claimed;
+}
 export async function answer(question: string): Promise<Answer | null> {
   const b = book();
   if (!taught(b).length && !b.pending.length) return null;
@@ -681,14 +698,10 @@ export async function answer(question: string): Promise<Answer | null> {
   /* "I've wound the spindle. What comes next?": the question is the last sentence, the rest is what it is about */
   const t = full.replace(/\?+\s*$/, '').trim().replace(/^(?:in|at|on|during|for)\s+(?=(?:which|what)\b)/i, '');
   if (!t || !(/\?\s*$/.test(full) || /^(?:what|why|how|which|who|where|when|does|do|did|can|could|is|are|was|were|must|will|would|should|has|have|tell\s+me|describe|name)\b/i.test(t) || /\b(?:why|what\s+now|what\s+next|what'?s\s+the\s+cause|what\s+is\s+the\s+cause)$/i.test(t))) return null;
-  const first = assess(b, t) ?? whyNot(b, t) ?? past(b, t) ?? triedQ(b, t);
-  if (first) return first;
-  const claimed = claims(b, t);
-  if (claimed && !/^I don't know/.test(claimed.text)) return claimed;
-  const a = pref(b, t) ?? skill(b, t) ?? steps(b, t) ?? advice(b, t) ?? causes(b, t) ?? likeness(b, t) ?? recall(b, t, full) ?? claimed;
+  const a = reply(b, t, full);
   /* what it could not answer is kept, so it knows its gaps */
   if (a && /^(?:I don't know|I can't tell|You've told me two things that disagree)/.test(a.text) && !b.gaps.some(g => g.q === full)) { b.gaps.push({ q: full, at: Date.now() }); save(b); }
-  if (a && !/^I don't know/.test(a.text)) b.gaps = b.gaps.filter(g => g.q !== full);
+  if (a && !/^(?:I don't know|I can't tell)/.test(a.text) && b.gaps.some(g => g.q === full)) { b.gaps = b.gaps.filter(g => g.q !== full); save(b); }
   return a;
 }
 
@@ -804,11 +817,8 @@ function assess(b: Book, t: string): Answer | null {
   const names = known(b);
   const why = 'What I know about what you taught, and what I do not.';
   const about = m[1] ? subjectAt(toks(m[1]), names) : null;
-  if (m[1] && !about) {
-    const w = content(m[1]);
-    const asked = b.gaps.filter(g => covers(w, content(g.q)));
-    return { text: `You haven't taught me anything about ${m[1]}${asked.length ? `, and I couldn't answer when you asked "${asked.at(-1)!.q}"` : ''}. Teach me what it is, and I'll keep it.`, why };
-  }
+  /* something never taught: not this step's to answer (the app may know it) */
+  if (m[1] && !about) return null;
   const gapsOf = (k?: string) => b.gaps.filter(g => !k || content(g.q).some(w => same(w, names.get(k)?.split(' ').at(-1) ?? k)));
   if (!about) {
     const kinds = [...new Set(b.claims.filter(c => c.q !== 'one').map(c => c.s))];
@@ -861,16 +871,17 @@ function whyNot(b: Book, t: string): Answer | null {
  *  "forget what Ada taught you", "how well do you know Tambers?", "why can't you tell me whether ...". */
 export async function about(text: string, teachers: Teacher[]): Promise<Answer | null> {
   const t = clean(text).replace(/[?.!]+\s*$/, '').trim();
-  const s = /^(?:please\s+)?(?:study|research|learn\s+(?:more\s+)?about|go\s+(?:and\s+)?learn\s+about|ask\s+(?:your\s+|the\s+)?teachers?\s+about|find\s+out\s+(?:more\s+)?about)\s+(.+)$/i.exec(t);
+  /* "study Tambers", "ask your teachers about the Feld stove": a short name, not a request about a file or the app */
+  const s = /^(?:please\s+)?(?:study|learn\s+more\s+about|ask\s+(?:your\s+|the\s+)?teachers?\s+about)\s+((?:the\s+)?\S+(?:\s+\S+){0,2})$/i.exec(t);
   const why = 'Studying with teachers.';
-  if (s) {
+  if (s && !/\b(?:this|that|these|those|it|attached|files?|pdfs?|documents?|pages?|folders?|and|how|why|my)\b/i.test(s[1])) {
     if (!teachers.length) return { text: `I have no teachers to ask, so I can only learn ${s[1]} from you. Tell me about it in plain sentences, and I'll keep it.`, why };
     return { text: studied(s[1], await study(s[1], teachers)), why };
   }
   const b = book();
   if (!taught(b).length && !b.pending.length) return null;
   if (b.pending.length) { const r = await settle(t); if (r) return { text: r, why }; }
-  if (/\b(?:taught|told|said)\b/i.test(t)) { const n = await revoke(t); if (n) return { text: `Done: I've let go of ${n} thing${n === 1 ? '' : 's'} only that teacher said.`, why }; }
+  if (/\b(?:taught|told|said)\b/i.test(t)) { const r = await revoke(t); if (r) return { text: r, why }; }
   await loadLex();
   return assess(b, t) ?? whyNot(b, t);
 }
@@ -1168,7 +1179,7 @@ const verdictOf = (a: Answer | null) => /^(Yes|No|I can't tell|You've told me tw
 const shape = (r: Read[]) => JSON.stringify(r.map(x => { const v = { ...(Object.values(x)[0] as object) } as Record<string, unknown>; delete v.said; delete v.at; delete v.src; return [Object.keys(x)[0], v]; }));
 const opposite = (r: Read[]) => r.length === 1 && 'claim' in r[0] ? shape([{ claim: { ...r[0].claim, neg: !r[0].claim.neg } }]) : '';
 
-export interface Study { asked: string[]; accepted: string[]; waiting: string[]; rejected: { said: string; why: string }[]; failed: string[] }
+export interface Study { asked: string[]; accepted: string[]; waiting: string[]; rejected: { said: string; why: string }[]; failed: string[]; shared?: number }
 /** Studies something with the host's teachers: asks each for what it lacks (an explanation, exceptions,
  *  counterexamples, the questions it couldn't answer), reads the replies as lessons, and keeps only what
  *    - enough teachers said (two; with one teacher, nothing is kept until you confirm it),
@@ -1180,45 +1191,50 @@ export async function study(about: string, teachers: Teacher[], timeoutMs = 8000
   await loadLex();
   const b = book();
   const words = content(about);
-  const known = taught(b).filter(x => covers(words, content(x.said)) || content(x.said).some(w => words.some(v => same(v, w)))).map(x => quote(x.said)).slice(0, 20);
+  /* what it shares with teachers: only rules and facts you taught about it, never what you said of yourself */
+  const known = b.claims.filter(x => !/^(?:i|we|my|our)\b/i.test(x.said) && content(x.said).some(w => words.some(v => same(v, w)))).map(x => quote(x.said)).slice(0, 12);
   const asks: Omit<TeachRequest, 'about' | 'known'>[] = [{ want: 'explain' }, { want: 'exceptions' }, { want: 'counterexamples' }];
   for (const g of b.gaps.filter(g => content(g.q).some(w => words.some(v => same(v, w)))).slice(-3)) asks.push({ want: 'answer', question: g.q });
-  const out: Study = { asked: [], accepted: [], waiting: [], rejected: [], failed: [] };
+  const out: Study = { asked: [], accepted: [], waiting: [], rejected: [], failed: [], shared: known.length };
   const votes = new Map<string, { said: string; r: Read[]; by: Set<string> }>();
   const now = Date.now();
-  for (const t of teachers.slice(0, 8)) {
-    let ok = true;
-    for (const a of asks) {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), timeoutMs);
-      try {
-        const reply = await Promise.race([t.ask({ ...a, about, known }, ctl.signal), new Promise<never>((_, no) => ctl.signal.addEventListener('abort', () => no(new Error('timed out')), { once: true }))]);
-        for (const s of sentencesOf(String(reply ?? '').slice(0, 2000)).slice(0, 12)) {
-          const r = readOne(s, now, '');
-          if (!r.length) continue;
-          const k = shape(r);
-          const row = votes.get(k) ?? { said: clean(s).replace(/[.!]+$/, ''), r, by: new Set<string>() };
-          row.by.add(t.name); votes.set(k, row);
-        }
-      } catch { ok = false; } finally { clearTimeout(timer); }
+  /* every teacher and every question at once, each with its own time limit: one slow teacher holds nothing up */
+  const replies = await Promise.all(teachers.slice(0, 4).map(async t => ({ t, got: await Promise.all(asks.map(async a => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try { return String(await Promise.race([t.ask({ ...a, about, known }, ctl.signal), new Promise<never>((_, no) => ctl.signal.addEventListener('abort', () => no(new Error('timed out')), { once: true }))]) ?? ''); }
+    catch { return null; } finally { clearTimeout(timer); }
+  })) })));
+  for (const { t, got } of replies) {
+    /* a teacher counts only if it answered everything: half an answer is no vote */
+    if (got.some(x => x === null)) { out.failed.push(t.name); continue; }
+    out.asked.push(t.name);
+    for (const reply of got) for (const s of sentencesOf(reply!.slice(0, 2000)).slice(0, 12)) {
+      /* a teacher speaking as "I" is no lesson about the subject: what you prefer and tried, only you can say */
+      if (/^(?:i|we|my|our)\b/i.test(clean(s))) continue;
+      const r = readOne(s, now, '').filter(x => !('pref' in x) && !('tried' in x));
+      if (!r.length) continue;
+      const k = shape(r);
+      const row = votes.get(k) ?? { said: clean(s).replace(/[.!]+$/, ''), r, by: new Set<string>() };
+      row.by.add(t.name); votes.set(k, row);
     }
-    (ok ? out.asked : out.failed).push(t.name);
   }
   /* two teachers must say it: one alone is never enough, however sure it sounds */
   const need = 2;
   const mine = new Set(b.claims.filter(c => !c.src).map(c => shape([{ claim: c }])));
   const have = new Set(taught(b).flatMap(x => readOne(x.said, 0, '').map(r => shape([r]))));
+  let checked = 0;
   for (const [k, v] of votes) {
     if (have.has(k)) continue;
     const opp = opposite(v.r);
     const by = [...v.by].sort();
     if (opp && mine.has(opp)) { out.rejected.push({ said: v.said, why: 'it contradicts what you told me' }); b.history.push({ said: v.said, at: now, by: 'turned away: contradicts what you told me', src: by }); continue; }
-    if (opp && votes.has(opp)) { out.rejected.push({ said: v.said, why: 'teachers disagree' }); continue; }
+    if (opp && votes.has(opp)) { out.rejected.push({ said: v.said, why: 'teachers disagree' }); b.history.push({ said: v.said, at: now, by: 'turned away: teachers disagree', src: by }); continue; }
     if (by.length < need) { out.waiting.push(v.said); b.pending = b.pending.filter(p => p.said !== v.said); b.pending.push({ said: v.said, at: now, src: by, why: out.asked.length < 2 ? 'one teacher: needs you to confirm' : `needs ${need} teachers to agree` }); continue; }
-    /* the exam: offline, on a copy, with no teacher */
-    const fail = exam(b, v.said, by);
+    /* the exam: offline, on a copy, with no teacher; a bounded number per study */
+    const fail = ++checked > 24 ? 'too much at once: ask me to study it again' : exam(b, v.said, by);
     if (fail) { out.rejected.push({ said: v.said, why: fail }); b.history.push({ said: v.said, at: now, by: `turned away: ${fail}`, src: by }); continue; }
-    absorb(b, v.said, now, by);
+    if (!absorb(b, v.said, now, by)) { out.rejected.push({ said: v.said, why: 'it would replace what you told me' }); continue; }
     b.pending = b.pending.filter(p => p.said !== v.said);
     out.accepted.push(`${v.said} (${list(by)})`);
   }
@@ -1234,51 +1250,66 @@ function exam(b: Book, said: string, src: string[]): string {
   const mine = before.claims.filter(x => !x.src && x.q !== 'notall');
   const asks = mine.map(c => ({ q: askOf(c), c }));
   for (const n of mine.filter(c => c.q === 'one')) for (const r of mine.filter(c => c.q === 'all' && !c.r?.length)) asks.push({ q: askOf({ ...r, q: 'one', ss: n.ss }), c: r });
-  for (const { q, c } of asks.slice(0, 200)) {
+  for (const { q, c } of asks.slice(0, 60)) {
     if (verdictOf(claims(before, q)) !== verdictOf(claims(after, q))) return `it would change what you taught me ("${quote(c.said)}")`;
   }
-  const fresh = after.claims.filter(c => c.said === clean(said).replace(/[.!]+$/, '') && c.q !== 'notall');
+  const fresh = after.claims.filter(c => c.said === clean(said).replace(/[.!]+$/, '') && c.q !== 'notall' && !c.r?.length);
   for (const c of fresh) if (verdictOf(claims(after, askOf(c))) !== (c.neg ? 'No' : 'Yes')) return 'I couldn\'t answer from it as it was said';
   return '';
 }
-/** "confirm that" / "reject that": what a teacher said, waiting for you */
+/** "confirm that" / "reject what Ada said": what teachers said in the last study, waiting for you. Only those words:
+ *  "keep it" or "drop it" may be about anything. */
 export async function settle(text: string): Promise<string | null> {
-  const m = /^\s*(?:(?:yes,?\s+)?(confirm|accept|approve|keep)|(reject|discard|drop|refuse))\s+(?:that|it|those|them|all\s+of\s+(?:that|them)|what\s+(?:the\s+)?teachers?\s+said|(?:everything\s+)?what\s+(\S+(?:\s+\S+)?)\s+said)\s*[.!]?\s*$/i.exec(clean(text));
+  const m = /^\s*(?:yes,?\s+)?(?:(confirm|accept|approve)|(reject|refuse))\s+(?:that|it|those|them|all\s+of\s+(?:that|them)|what\s+(?:the\s+)?teachers?\s+said|(?:everything\s+)?what\s+(\S+(?:\s+\S+)?)\s+said)\s*[.!]?\s*$/i.exec(clean(text));
   if (!m) return null;
   await loadLex();
   const b = book();
-  const pick = b.pending.filter(p => !m[3] || p.src.some(s => s.toLowerCase() === m[3].toLowerCase()));
-  if (!pick.length) return b.pending.length ? `Nothing ${m[3]} said is waiting.` : 'Nothing a teacher said is waiting for you.';
+  if (!b.pending.length) return 'Nothing a teacher said is waiting for you.';
+  /* "that" is the last study's; a teacher named reaches back to anything of theirs still waiting */
+  const last = Math.max(...b.pending.map(p => p.at));
+  const pick = b.pending.filter(p => m[3] ? p.src.some(s => s.toLowerCase() === m[3].toLowerCase()) : p.at === last);
+  if (!pick.length) return `Nothing ${m[3]} said is waiting.`;
   b.pending = b.pending.filter(p => !pick.includes(p));
   if (m[2]) { for (const p of pick) b.history.push({ said: p.said, at: Date.now(), by: 'you turned it away', src: p.src }); save(b); return `Turned away: ${list(pick.map(p => `"${quote(p.said)}"`))}.`; }
   const kept: string[] = [], failed: string[] = [];
   for (const p of pick) {
     const fail = exam(b, p.said, [...p.src, 'you']);
     if (fail) { failed.push(`"${quote(p.said)}": ${fail}`); continue; }
-    absorb(b, p.said, Date.now(), [...p.src, 'you']); kept.push(`"${quote(p.said)}"`);
+    if (absorb(b, p.said, Date.now(), [...p.src, 'you'])) kept.push(`"${quote(p.said)}"`);
+    else failed.push(`"${quote(p.said)}": it would replace what you told me`);
   }
   save(b);
   return [kept.length ? `Kept, from ${list([...new Set(pick.flatMap(p => p.src))])} and you: ${list(kept)}.` : '', failed.length ? `Not kept, though you confirmed: ${failed.join('; ')}.` : ''].filter(Boolean).join(' ');
 }
-/** "forget what Ada taught you": everything that teacher's word alone keeps */
-export async function revoke(text: string): Promise<number | null> {
+/** "forget what Ada taught you": Ada's word taken back. What only Ada said goes; what others agreed with goes back to
+ *  waiting, since fewer teachers now say it; what you confirmed stays, as yours; what of Ada's waits is dropped. */
+export async function revoke(text: string): Promise<string | null> {
   const m = /^\s*(?:please\s+)?(?:forget|unlearn|revoke|drop)\s+(?:everything\s+|all\s+)?(?:that\s+)?(?:what\s+)?(\S+(?:\s+\S+)?)\s+(?:taught|told|said)(?:\s+(?:you|me))?\s*[.!]?\s*$/i.exec(clean(text));
   if (!m || /^(?:i|you)$/i.test(m[1])) return null;
   const b = book(), who = m[1].toLowerCase();
-  let n = 0;
+  const of = (x: { src?: string[] }) => !!x.src?.some(s => s.toLowerCase() === who);
+  if (![...taught(b), ...b.pending].some(of)) return null;
+  let gone = 0, back = 0, yours = 0;
+  const now = Date.now();
+  const waiting = b.pending.filter(of);
+  for (const p of waiting) p.src = p.src.filter(s => s.toLowerCase() !== who);
+  b.pending = b.pending.filter(p => p.src.length);
   for (const k of TAUGHT) (b[k] as Told[]) = (b[k] as Told[]).filter(x => {
-    const hit = x.src?.some(s => s.toLowerCase() === who) && !x.src.includes('you');
-    if (hit) { n++; b.history.push({ said: x.said, at: Date.now(), by: `revoked: ${m[1]}'s word`, src: x.src }); }
-    return !hit;
+    if (!of(x)) return true;
+    const rest = x.src!.filter(s => s.toLowerCase() !== who);
+    if (rest.includes('you')) { x.src = rest; yours++; return true; }
+    b.history.push({ said: x.said, at: now, by: `taken back: ${m[1]}'s word`, src: x.src });
+    if (rest.length) { b.pending = b.pending.filter(p => p.said !== x.said); b.pending.push({ said: x.said, at: now, src: rest, why: 'fewer teachers say it now' }); back++; } else gone++;
+    return false;
   });
-  b.pending = b.pending.filter(p => !p.src.some(s => s.toLowerCase() === who));
-  if (n) save(b);
-  return n || null;
+  save(b);
+  const n = (x: number) => `${x} thing${x === 1 ? '' : 's'}`;
+  return [`Done: I've let go of ${n(gone + back + yours + waiting.length)} ${m[1]} taught.`, gone ? `${cap(n(gone))} only ${m[1]} said ${gone === 1 ? 'is' : 'are'} gone.` : '', back ? `${cap(n(back))} another teacher also said now ${back === 1 ? 'waits' : 'wait'} for you to confirm.` : '', yours ? `${cap(n(yours))} you confirmed ${yours === 1 ? 'stays' : 'stay'}, as yours.` : '', waiting.length ? `Dropped ${m[1]} from ${n(waiting.length)} still waiting.` : ''].filter(Boolean).join(' ');
 }
 /** Says what a study did, plainly. */
 export function studied(about: string, s: Study): string {
   if (!s.asked.length) return `I couldn't reach any teacher about ${about}${s.failed.length ? ` (${list(s.failed)} didn't answer)` : ''}.`;
-  const parts = [`I asked ${list(s.asked)} about ${about}.`];
+  const parts = [`I asked ${list(s.asked)} about ${about}${s.shared ? `, and shared the ${s.shared} thing${s.shared === 1 ? '' : 's'} you taught me about it` : ''}.`];
   if (s.accepted.length) parts.push(`Kept, after my own check: ${list(s.accepted.map(x => `"${x}"`))}.`);
   if (s.waiting.length) parts.push(`Not kept yet, waiting for ${s.asked.length < 2 ? 'you to confirm' : 'another teacher or you'}: ${list(s.waiting.map(x => `"${x}"`))}.`);
   if (s.rejected.length) parts.push(`Turned away: ${list(s.rejected.map(x => `"${x.said}" (${x.why})`))}.`);
