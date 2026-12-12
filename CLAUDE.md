@@ -28,8 +28,12 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   stated, corrections that win, and "I don't know" for what was not taught.
   - **Open set:** failures are listed to work on. Per-channel floors may rise, never fall.
   - **Sealed set (seed 5501, other wordings):** only run and scored. Never look at what failed, never tune to it.
-    It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38).
-  - Ways MindBot cannot learn yet (rules about kinds, causes, likes) stay in it and score 0 until it can.
+    It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38); after lessons, 25/38 (open 38/38).
+- `tests/zero-code/`: the zero-code exam: invented subjects taught in plain sentences, with no code for any of them.
+  - **Open set** (exam.ts): written before the engine, frozen; subjects are added, never edited to pass.
+  - **Development exam** (dev.test.ts, `ZERO_CODE_DEV=path`) and **held-out exam** (external.test.ts,
+    `ZERO_CODE_EXAM=path`): written outside the repo by someone who has not read the code. Study the development
+    exam; only run and score the held-out one. A fix that names a subject's words is not a fix.
 - **Honest limit:** sealed sets kept in this repo can be read by any agent working here. They protect against
   tuning only because the rule says so. A truly sealed set has to live outside the repo (Phase 9).
 - The chat page's header shows both sealed scores ("Talk" and "Files") against the start (site/baseline.json).
@@ -52,6 +56,9 @@ reasoning code reads and writes these.
 - A question about what you told MindBot that no step answered goes to `src/recall.ts`: read once into a frame, looked
   up in every store of told knowledge (said.ts, entity-talk.ts, taught.ts, memory.ts glossary). A new store of told
   knowledge must be reachable from there, or what it keeps is only found in the words its own patterns expect.
+- Anything taught in plain sentences that no other step took (rules about kinds, causes, what to do, steps,
+  preferences) is read by its grammar in `src/lessons.ts` into MIR atoms and rules, and answered with `deduce`, with a
+  proof and how it is known (told, worked out, possible, contradicted, not known). Never add words for one subject there.
 - `checked()` in `src/chat.ts` holds for every reply, whichever step made it. Add a rule there for a kind of mistake
   (like "no folders" for a question not about files) rather than patching the one wording that showed it.
 

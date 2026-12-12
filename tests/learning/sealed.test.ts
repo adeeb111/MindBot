@@ -7,7 +7,7 @@ import { lessons, run, type Respond } from './learning';
 
 /* kept after restart, in total: the first run's score, before any change was made for it; it may rise, never fall */
 /* 14 at the start */
-const FLOOR = 23;
+const FLOOR = 25;
 
 const load = async (): Promise<Respond> => { vi.resetModules(); const C = await import('../../src/chat'); return t => C.respond(t, { docs: async () => [], attached: [], model: false, why: [] } as never); };
 const fresh = async () => { localStorage.clear(); sessionStorage.clear(); return load(); };
