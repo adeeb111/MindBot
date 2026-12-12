@@ -32,7 +32,16 @@ export interface HowTo {
   labels?: Record<string, string>;
 }
 
+/** What MindBot asks a teacher for, about something it was asked to study: an explanation, examples, exceptions,
+ *  counterexamples, or the answer to a question it couldn't answer. `known`: what it was taught about it already. */
+export interface TeachRequest { want: 'explain' | 'examples' | 'exceptions' | 'counterexamples' | 'answer'; about: string; question?: string; known: string[] }
+/** A teacher (an MCP server, a model, a person, a book): any of them can be asked for anything, and its answer is plain
+ *  sentences. Nothing a teacher says is kept until enough of them agree and it passes MindBot's own check (lessons.ts). */
+export interface Teacher { name: string; ask(req: TeachRequest, signal: AbortSignal): Promise<string> }
+
 export interface Host {
+  /** teachers to study with ("study Tambers"); none: it learns only from you */
+  teachers?: Teacher[];
   /** what it says when asked what it is ("what's this", "what can you do") */
   about?: string;
   /** false: nothing of the conversation itself is kept between visits (what you tell it to keep still is); the

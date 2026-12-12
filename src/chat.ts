@@ -621,9 +621,10 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     /* said another way than the fixed patterns know ("cheers mate", "nah forget it", "hmm you sure?"): the nearest kind
        of message, when it is near enough (intent.ts) */
-    /* "how well do you know Tambers?", "why can't you tell me whether...": about what was taught, not a doubt (lessons.ts) */
-    if (/\b(?:how\s+(?:well|much|sure|confident)|(?:do\s+you\s+not|don't\s+you)\s+know|gaps?|why\s+(?:can't|cannot|can\s+not|couldn't)\s+you|unsure|teach\s+you\s+next)\b/i.test(t) && /"said"/.test(local.getItem('lessons.v1') ?? '')) {
-      const a = await (await import('./lessons')).reflect(t);
+    /* about what was taught rather than taught: "study Tambers", "confirm that", "forget what Ada taught you", "how well
+       do you know Tambers?" (lessons.ts) */
+    if (/^(?:please )?(?:study|research|learn (?:more )?about|ask (?:your |the )?teachers?|find out)\b/i.test(t) || (/"said"/.test(local.getItem('lessons.v1') ?? '') && /^\s*(?:yes,?\s+)?(?:confirm|accept|approve|keep|reject|discard|drop|refuse|forget|unlearn|revoke)\b|\b(?:how\s+(?:well|much|sure|confident)|(?:do\s+you\s+not|don't\s+you)\s+know|gaps?|why\s+(?:can't|cannot|couldn't)\s+you|unsure|teach\s+you\s+next)\b/i.test(t))) {
+      const a = await (await import('./lessons')).about(t, (await import('./host')).host().teachers ?? []);
       if (a) { src.why?.push(a.why); return { kind: 'say', text: a.text }; }
     }
     const said = !talk && !(tf && T.techy(tf.rest)) && !T.techy(g ? g.rest : t) ? I.intentOf(g ? g.rest : t) : null;
