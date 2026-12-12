@@ -202,6 +202,9 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     note(`You taught an answer for "${ta.q}". Kept in Memory as yours, apart from what your files say.`);
     return { kind: 'say', text: `Got it. When you ask "${ta.q}", I'll answer: ${Tg.namesApp(ta.a) ? (await Tg.selfText()) : ta.a}` };
   }
+  /* networking words, ports, states, health and connection problems (net-know.ts): general knowledge, so after the app's
+     own answers, and never in place of an answer you taught for the same question */
+  if (!Tg.taughtFor(text)) { const K = await import('./net-know'); const ans = K.knowAnswer(text, note); if (ans) return { kind: 'say', text: ans }; }
   /* an answer you taught, for that question or one worded nearly the same (after the app's own answers and the safety
      checks above, so it never stands in for them) */
   /* what you tell it about you and your people (said.ts): forgotten, kept, or asked back */
