@@ -185,6 +185,8 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   /* ("I'm leaving my job, find my contract" is a question for the files) */
   const out = T.techy(t) ? null : T.walkout(raw) ?? T.walkout(t);
   if (out) { note('Read as a big decision about family, a partner or a job: not weighed in on, and nothing kept.'); return { kind: 'say', text: out }; }
+  /* networking basics worked out exactly: subnets, addresses, speeds and sizes (net.ts) */
+  { const N = await import('./net'); const ans = N.netAnswer(text, note); if (ans) { note('Worked out exactly from the networking rules, not looked up.'); return { kind: 'say', text: ans }; } }
   /* "what's it doing", "what is this": about the app itself, said from its own description before any search */
   const Tg = await import('./taught');
   if (Tg.canQuestion(text) || Tg.canQuestion(t)) { note('Read as: what can you do. Answered from its own description.'); return { kind: 'say', text: await Tg.canText() }; }

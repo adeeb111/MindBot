@@ -20,6 +20,8 @@ export type Plan =
   /** amounts added or compared, each with where it came from */
   | { say: 'amounts'; op: 'sum' | 'difference' | 'more' | 'less' | 'is-more' | 'is-less'; a: { label: string; v: number }; b: { label: string; v: number }; unit: string };
 
+/** Network properties of a thing or of you ("Router A's IP address", "your gateway"), as they are said. */
+export const NET_LABEL: Record<string, string> = { ip: 'IP address', ipv6: 'IPv6 address', mac: 'MAC address', gateway: 'gateway', mask: 'subnet mask', subnet: 'subnet', dns: 'DNS server', loopback: 'loopback address', 'system ip': 'system IP', 'router id': 'router ID', vlan: 'VLAN', mtu: 'MTU', asn: 'AS number' };
 /** How you like answers: short when you said so (said.ts keeps "you · prefers · short answers"). */
 export function styleNow(): Style {
   return saidFacts().some(f => f.s === 'you' && f.rel === 'prefers' && /short/.test(f.o)) ? 'short' : 'full';
@@ -41,7 +43,7 @@ function aboutYou(f: Fact, style: Style): string {
   if (f.neg) return `You told me your ${two ? `${two[1]}'s ${two[2]}` : f.rel} isn't ${f.o}.`;
   if (style === 'short') return `${cap(f.rel === 'car' || f.rel === 'job' ? `${an(f.o)} ${f.o}` : f.o)}.`;
   if (two) return /^\d{4}$/.test(f.o) && two[2] === 'year' ? `Your ${two[1]} is from ${f.o}.` : `Your ${two[1]} is ${f.o}.`;
-  return (YOU[f.rel] ?? (o => `Your ${f.rel} is ${o}.`))(f.o);
+  return (YOU[f.rel] ?? (o => `Your ${NET_LABEL[f.rel] ?? f.rel} is ${o}.`))(f.o);
 }
 /* a relation between people: the verb, agreeing with how many do it */
 function verb(rel: string, many: boolean, neg: boolean): string {
@@ -59,6 +61,7 @@ export function realize(p: Plan, style: Style = styleNow()): string {
       if (f.s === 'you') return aboutYou(f, style);
       if (/ of$/.test(f.rel) && f.rel !== 'part of') return style === 'short' ? `${list(p.facts.map(x => x.s))}.` : `${list(p.facts.map(x => x.s))} ${p.facts.length > 1 ? 'are' : 'is'} ${f.o}'s ${f.rel.slice(0, -3)}${p.facts.length > 1 ? 's' : ''}.`;
       if (f.rel === 'age') return style === 'short' ? `${f.o}.` : `${f.s} is ${f.o}.`;
+      if (NET_LABEL[f.rel]) return style === 'short' ? `${f.o}.` : `${f.s}'s ${NET_LABEL[f.rel]} is ${f.neg ? 'not ' : ''}${f.o}.`;
       /* the same relation and object: the subjects joined ("Sarah and Omar manage David") */
       const sameO = p.facts.every(x => x.o === f.o && x.rel === f.rel), sameS = p.facts.every(x => x.s === f.s && x.rel === f.rel);
       if (style === 'short') return `${list(sameO ? p.facts.map(x => x.s) : p.facts.map(x => x.o))}.`;
@@ -67,9 +70,9 @@ export function realize(p: Plan, style: Style = styleNow()): string {
       return p.facts.map(x => `${x.s} ${verb(x.rel, false, !!x.neg)} ${x.o}.`).join(' ');
     }
     case 'unknown': {
-      if (p.s !== 'you') return `You haven't told me ${p.rel === 'manages' ? `who manages ${p.s}` : `${p.s}'s ${p.rel}`}.`;
+      if (p.s !== 'you') return `You haven't told me ${p.rel === 'manages' ? `who manages ${p.s}` : `${p.s}'s ${NET_LABEL[p.rel] ?? p.rel}`}.`;
       const two = /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(p.rel);
-      return two ? `You haven't told me what ${two[2]} your ${two[1]} is.` : p.rel === 'age' ? 'You haven\'t told me how old you are.' : `You haven't told me your ${p.rel === 'isp' ? 'internet provider' : p.rel} yet.`;
+      return two ? `You haven't told me what ${two[2]} your ${two[1]} is.` : p.rel === 'age' ? 'You haven\'t told me how old you are.' : `You haven't told me your ${p.rel === 'isp' ? 'internet provider' : NET_LABEL[p.rel] ?? p.rel} yet.`;
     }
     case 'chain': {
       const links = [p.top, ...p.via, p.bottom], steps = links.slice(0, -1).map((x, k) => `${x} manages ${links[k + 1]}`).join(', and ');

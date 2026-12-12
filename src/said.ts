@@ -11,6 +11,7 @@
 import { read, store } from './memory';
 import type { Item } from './contracts';
 import { compose } from './compose';
+import { things } from './net';
 
 const all = (): Item[] => read<Item>('said');
 const keep = (l: Item[]) => store('said', l.slice(-500));
@@ -44,6 +45,25 @@ const VERB_REL: [RegExp, string][] = [
 /* "X is Y's father": the family words, and what the relation is called */
 const FAMILY = /^(father|dad|mother|mum|mom|son|daughter|brother|sister|wife|husband|manager|boss|grandfather|grandmother|uncle|aunt|friend)$/i;
 
+/* network properties: "my gateway is 192.168.1.1", "Router A's IP is 10.0.0.1", "Core 1 mtu is 9212" */
+const NET_WORDS: Record<string, string> = { ip: 'ip', 'ip address': 'ip', 'ip addr': 'ip', ipv4: 'ip', 'ipv4 address': 'ip', ipv6: 'ipv6', 'ipv6 address': 'ipv6', mac: 'mac', 'mac address': 'mac', gateway: 'gateway', 'default gateway': 'gateway', gw: 'gateway', mask: 'mask', netmask: 'mask', 'subnet mask': 'mask', subnet: 'subnet', network: 'subnet', dns: 'dns', 'dns server': 'dns', loopback: 'loopback', 'loopback ip': 'loopback', 'system ip': 'system ip', 'router id': 'router id', 'router-id': 'router id', vlan: 'vlan', 'vlan id': 'vlan', mtu: 'mtu', asn: 'asn', as: 'asn', 'as number': 'asn' };
+const NET_REL = Object.keys(NET_WORDS).sort((a, b) => b.length - a.length).map(w => w.replace(/ /g, '\\s+')).join('|');
+const THING = '\\p{Lu}[\\p{L}\\p{N}\'-]*(?:\\s+[\\p{Lu}\\p{N}][\\p{L}\\p{N}\'-]*)?';
+const netRel = (w: string) => NET_WORDS[w.toLowerCase().replace(/\s+/g, ' ')];
+/** A value kept for a network property only when it is one: a whole valid address, network or MAC, or a number in range. */
+function netValue(rel: string, v: string): string | null {
+  const x = v.trim().replace(/[.,;]+$/, '');
+  if (/^(?:vlan|mtu|asn)$/.test(rel)) {
+    const n = Number(x.replace(/^as/i, ''));
+    const ok = Number.isInteger(n) && (rel === 'vlan' ? n >= 1 && n <= 4094 : rel === 'mtu' ? n >= 68 && n <= 65535 : n >= 1 && n <= 4294967295);
+    return ok ? String(n) : null;
+  }
+  const t = things(x);
+  if (t.length !== 1 || t[0].text !== x || !/^(?:ipv4|ipv6|ipv4-cidr|ipv6-cidr|mac)$/.test(t[0].kind)) return null;
+  if (rel === 'mac' ? t[0].kind !== 'mac' : t[0].kind === 'mac') return null;
+  return t[0].kind === 'mac' ? t[0].value : x;
+}
+
 /** A fact you stated, or null. `fix`: it corrects one said before ("actually", "no wait"). */
 export function tellOf(text: string): { s: string; rel: string; o: string; fix: boolean; neg?: boolean } | null {
   let t = text.trim().replace(/[’`]/g, '\'');
@@ -51,6 +71,11 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
   t = t.replace(/^(?:actually|no wait|wait|correction|sorry|oops|no|well|so|ok|okay|btw|by the way|fyi|just so you know)\b[,!.\s]*/i, '').replace(/^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i, '');
   if (/\?\s*$/.test(t) || PRIVATE.test(t)) return null;
   let m: RegExpExecArray | null;
+  /* a network property, of you or of a thing; the value must really be an address, a network or a number in range */
+  if ((m = new RegExp(`^(?:(my)|(${THING})(?:'s)?)\\s+(${NET_REL})\\s+(?:is|=|:)\\s+(\\S+)$`, 'iu').exec(t))) {
+    const rel = netRel(m[3]), v = rel ? netValue(rel, m[4]) : null;
+    if (rel && v && (m[1] || /^\p{Lu}/u.test(m[2] ?? ''))) return { s: m[1] ? 'you' : m[2]!.replace(/'s$/i, ''), rel, o: v, fix };
+  }
   /* about you */
   if ((m = /^my\s+((?:fav(?:ou?rite)?\s+)?[a-z]+(?:\s+[a-z]+)?)\s+is\s+(?:called\s+|named\s+)?(.{1,60})$/i.exec(t)) && !/\bname$/i.test(m[1])) {
     const thing = m[1].replace(/^fav\b/i, 'favourite').replace(/^favorite\b/i, 'favourite');
@@ -73,7 +98,6 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
   const rx = new RegExp(`^(${NAME})\\s+(manages|supervises|leads|is the manager of|is the boss of|is in charge of|reports to|works for|works under|is married to)\\s+(${NAME})$`, 'u');
   if ((m = rx.exec(t))) return { s: m[1], rel: VERB_REL.find(([r]) => r.test(m![2]))![1], o: m[3], fix };
   /* parts and links, for things as well as people: "Router A is part of Rack B", "Router A connects to Router B" */
-  const THING = '\\p{Lu}[\\p{L}\\p{N}\'-]*(?:\\s+[\\p{Lu}\\p{N}][\\p{L}\\p{N}\'-]*)?';
   if ((m = new RegExp(`^(${THING})\\s+is\\s+(?:a\\s+)?part\\s+of\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'part of', o: m[2], fix };
   if ((m = new RegExp(`^(${THING})\\s+(?:connects|is\\s+connected|links)\\s+to\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'connects to', o: m[2], fix };
   const fam = new RegExp(`^(${NAME})\\s+is\\s+(${NAME})'s\\s+([a-z]+)$`, 'u');
@@ -124,6 +148,11 @@ export function askOf(text: string): { s: string; rel: string } | null {
   let m: RegExpExecArray | null;
   if (/^(?:what|which)\s+car\s+do\s+i\s+(?:have|drive|own)|^what\s+do\s+i\s+drive$/i.test(t)) return { s: 'you', rel: 'car' };
   if ((m = /^what\s+(colou?r|year|make|model|size|brand|kind|type)\s+is\s+my\s+([a-z]+)(?:\s+again)?$/i.exec(t))) return { s: 'you', rel: `${relOf(m[2])} ${relOf(m[1])}` };
+  if ((m = new RegExp(`^(?:what(?:'s|\\s+is|\\s+was)\\s+)?(?:the\\s+)?(?:(${NET_REL})\\s+(?:of|for|on)\\s+(${THING})|(${THING})(?:'s)?\\s+(${NET_REL}))(?:\\s+again)?$`, 'iu').exec(t)) && /^what|^the\s/i.test(t) && !/^my$/i.test(m[2] ?? m[3] ?? '')) {
+    const s = (m[2] ?? m[3])!.replace(/^what(?:'s|\s+is)\s+/i, '').replace(/'s$/i, ''), rel = netRel(m[1] ?? m[4]);
+    if (rel && /^\p{Lu}/u.test(s)) return { s, rel };
+  }
+  if ((m = new RegExp(`^what(?:'s|\\s+is)\\s+my\\s+(${NET_REL})(?:\\s+again)?$`, 'i').exec(t)) && netRel(m[1])) return { s: 'you', rel: netRel(m[1])! };
   if (/^how\s+old\s+am\s+i|^what(?:'s|\s+is)\s+my\s+age/i.test(t)) return { s: 'you', rel: 'age' };
   if (/^when\s+(?:is|was)\s+my\s+birthday|^when\s+was\s+i\s+born/i.test(t)) return { s: 'you', rel: 'birthday' };
   if (/^what(?:'s|\s+is)\s+my\s+(?:phone|mobile|cell)(?:\s+number)?/i.test(t)) return { s: 'you', rel: 'phone' };
@@ -140,10 +169,10 @@ export const factsOf = (s: string, rel: string) => all().filter(x => x.s.toLower
 /** The answer to a question about you from what you said (worded by compose.ts), or how to say it isn't known. */
 export function answerAbout(q: { s: string; rel: string }): { text: string; found: boolean } {
   const f = factsOf(q.s, q.rel).at(-1);
-  if (f) return { text: compose({ say: 'facts', facts: [{ s: 'you', rel: q.rel, o: f.o, neg: f.negated }] }), found: true };
+  if (f) return { text: compose({ say: 'facts', facts: [{ s: q.s === 'you' ? 'you' : f.s, rel: q.rel, o: f.o, neg: f.negated }] }), found: true };
   if (q.rel === 'birthday') return { text: 'You haven\'t told me your birthday. Say "my birthday is …" and I\'ll remember it.', found: false };
   if (/password|passcode|pin|card|account|ssn|sin\b/.test(q.rel)) return { text: SECRET, found: false };
-  return { text: compose({ say: 'unknown', s: 'you', rel: q.rel }), found: false };
+  return { text: compose({ say: 'unknown', s: q.s, rel: q.rel }), found: false };
 }
 
 /** What a stated fact is said back as, when kept. */
