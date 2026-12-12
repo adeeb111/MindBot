@@ -213,6 +213,7 @@ const MAX_TEXT = 4000;
    about 58 KB of idle heap when every turn ran them) */
 /* the words that ask for a summary (here.ts docAsk reads them exactly) */
 const SUMS = /summari[sz]e|sum up|summar(?:y|ies)|tl;?dr|key points|main points|main ideas|gist|overview|recap|in short|in brief/i;
+const ZONE_WORDS = ['utc', 'gmt', 'offset', 'zone', 'ahead', 'behind', 'difference'];
 const PROOF_WORD = /grammar|spell|punctuation|proof|typo|rewrite|reword|rephrase|polish|read|sound|flow|improve|correct|right|\sor\s/i;
 /* asking for writing to be checked or made to read better, and the text to do it on */
 const PROOF_CHECK = /\b(?:grammar|grammatical(?:ly)?|spelling|spell[- ]?check|punctuation|proof-?read|typos?)\b|^\s*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:check|correct|fix)\s+(?:my|the|this)\s+(?:writing|english|sentence|wording|paragraph|essay|letter|post)\b/i;
@@ -402,6 +403,11 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   { const q = P.askedIn(t); if (q) { note(`Read as the question in your message: "${q}"`); return respondTo(q, src); } }
   /* addresses and networks, rates and links (net/ask.ts); Windows and Linux (os/ask.ts); this machine (os/env.ts) */
   { const k = await techTurn(raw, src); if (k) return k; }
+  /* percent and time zones, worked out (percent.ts, zones.ts): loaded only when a message says percent or a time in a
+     place (plain string checks: a regex here would be compiled on every turn) */
+  { const lo = t.toLowerCase();
+    if (lo.includes('%') || lo.includes('percent') || lo.includes('per cent')) { const p = (await import('./percent')).percentOf(t); if (p) { note('Worked out exactly, not estimated.'); return { kind: 'say', text: p }; } }
+    if (ZONE_WORDS.some(w => lo.includes(w)) || (lo.includes('time') && lo.includes(' in ')) || lo.includes('am ') || lo.includes('pm ')) { const z = (await import('./zones')).zoneAnswer(t, src.now ?? new Date()); if (z) { note('From the time zone rules this device carries (the IANA database).'); return { kind: 'say', text: z }; } } }
   /* "what's it doing", "what is this": about the app itself, said from its own description before any search */
   const Tg = await import('./taught');
   if (Tg.canQuestion(text) || Tg.canQuestion(t)) { note('Read as: what can you do. Answered from its own description.'); return { kind: 'say', text: await Tg.canText() }; }
@@ -920,27 +926,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   /* "show me how to add a password", "in short, how much is the deposit?": no part of the file is named, and there is
      more to it than the file */
   const elsewhere = part === null && !/\b(chapter|part|section|pages?)\b/i.test(text) && (d?.kind === 'go' || terms(text).some(w => !SUMMING.has(w)));
-  if (d && src.here && !elsewhere) {
-    const h = src.here;
-    note(`About the open file (${h.name}): ${d.kind === 'go' ? 'go to' : 'sum up'} ${part === 'whole' ? 'all of it' : part ? `${part.title} (pages ${part.from + 1}\u2013${part.to + 1})` : 'a part I could not find'}.`);
-    if (part !== null) note(part === 'whole' || (part && /chapter|part|section/i.test(part.title)) ? 'Chapters from the file\'s contents list, or its "Chapter N" headings.' : 'Pages as numbered in the file.');
-    const named = /\b(chapter|part|section|page|pages)\b/i.test(text);
-    if (d.kind === 'go') {
-      if (!part || part === 'whole') return { kind: 'none', text: 'I couldn\'t find that part of this file.' };
-      h.go(part.from);
-      return { kind: 'went', title: part.title, page: part.from + 1 };
-    }
-    const span = part ?? (named ? null : 'whole');
-    if (!span) return { kind: 'none', text: 'I couldn\'t find that part of this file.' };
-    const lines = await H!.summarize(h, span);
-    note(`Picked the ${lines.length} sentences that carry most of what the part is about (its words' weight across it), in their order.`);
-    if (!lines.length) return { kind: 'none', text: 'There is no text to sum up there. If the pages are scans, make them searchable (OCR) first.' };
-    const plain = lines.filter(l => !aimedAtAI(l.text));
-    if (plain.length < lines.length && src.model) note(`Kept from the model: ${lines.length - plain.length} with words aimed at AI tools.`);
-    const own = src.model && src.ask ? await H!.inOwnWords(plain, src.ask) : null;
-    note(own ? 'The model put them in its own words; every number and quote was checked against those sentences.' : src.model ? 'The model\'s version did not check out against the sentences, so they are shown as written.' : 'No model chosen: the sentences are shown as the file has them.');
-    return { kind: 'summary', title: span === 'whole' ? h.name : span.title, lines: (own ?? lines).map(l => ({ text: l.text, page: l.page + 1 })), from: own ? 'model' : 'files', file: h.name };
-  }
+  if (d && src.here && !elsewhere) return H!.hereTurn(text, d, part, src.here, src, note);
   const own = await understand(text, { kinds: src.kinds, last: src.last });
   const hasSteps = own.steps.length > 0 || (own.followUp && !!src.last);
   let what = intent(text, hasSteps);

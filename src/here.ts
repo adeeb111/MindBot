@@ -3,6 +3,7 @@
 // (bookmarks); a file without one is read for its "Chapter 3" headings. A summary is the file's own most telling
 // sentences, each with its page; with a model on this PC it is written in its words and checked against them.
 import { terms, sentencesOf, headingsApart } from './find';
+import { aimedAtAI } from './hidden';
 
 export interface Mark { title: string; page: number; level: number }
 /** What the chat knows of the open file. Pages count from 0. */
@@ -137,3 +138,25 @@ export async function inOwnWords(lines: SummaryLine[], ask: (system: string, use
     return out.length ? out : null;
   } catch { return null; }
 }
+
+/** The open file asked about (chat.ts): go to a part of it, or sum up a part or all of it. */
+export async function hereTurn(text: string, d: DocAsk, part: Awaited<ReturnType<typeof partOf>>, h: Here, src: { model?: boolean; ask?: Parameters<typeof inOwnWords>[1] }, note: (s: string) => void): Promise<import('./chat').Reply> {
+    note(`About the open file (${h.name}): ${d.kind === 'go' ? 'go to' : 'sum up'} ${part === 'whole' ? 'all of it' : part ? `${part.title} (pages ${part.from + 1}\u2013${part.to + 1})` : 'a part I could not find'}.`);
+    if (part !== null) note(part === 'whole' || (part && /chapter|part|section/i.test(part.title)) ? 'Chapters from the file\'s contents list, or its "Chapter N" headings.' : 'Pages as numbered in the file.');
+    const named = /\b(chapter|part|section|page|pages)\b/i.test(text);
+    if (d.kind === 'go') {
+      if (!part || part === 'whole') return { kind: 'none', text: 'I couldn\'t find that part of this file.' };
+      h.go(part.from);
+      return { kind: 'went', title: part.title, page: part.from + 1 };
+    }
+    const span = part ?? (named ? null : 'whole');
+    if (!span) return { kind: 'none', text: 'I couldn\'t find that part of this file.' };
+    const lines = await summarize(h, span);
+    note(`Picked the ${lines.length} sentences that carry most of what the part is about (its words' weight across it), in their order.`);
+    if (!lines.length) return { kind: 'none', text: 'There is no text to sum up there. If the pages are scans, make them searchable (OCR) first.' };
+    const plain = lines.filter(l => !aimedAtAI(l.text));
+    if (plain.length < lines.length && src.model) note(`Kept from the model: ${lines.length - plain.length} with words aimed at AI tools.`);
+    const own = src.model && src.ask ? await inOwnWords(plain, src.ask) : null;
+    note(own ? 'The model put them in its own words; every number and quote was checked against those sentences.' : src.model ? 'The model\'s version did not check out against the sentences, so they are shown as written.' : 'No model chosen: the sentences are shown as the file has them.');
+    return { kind: 'summary', title: span === 'whole' ? h.name : span.title, lines: (own ?? lines).map(l => ({ text: l.text, page: l.page + 1 })), from: own ? 'model' : 'files', file: h.name };
+  }
