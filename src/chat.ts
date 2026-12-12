@@ -636,7 +636,8 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
        do you know Tambers?" (lessons.ts) */
     if (/^(?:please )?(?:study|learn more about|ask (?:your |the )?teachers?)\b/i.test(t) || (/"said"/.test(local.getItem('lessons.v1') ?? '') && /^\s*(?:yes,?\s+)?(?:confirm|accept|approve|reject|refuse|forget|unlearn|revoke)\b|\b(?:how\s+(?:well|much|sure|confident)|(?:do\s+you\s+not|don't\s+you)\s+know|gaps?|why\s+(?:can't|cannot|couldn't)\s+you|unsure|teach\s+you\s+next)\b/i.test(t))) {
       /* the words as typed: a taught or invented name is not a misspelling */
-      const a = await (await import('./lessons')).about(raw, (await import('./host')).host().teachers ?? []);
+      const H = (await import('./host')).host();
+      const a = await (await import('./lessons')).about(raw, H.teachers ?? []);
       if (a) { src.why?.push(a.why); return { kind: 'say', text: a.text }; }
     }
     const said = !talk && !(tf && T.techy(tf.rest)) && !T.techy(g ? g.rest : t) ? I.intentOf(g ? g.rest : t) : null;

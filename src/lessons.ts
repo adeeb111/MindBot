@@ -928,7 +928,7 @@ function assess(b: Book, t: string): Answer | null {
   const names = known(b);
   const why = 'What I know about what you taught, and what I do not.';
   const about = m[1] ? subjectAt(toks(m[1]), names) : null;
-  /* something never taught: not this step's to answer (the app may know it) */
+  /* something never taught is the app's to answer */
   if (m[1] && !about) return null;
   const gapsOf = (k?: string) => b.gaps.filter(g => !k || content(g.q).some(w => same(w, names.get(k)?.split(' ').at(-1) ?? k)));
   if (!about) {
@@ -955,15 +955,27 @@ function assess(b: Book, t: string): Answer | null {
   const old = b.was.filter(x => x.bc.some(c => same(c, about.k.split(' ').at(-1)!)));
   const waiting = b.pending.filter(x => content(x.said).some(c => same(c, about.k.split(' ').at(-1)!)));
   const asked = gapsOf(about.k);
-  const known2 = `About ${name}: you told me ${told} thing${told === 1 ? '' : 's'}${worked ? `, and I worked out ${worked} more` : ''}.`;
-  const parts = [known2];
   const subj = kind ? `a ${sing(names.get(about.k) ?? about.k)}` : name;
+  /* what is known, said; where a narrower rule overrides a wider one (an exception); where neither wins (disagree) */
+  const yesP = all.filter(p => !p.fact.relation.startsWith('!')), noP = all.filter(p => p.fact.relation.startsWith('!'));
+  const pairs = yesP.flatMap(p => noP.filter(q => relEq(q.fact.relation, p.fact.relation) && objEq(p.fact.args[1], q.fact.args[1])).map(q => [p, q] as const));
+  const excepted = pairs.filter(([p, q]) => beats(w, p, q) || beats(w, q, p));
+  const clash = pairs.filter(x => !excepted.includes(x));
+  const lost = new Set(excepted.map(([p, q]) => beats(w, p, q) ? q : p));
+  const facts = all.filter(p => !lost.has(p) && !clash.some(([y, n]) => y === p || n === p) && claimOf(w, p) && !cf.some(([c]) => relEq(c.v, p.fact.relation) && objEq(c.o, p.fact.args[1]))).slice(0, 5).map(p => say(w, p, 'it').replace(/^it\s+/, ''));
+  const conds = b.claims.filter(c => c.if && (c.s === about.k || kinds.includes(c.s)));
+  const fought = b.history.filter(h => /teachers disagree/.test(h.by) && content(h.said).some(c => same(c, about.k.split(' ').at(-1)!)));
+  const parts = [`About ${name}: you told me ${told} thing${told === 1 ? '' : 's'}${worked ? `, and I worked out ${worked} more` : ''}.${facts.length ? ` I know ${kind ? 'that one' : 'it'} ${list(facts)}.` : ''}`];
+  for (const [p, q] of excepted) { const [win, lose] = beats(w, p, q) ? [p, q] : [q, p]; parts.push(`An exception: ${list(because(w, lose).map(c => `"${quote(c.said)}"`))}, but ${list(because(w, win).filter(c => !because(w, lose).includes(c)).map(c => `"${quote(c.said)}"`))}, and the narrower one wins.`); }
+  if (clash.length) parts.push(`I can't tell whether ${subj} ${say(w, clash[0][0], '').trim()}: ${list([...because(w, clash[0][0]), ...because(w, clash[0][1])].map(c => `"${quote(c.said)}"`))} disagree.`);
+  if (conds.length) parts.push(`Only sometimes: ${list(conds.map(c => `"${quote(c.said)}"`))}.`);
+  if (fought.length) parts.push(`Teachers disagreed about ${list(fought.slice(-2).map(h => `"${quote(h.said)}"`))}, so I kept nothing of it.`);
   if (cf.length) parts.push(`I can't tell ${list(cf.map(([c]) => `whether ${subj} ${say2(c)}`))}: you told me ${list(cf.flatMap(([c, l]) => [`"${quote(c.said)}"`, `"${quote(l.said)}"`]))}, and those disagree.`);
   if (open.length) parts.push(`Open: ${list(open.map(l => `"${quote(l.said)}"`))}, so for any one I can't tell.`);
   if (old.length) parts.push(`Out of date: ${list(old.map(x => `"${quote(x.said)}"`))}.`);
   if (waiting.length) parts.push(`Not yet qualified (a teacher said it, not confirmed): ${list(waiting.map(x => `"${quote(x.said)}"`))}.`);
   if (asked.length) parts.push(`You asked me ${list(asked.slice(-3).map(g => `"${g.q}"`))}, and I didn't know.`);
-  parts.push(cf.length ? 'Next: tell me which of those is right.' : asked.length ? 'Next: teach me the answer to that.' : `Past that, I don't know anything about ${name}.`);
+  parts.push(cf.length || clash.length ? 'Next: tell me which of those is right.' : asked.length ? 'Next: teach me the answer to that.' : `Past that, I don't know anything about ${name}.`);
   return { text: parts.join(' '), why };
 }
 /* a rule's predicate in words ("sleeps in winter") */
@@ -1021,7 +1033,7 @@ export async function about(text: string, teachers: Teacher[]): Promise<Answer |
   if (b.pending.length) { const r = await settle(t); if (r) return { text: r, why }; }
   if (/\b(?:taught|told|said)\b/i.test(t)) { const r = await revoke(t); if (r) return { text: r, why }; }
   await loadLex();
-  return assess(b, t) ?? whyNot(b, t);
+  return assess(withNamed(b), t) ?? whyNot(withNamed(b), t);
 }
 
 // ---------------------------------------------------------------- preferences
