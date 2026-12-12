@@ -138,6 +138,11 @@ export function followUp(prev: string, text: string): string | null {
   /* a time for a time: "last year" in place of "this year", "in March" in place of "in February" */
   const TIME = /\b(?:(?:this|last|next|previous)\s+(?:year|month|week|quarter)|in\s+(?:january|february|march|april|may|june|july|august|september|october|november|december|\d{4})|(?:19|20)\d{2}|today|yesterday)\b/i;
   if (TIME.test(rest) && rest.split(/\s+/).length <= 4) return TIME.test(p) ? `${p.replace(TIME, rest)}?` : `${p} ${rest}?`;
+  /* the same question of another place or name: "and of Germany?" or "what about Germany?" after "what is the capital
+     of France?" (the last name in the question swapped) */
+  const prep = /^(of|in|for|from|at|by|with)\s+(.+)$/i.exec(rest), name = /^\p{Lu}[\p{L}'.-]*(?:\s+\p{Lu}[\p{L}'.-]*){0,3}$/u;
+  if (prep) { const k = p.toLowerCase().lastIndexOf(` ${prep[1].toLowerCase()} `); if (k > 0) return `${p.slice(0, k)} ${prep[1].toLowerCase()} ${prep[2]}?`; }
+  if (name.test(rest)) { const last = [...p.matchAll(/(?<=\s)\p{Lu}[\p{L}'.-]*(?:\s+\p{Lu}[\p{L}'.-]*){0,3}/gu)].at(-1); if (last && last.index! > 0) return `${p.slice(0, last.index)}${rest}${p.slice(last.index! + last[0].length)}?`; }
   /* a new subject after the same question words: "what is the" + "deposit" */
   const head = /^(what(?:'s| is| are| was| were)?(?:\s+the)?|how (?:much|many|long)(?:\s+(?:is|are|was|were|did|do|does))?(?:\s+the)?|when (?:does|do|did|is|was|will)(?:\s+the)?|who (?:is|are|was)(?:\s+the)?|where (?:is|are)(?:\s+the)?)\b/i.exec(p);
   if (head && !/^(that|this|it|those|these|the same)\b/i.test(rest)) return `${head[1]} ${rest.replace(/^the\s+/i, '')}?`;
@@ -147,7 +152,7 @@ export function followUp(prev: string, text: string): string | null {
 /** Ask's reply to a message. First what is about you, not your files, in Ask's one voice (talk.ts, voice.ts): a crisis,
  *  what you tell it ("call me Adeeb", "on Oct 22 wish me…", "when a file is done say…"), small talk and feelings, what
  *  it learned from your files. Then the answer, with a greeting back or a kind word before it when the message had one. */
-const LAST_CITES = 'chat.cites', LAST_CALC = 'chat.calc', TOPIC = 'chat.topic';
+const LAST_CITES = 'chat.cites', LAST_CALC = 'chat.calc', TOPIC = 'chat.topic', WIPE = 'chat.wipe';
 const sess = { get: (k: string) => { try { return session.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { session.setItem(k, v); } catch { /* not kept */ } } };
 
 /* The app's files are read once per message and never for longer than this: a file that is still coming down from a
@@ -227,11 +232,22 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
     const T = await import('./talk'), who = /^\s*(?:who\s+is|who's|what\s+does)\s+(\p{Lu}[\p{L}'-]+)(?:\s+do)?\s*\??\s*$/u.exec(text);
     if (who) return { ...r, kind: 'say', text: `I don't know ${who[1]}. You haven't told me about them.` };
     const none = !(await src.docs().catch(() => [])).length;
+    /* keys mashed, or a word no one uses ("asdfghjkl", "x"): said plainly that it wasn't understood */
+    if (gibberish(text)) return { ...r, kind: 'say', text: 'Sorry, I didn\'t catch that. Could you say it another way?' };
     if (!T.techy(text) && !/\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|tell|show|find|give|list)\b/i.test(text) && text.trim().split(/\s+/).length <= 20) return { ...r, kind: 'say', text: 'Okay. If you want me to keep that, say "remember …".' };
     if (!T.techy(text) && /\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would)\b/i.test(text)) return { ...r, text: none ? 'I don\'t know that. I only know what you tell me and what\'s in the files you add.' : 'I don\'t know that, and it isn\'t in your files.' };
   }
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
   return r;
+}
+/** A message of one made-up word: a single letter, or letters with no vowel, a long run of consonants, or a row of
+ *  the keyboard ("asdf", "qwerty", "zxcvb"). */
+export function gibberish(text: string): boolean {
+  const w = text.trim().toLowerCase();
+  if (!/^\p{L}+$/u.test(w) || !/^[a-z]+$/.test(w)) return false;
+  if (w.length === 1) return !/^[ai]$/.test(w);
+  if (/^(?:hm+|mm+|sh+|psst|brr+|grr+|pfft|tsk|zzz+|nth|thx|pls|plz|ty|np|gn|gm|brb|ttyl|btw|idk|smh|wtf|ffs|lmk|nvm)$/.test(w)) return false;
+  return !/[aeiouy]/.test(w) || /[^aeiouy]{5,}/.test(w) || /(?:qwer|wert|erty|asdf|sdfg|dfgh|fghj|ghjk|hjkl|zxcv|xcvb|cvbn|vbnm|uiop)/.test(w);
 }
 /* the modules every turn reads, loaded together the first time (not one after another on every turn) */
 let turnMods: Promise<[typeof import('./talk'), typeof import('./voice'), typeof import('./habits'), typeof import('./plain'), typeof import('./vocab')]> | undefined;
@@ -290,6 +306,23 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     const gone = Sd.forgetOf(text);
     if (gone) { note(`Forgot ${gone} fact${gone === 1 ? '' : 's'} you had stated.`); return { kind: 'say', text: 'Done, I\'ve forgotten that.' }; }
+    if (gone === 0) { note('Asked to forget a fact that was never kept.'); return { kind: 'say', text: 'You hadn\'t told me that, so there\'s nothing to forget.' }; }
+    /* "forget everything": asked first, since it can't be undone; then what you told me (facts, notes, dates, names,
+       taught answers) goes. Your files and what was learned from them stay: the app's own Forget does that. */
+    if (/^\s*(?:please\s+)?(?:forget|erase|delete|clear|wipe)\s+(?:everything|all(?:\s+of\s+it)?|it\s+all|all\s+(?:my\s+)?(?:data|memories|memory))(?:\s+(?:i(?:'ve|\s+have)?\s+)?(?:told|said\s+to)\s+you)?(?:\s+about\s+me)?\s*[.!]?\s*$/i.test(t)) {
+      sess.set(WIPE, '1');
+      note('Asked to forget everything: asked to confirm first.');
+      return { kind: 'say', text: 'That erases everything you told me: facts about you and your people, your name, dates, notes and answers you taught. It can\'t be undone. Say "yes, forget everything" to go ahead.' };
+    }
+    if (sess.get(WIPE) && /^\s*(?:yes|yeah|yep|sure|ok(?:ay)?|do\s+it|go\s+ahead|confirm)\b[,!.\s]*(?:(?:please\s+)?(?:forget|erase|delete|clear|wipe)\s+(?:everything|it\s+all|all))?\s*[.!]?\s*$/i.test(t)) {
+      try { session.removeItem(WIPE); } catch { /* not kept */ }
+      const n = Sd.forgetAllSaid(), { store } = await import('./memory'), Tg2 = await import('./taught');
+      store('life', []);
+      for (const a of Tg2.taughtAnswers()) Tg2.forgetAnswer(a.q);
+      note(`Forgot everything you told me (${n} fact${n === 1 ? '' : 's'}, every note, date and taught answer).`);
+      return { kind: 'say', text: 'Done. I\'ve forgotten everything you told me. We start fresh.' };
+    }
+    if (sess.get(WIPE)) { try { session.removeItem(WIPE); } catch { /* not kept */ } }
     if (/^\s*(?:what(?:'s|s|\s+is)\s+my\s+name|what\s+do\s+you\s+call\s+me|who\s+am\s+i|do\s+you\s+(?:know|remember)\s+my\s+name|remind\s+me\s+(?:of\s+)?my\s+name)(?:\s+again)?\s*\??\s*$/i.test(t)) {
       const n = (await import('./voice')).lifeGet('name')?.a;
       note(n ? 'Answered from the name you gave.' : 'No name was given.');
@@ -297,9 +330,19 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     if (Sd.secretSaid(text)) { note('A secret: not kept.'); return { kind: 'say', text: Sd.SECRET }; }
     const told = Sd.tellOf(text);
+    const clash = told && Sd.clashOf(told);
+    if (clash) { note('Not kept: it contradicts what you stated before.'); return { kind: 'say', text: clash }; }
     if (told) { if (told.s === 'you') sess.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); if (told.s === 'you' && !told.neg) { try { (await import('./entity-talk.ts')).noteYours(told.rel, told.o); } catch { /* the fact is kept either way */ } } note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}. Remove it in Memory.`); return { kind: 'say', text: Sd.keptLine(told) }; }
     const q = Sd.askOf(text);
-    if (q) { sess.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found) { note('Answered from what you stated, not from your files.'); return { kind: 'say', text: a.text }; } }
+    if (q) { sess.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found || q.s !== 'you') { note(a.found ? 'Answered from what you stated, not from your files.' : `Nothing you stated says ${q.s}'s ${q.rel}.`); return { kind: 'say', text: a.text }; } }
+    /* "how old is my sister?" when you told me your sister is Anna: asked as "how old is Anna?" */
+    const named = Sd.namedOf(t);
+    if (named) {
+      const q2 = Sd.askOf(named), a2 = q2 && Sd.answerAbout(q2);
+      if (a2?.found) { note(`Read as "${named}", from who you told me they are.`); return { kind: 'say', text: a2.text }; }
+      const why = (await import('./reason')).reasonOf(named);
+      if (why) { note(`Read as "${named}", from who you told me they are. Reasoned from what you stated.`); return { kind: 'say', text: why.text }; }
+    }
   }
   /* reasoned from what you said about people (reason.ts) */
   { const why = (await import('./reason')).reasonOf(text); if (why) { note(`Reasoned from what you stated: no files used.${why.truth ? ` (${({ said: 'as you said it', inferred: 'worked out through other facts', false: 'you said it does not hold', unknown: 'nothing you said settles it', conflicting: 'what you said disagrees', outdated: 'no longer holds' } as Record<string, string>)[why.truth]})` : ''}`); return { kind: 'say', text: why.text }; } }
@@ -307,6 +350,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   { const R = await import('./reason');
     const wp = R.wordProblem(t); if (wp) { note('A word problem, worked out from its numbers.'); return { kind: 'say', text: wp }; }
     const du = R.daysUntil(t, src.now ?? new Date()); if (du) { note('Counted from today on this device\'s clock.'); return { kind: 'say', text: du }; }
+    const dy = R.dayOf(t, src.now ?? new Date()); if (dy) { note('Worked out from today on this device\'s clock.'); return { kind: 'say', text: dy }; }
     /* two files giving different values for the same thing: both shown, the newer first, never one picked (store.ts) */
     { const ask = /^\s*(?:how\s+much\s+(?:is|was|does)|what(?:'s|\s+is|\s+was)|what\s+does)\s+(?:the\s+|my\s+|our\s+)?(.{2,40}?)(?:\s+(?:cost|come\s+to|say))?\s*\??\s*$/i.exec(t);
       if (ask) {

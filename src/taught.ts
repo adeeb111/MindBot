@@ -27,7 +27,7 @@ export const TAUGHT_FULL = 'Your taught answers are full. Remove some in Memory 
 const MAX = 100;
 
 /* a question about the app itself, not about a file (when a file is attached or named, "what is this" is about it) */
-const SELF_Q = /^\W*(?:(?:hey|hi|ok|so|um+|and)\W+)*(?:what(?:'s|s| is| does)\s+(?:this|it|this app|the app|this thing|this program)(?:\s+(?:doing|do|for|about|actually|exactly|even))*|what\s+(?:app|program)\s+is\s+(?:this|it)|what\s+am\s+i\s+(?:using|looking at|in)|(?:who|what)\s+(?:are|r)\s+(?:you|u)(?:\s+(?:exactly|really|actually))?|what\s+is\s+your\s+name|tell\s+me\s+about\s+yourself|what\s+is\s+going\s+on(?:\s+here)?|where\s+am\s+i)\W*$/i;
+const SELF_Q = /^\W*(?:(?:hey|hi|ok|so|um+|and)\W+)*(?:what(?:'s|s| is| does)\s+(?:this|it|this app|the app|this thing|this program)(?:\s+(?:doing|do|for|about|actually|exactly|even))*|what\s+(?:app|program)\s+is\s+(?:this|it)|what\s+am\s+i\s+(?:using|looking at|in)|(?:who|what)\s+(?:are|r)\s+(?:you|u)(?:\s+(?:exactly|really|actually))?|what(?:'s|s|\s+is)\s+your\s+name|who\s+am\s+i\s+(?:talking|speaking|chatting)\s+(?:to|with)|tell\s+me\s+about\s+yourself|what\s+is\s+going\s+on(?:\s+here)?|where\s+am\s+i)\W*$/i;
 export const selfQuestion = (text: string, attached: number) => !attached && SELF_Q.test(text.trim().replace(/[\u2019`]/g, '\''));
 
 const FILLER = new Set(['the', 'a', 'an', 'um', 'umm', 'ok', 'okay', 'hey', 'hi', 'please', 'so', 'actually', 'just', 'like']);

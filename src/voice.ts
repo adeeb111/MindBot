@@ -17,6 +17,7 @@
 import { local, onSpace } from './space';
 import { onIdle } from './idle';
 import { store, KEYS } from './memory';
+import { compose } from './compose';
 
 export interface Card { q: string; a: string; year?: number; asked?: boolean; at: number }
 /* the cards as last read, with the text they were read from: a turn asks for them several times, and while the text
@@ -168,10 +169,10 @@ export const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu,
 export function told(sayDate: (md: string) => string): { label: string; q: string }[] {
   const out: { label: string; q: string }[] = [];
   /* the facts you stated (said.ts), newest first */
-  try { for (const f of (JSON.parse(local.getItem(KEYS.said) || '[]') as { id: string; s: string; rel: string; o: string; at: number }[]).sort((a, b) => b.at - a.at)) out.push({ label: f.s === 'you' ? `Your ${f.rel}: ${f.o}` : `${f.s} · ${f.rel} · ${f.o}`, q: `said ${f.id}` }); } catch { /* none kept */ }
+  try { for (const f of (JSON.parse(local.getItem(KEYS.said) || '[]') as { id: string; s: string; rel: string; o: string; at: number; negated?: boolean }[]).sort((a, b) => b.at - a.at)) out.push({ label: compose({ say: 'facts', facts: [{ s: f.s, rel: f.rel, o: f.o, neg: f.negated }] }, 'full').replace(/\.$/, ''), q: `said ${f.id}` }); } catch { /* none kept */ }
   for (const c of [...cards()].sort((a, b) => b.at - a.at)) {
     if (c.q === 'name') out.push({ label: `Calls you ${c.a}`, q: c.q });
-    else if (c.q.startsWith('fact ')) out.push({ label: `You told me: ${c.a}`, q: c.q });
+    else if (c.q.startsWith('fact ')) out.push({ label: c.a.replace(/^\p{Ll}/u, x => x.toUpperCase()).replace(/[.!]$/, ''), q: c.q });
     else if (c.q.startsWith('every ')) { const e = everyOf(c); if (e) out.push({ label: `Remind me ${ruleSay(e.rule)} at ${e.at}: ${e.what}`, q: c.q }); }
     else if (c.q === 'talk' && c.a === 'off') out.push({ label: 'No small talk', q: c.q });
     else if (c.q === 'birthday') out.push({ label: `Your birthday · ${sayDate(c.a)}`, q: c.q });

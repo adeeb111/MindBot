@@ -207,7 +207,8 @@ function scoreChunks(all: Chunk[], o: Scoring): (Passage & { c: Chunk })[] {
     /* in a few pieces of text no word can be rare, so a word that labels a value there ("deposit" in "Security deposit:
        $500") counts as one the question is about */
     if (hit && rare < 0.6 && o.small && !c.d.strict) {
-      const labels = factsOfText(c.d.path, c.text).flatMap(f => f.field.split(' '));
+      /* (and any "Label: value" line, "Landlord: Mark Chen") */
+      const labels = [...factsOfText(c.d.path, c.text).flatMap(f => f.field.split(' ')), ...[...c.text.matchAll(/(?:^|\n|\.\s)\s*([\p{L}][\p{L} '-]{1,40}):\s*\S/gu)].flatMap(x => terms(x[1]))];
       if (qs.some(q => labels.some(l => l === q || (q.length >= 4 && l.startsWith(q))))) rare = 1;
     }
     /* a question that names the file or command ("tar", "Acme") favours it; so does an entry's own weight */

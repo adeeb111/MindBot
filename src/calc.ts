@@ -17,6 +17,26 @@ const unit = (w: string) => { const x = w.toLowerCase().replace(/^degrees? /, ''
 /** Temperatures are not in the formula engine's CONVERT: written out. */
 const TEMP: Record<string, (v: string) => string> = { 'C>F': v => `${v}*9/5+32`, 'F>C': v => `(${v}-32)*5/9`, 'C>K': v => `${v}+273.15`, 'K>C': v => `${v}-273.15`, 'F>K': v => `(${v}-32)*5/9+273.15`, 'K>F': v => `(${v}-273.15)*9/5+32` };
 
+const WORD_NUM: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 };
+/* MindBot's own CONVERT, when the host has no spreadsheet engine: each unit in its base (metre, gram, litre, second,
+   byte), with the base it measures; units of different bases don't convert */
+const BASE: Record<string, [string, number]> = {
+  km: ['m', 1000], m: ['m', 1], cm: ['m', 0.01], mm: ['m', 0.001], mi: ['m', 1609.344], ft: ['m', 0.3048], in: ['m', 0.0254], yd: ['m', 0.9144],
+  kg: ['g', 1000], g: ['g', 1], lbm: ['g', 453.59237], ozm: ['g', 28.349523125], ton: ['g', 907184.74], t: ['g', 1e6],
+  l: ['l', 1], ml: ['l', 0.001], gal: ['l', 3.785411784], cup: ['l', 0.2365882365], tbs: ['l', 0.01478676478125], tsp: ['l', 0.00492892159375],
+  'km/h': ['m/s', 1000 / 3600], mph: ['m/s', 1609.344 / 3600], 'm/s': ['m/s', 1],
+  sec: ['s', 1], mn: ['s', 60], hr: ['s', 3600], day: ['s', 86400], wk: ['s', 604800], yr: ['s', 31557600],
+  bit: ['byte', 0.125], byte: ['byte', 1], kbyte: ['byte', 1e3], Mbyte: ['byte', 1e6], Gbyte: ['byte', 1e9], Tbyte: ['byte', 1e12],
+};
+function convert(formula: string): string | null {
+  const m = /^=CONVERT\((-?[\d.]+),"([^"]+)","([^"]+)"\)$/.exec(formula);
+  if (!m) return null;
+  const a = BASE[m[2]], b = BASE[m[3]];
+  if (!a || !b || a[0] !== b[0]) return null;
+  const v = Number(m[1]) * a[1] / b[1];
+  return Number.isFinite(v) ? String(Number(v.toPrecision(10))) : null;
+}
+
 /** The formula a message asks for, or null when it is not a sum. */
 export function formulaOf(text: string): string | null {
   let s = text.trim().replace(/[?!]+$/, '').trim();
@@ -32,6 +52,19 @@ export function formulaOf(text: string): string | null {
     if (a && b) return `=CONVERT(${v},"${a}","${b}")`;
     return null;
   }
+  /* "how many cm in an inch", "how many grams are in 2 pounds" */
+  if ((r = /^how\s+many\s+([a-z/° ]+?)\s+(?:are\s+)?(?:there\s+)?in\s+(?:a|an|one|(-?[\d.,]+))\s+([a-z/° ]+)$/i.exec(s))) {
+    const a = unit(r[3].trim()), b = unit(r[1].trim()), v = (r[2] ?? '1').replace(/,/g, '');
+    if (a && b && TEMP[`${a}>${b}`]) return `=${TEMP[`${a}>${b}`](v)}`;
+    return a && b ? `=CONVERT(${v},"${a}","${b}")` : null;
+  }
+  /* "the square root of 144", "sqrt 81", "5 cubed" */
+  if ((r = /^(?:the\s+)?(?:square\s+root|sqrt)\s+(?:of\s+)?([\d.,]+)$/i.exec(s))) return `=SQRT(${r[1].replace(/,/g, '')})`;
+  s = s.replace(/\s+cubed\b/gi, '^3');
+  /* the same money or unit on every number ("20 dollars plus 15 dollars", "$20 + $15"): the sum of the numbers */
+  s = s.replace(/[$€£¥₹]\s?(?=\d)/g, '').replace(/(\d)\s*(?:dollars?|bucks|euros?|pounds?|rupees?|taka|cents?)\b/gi, '$1');
+  /* small numbers in words ("three plus four", "twelve times ten") */
+  s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/gi, w => String(WORD_NUM[w.toLowerCase()]));
   if ((r = /^([\d.,]+)\s*%\s*of\s+(-?[\d.,]+)$/i.exec(s))) return `=${r[1].replace(/,/g, '')}%*${r[2].replace(/,/g, '')}`;
   /* plain arithmetic: numbers (4,820 is four thousand), + - * / ^ %, brackets, x and × for times */
   const e = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/\s+(?:times|multiplied by)\s+/gi, '*').replace(/\s+plus\s+/gi, '+').replace(/\s+minus\s+/gi, '-').replace(/\s+(?:divided by|over)\s+/gi, '/').replace(/\s+(?:to the power of|squared\b)/gi, m => (/squared/i.test(m) ? '^2' : '^')).replace(/(?<=[\d)\s])[x×]\s*(?=[\d(])/gi, '*').replace(/÷/g, '/').replace(/\bsqrt\s*\(/gi, 'SQRT(');
@@ -83,4 +116,4 @@ function basic(formula: string): string | null {
 }
 
 /** The formula worked out exactly: by the host's spreadsheet engine when it has one, else by MindBot's own. */
-export const calculate = (formula: string): string | null => (host().calculate ? host().calculate!(formula) : basic(formula));
+export const calculate = (formula: string): string | null => (host().calculate ? host().calculate!(formula) : /^=CONVERT\(/i.test(formula) ? convert(formula) : basic(formula));

@@ -14,6 +14,8 @@ interface Words {
 }
 interface Lookup { has(w: string): boolean }
 interface Tables { known: Lookup; rank: { get(w: string): number | undefined }; names: Set<string>; fix: Map<string, string>; phrases: [RegExp, string][]; keep: Set<string> }
+/* maths and unit words that look like slips of common ones ("sqrt" is not "sort") */
+const MATHS = ['sqrt', 'cbrt', 'sin', 'cos', 'tan', 'log', 'ln', 'avg', 'mph', 'kph', 'kmh', 'lbs', 'tbsp', 'tsp', 'kelvin', 'celsius', 'fahrenheit'];
 
 /* chat words that are also a letter or an ordinary word with a sense of their own: kept as typed ("plan b", "vitamin
    c", "cos" the lettuce); "u", "ur" and "r" are always "you", "your" and "are" in a message to Ask */
@@ -56,7 +58,7 @@ export function usePlainWords(w: Words) {
   for (const [a, b] of Object.entries(w.chat)) if (!KEPT.has(a) && !known.has(a)) add(a, b);
   for (const a of ['u', 'ur', 'r', 'pls', 'plz', 'thx', 'ty']) if (w.chat[a]) fix.set(a, w.chat[a]);
   for (const [a, b] of Object.entries(MORE)) if (a !== b) fix.set(a, b);
-  tables = { known, rank, names: new Set(w.common_names.map(n => n.toLowerCase())), fix, phrases, keep: new Set() };
+  tables = { known, rank, names: new Set(w.common_names.map(n => n.toLowerCase())), fix, phrases, keep: new Set(MATHS) };
 }
 /** The 30,000 words of the frequency list, by rank, without a string or a map entry for each: the list stays one
  *  string, and a hash table of typed arrays points into it (about 0.4 MB instead of about 9 MB of a process's own

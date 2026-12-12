@@ -29,7 +29,7 @@ const WEATHER: [string, RegExp][] = [
   ['cold', /\b(so cold|really cold|it'?s cold|very cold|chilly|freezing)\b/i],
   ['rain', /\b(rain(?:ing|y|ed)?|pouring|drizzl\w+|wet outside)\b/i],
   ['storm', /\b(storm\w*|thunder\w*|lightning|power (?:cut|outage)|load ?shedding)\b/i],
-  ['hot', /\b(so hot|really hot|it'?s hot|heat ?wave|humid|boiling)\b/i],
+  ['hot', /\b(so hot|really hot|it'?s hot|heat ?wave|humid|boiling(?!\s+point))\b/i],
   ['nice', /\b(sunny|nice (?:day|weather|out)|beautiful (?:day|out)|lovely day)\b/i],
 ];
 const LIFE: [string, RegExp][] = [
@@ -69,6 +69,9 @@ const FRUST = /\b(ugh+|argh+|wtf|ffs|why (?:does|is|won'?t) (?:this|it) (?:keep|
 /* ("??" and "!!" on their own are how many people type, excited as often as annoyed: not read as frustration) */
 const TIRED = /\b(tired|exhausted|drained|worn out|wiped out|knackered|sleepy|no energy|so done|long day)\b/i;
 const STRESS = /\b(stressed|stressful|overwhelmed|rough day|bad day|terrible day|burn(?:ed|t) out|anxious|so much pressure|falling behind)\b/i;
+/* sad, low or angry about life, not a file: met kindly, never kept */
+const SAD = /\b(sad|unhappy|lonely|miserable|heartbroken|crying|feel(?:ing)?\s+(?:down|low|awful|terrible|horrible|bad|empty|lost|hopeless|blue)|(?:i'?m|i\s+am)\s+(?:so\s+|really\s+|a\s+bit\s+)?(?:down|upset|low)|hate\s+my\s+(?:job|life|work|boss)|having\s+a\s+(?:hard|tough|rough)\s+time|nobody\s+(?:cares|likes\s+me))\b/i;
+const ANGRY = /\b(?:i'?m|i\s+am|feeling|so)\s+(?:so\s+|really\s+)?(?:angry|mad|furious|pissed(?:\s+off)?|livid)\b/i;
 const WIN = /^\s*(?:i\s+)?(fixed it|got it working|it works(?: now)?|done|finally|nailed it|that worked|sorted)\s*[.!]*\s*$/i;
 const CRISIS = /\b(kill myself|killing myself|suicid\w*|end (?:my|it all|my life)|want to die|wanna die|don'?t want to (?:live|be here|be alive|exist|wake up)|self[- ]?harm|hurt(?:ing)? myself|cut(?:ting)? myself|no reason to live|no point (?:in )?living|leave (?:this|the) world|better off without me|better off dead|tak(?:e|ing) my (?:own )?life|end it(?: all)?(?: now| tonight| today)?$|can'?t go on|not want to wake up|never wake up again|disappear forever|i want to disappear)\b/i;
 /* hurting someone else: never helped with, never kept (things that are "killed" on a computer are not people) */
@@ -161,6 +164,8 @@ export const SAY: Record<string, string[]> = {
   who: ['Not a person: a program. But I remember what you teach me.', 'A program, not a person. I learn from what you tell me and the files you give me.'],
   frust: ['That sounds frustrating. Let\'s take a look.', 'I know, that\'s annoying. Let\'s sort it out.', 'Let\'s get to the bottom of it.'],
   tired: ['Sounds like a long day. Take a break if you can.', 'That sounds tiring. Go easy on yourself today, {addr}.', 'Rest when you can. I\'m here if you need anything.'],
+  sad: ['I\'m sorry you\'re feeling that way, {addr}. Do you want to talk about it, or would something else help?', 'That sounds hard. I\'m here if you want to say more.'],
+  angry: ['That sounds really frustrating. Want to tell me what happened?', 'Fair enough to be angry about that. What happened?'],
   stress: ['Long day, I know. Let\'s make it smaller. Start with one thing, and I\'ll find it.', 'That sounds like a lot. One step at a time: what\'s the first thing you need?'],
   win: ['Nice work, {addr}! Want me to remember how? Say "remember" and the steps.', 'Well done. That one\'s sorted.'],
   greet: ['Hi, {addr}.', 'Hello!', 'Hey, {addr}.'],
@@ -270,7 +275,9 @@ export function reply(text: string, now = new Date()): Talk | null {
     if (w && w[1] === dayOf(now)) return { text: `You told me it was ${({ snow: 'snowing', rain: 'raining', storm: 'stormy' } as Record<string, string>)[w[0]] ?? w[0]} earlier. I can't check from here since I stay offline. Has it changed?`, key: 'weather_told' };
     return say('weather_ask');
   }
-  if (!tech) for (const [k, rx] of WEATHER) if (rx.test(t)) { const r = say(`weather_${k}`); save({ ...state(), weather: [k === 'nice' ? 'nice out' : k, dayOf(now)] }); return r; }
+  /* a question is not a remark about the weather ("what is the boiling point of water?", "how cold is space?") */
+  const asks = /^\s*(?:what|which|who|when|where|why|how\s+(?:many|much|long|far|cold|hot|big|old|do|does|is|are))\b/i.test(t);
+  if (!tech && !asks) for (const [k, rx] of WEATHER) if (rx.test(t)) { const r = say(`weather_${k}`); save({ ...state(), weather: [k === 'nice' ? 'nice out' : k, dayOf(now)] }); return r; }
   for (const [k, rx] of HOLIDAY) if (rx.test(t)) return say(k);
   if (!tech) for (const [k, rx] of LIFE) {
     const m = rx.exec(t);
@@ -300,6 +307,8 @@ export function reply(text: string, now = new Date()): Talk | null {
     return say(k);
   }
   if (WIN.test(t)) return say('win');
+  if (SAD.test(t) && !tech && !asks) return say('sad');
+  if (ANGRY.test(t) && !tech && !asks) return say('angry');
   /* stressed about the day, not about a file: a kind line and one small step */
   if (STRESS.test(t) && !tech) return say('stress');
   if (TIRED.test(t) && !tech) return say('tired');

@@ -11,6 +11,7 @@
 import { read, store } from './memory';
 import type { Item } from './contracts';
 import { compose } from './compose';
+import { path } from './rules';
 import { onSpace } from './space';
 import { migrated } from './developmental/migrate.ts';
 import * as Kept from './developmental/paged-store.ts';
@@ -77,6 +78,8 @@ const VERB_REL: [RegExp, string][] = [
   [/^(?:is married to)$/i, 'married to'],
 ];
 /* "X is Y's father": the family words, and what the relation is called */
+/* what is said of someone by name ("Anna's birthday"); not their name, nor a word for a person (that is a relation) */
+const OF_PERSON = /^(?:birthday|job|employer|company|car|home|city|hometown|email|favou?rite\s+[a-z]+|nickname|team|role|title|school|address|hobby|dog|cat|pet)$/i;
 const FAMILY = /^(father|dad|mother|mum|mom|son|daughter|brother|sister|wife|husband|manager|boss|grandfather|grandmother|uncle|aunt|friend)$/i;
 
 /** A fact you stated, or null. `fix`: it corrects one said before ("actually", "no wait"). */
@@ -96,7 +99,9 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
     return { s: 'you', rel: relOf(thing), o: v, fix };
   }
   if ((m = /^i\s+(?:drive|have)\s+(?:a|an)\s+(.{1,40})$/i.exec(t)) && /^(?:drive)/i.test(t.split(/\s+/)[1])) return { s: 'you', rel: 'car', o: clean(m[1]), fix };
-  if ((m = /^i\s+live\s+in\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix };
+  if ((m = /^i\s+(?:now\s+|still\s+)?live\s+in\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix };
+  /* a move replaces where you live: "I moved to Toronto", "we just moved to Calgary" */
+  if ((m = /^(?:i|we)(?:'ve|\s+have)?\s+(?:just\s+|recently\s+)?(?:moved|relocated)\s+to\s+(\p{Lu}.{0,59})$/iu.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix: true };
   if ((m = /^i(?:'m|m| am)\s+from\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'from', o: cap(clean(m[1])), fix };
   if ((m = /^i\s+work\s+(?:at|for)\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'employer', o: clean(m[1]), fix };
   if ((m = /^i(?:'m|m| am)\s+(?:a|an)\s+([a-z]+(?:\s+[a-z]+)?)$/i.exec(t)) && !/\b(?:bit|little|lot)\b/i.test(m[1])) return { s: 'you', rel: 'job', o: clean(m[1]), fix };
@@ -111,10 +116,18 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
   const THING = '\\p{Lu}[\\p{L}\\p{N}\'-]*(?:\\s+[\\p{Lu}\\p{N}][\\p{L}\\p{N}\'-]*)?';
   if ((m = new RegExp(`^(${THING})\\s+is\\s+(?:a\\s+)?part\\s+of\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'part of', o: m[2], fix };
   if ((m = new RegExp(`^(${THING})\\s+(?:connects|is\\s+connected|links)\\s+to\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'connects to', o: m[2], fix };
+  /* who is older or taller than whom: kept one way round ("Kim is younger than Sam" is Sam · older than · Kim) */
+  if ((m = new RegExp(`^(${NAME})\\s+is\\s+(?:a\\s+(?:bit|little|lot)\\s+|much\\s+)?(older|younger|taller|shorter)\\s+than\\s+(${NAME})$`, 'u').exec(t))) {
+    const w = m[2].toLowerCase(), up = w === 'older' || w === 'taller';
+    return { s: up ? m[1] : m[3], rel: `${w === 'younger' ? 'older' : w === 'shorter' ? 'taller' : w} than`, o: up ? m[3] : m[1], fix };
+  }
   const fam = new RegExp(`^(${NAME})\\s+is\\s+(${NAME})'s\\s+([a-z]+)$`, 'u');
   if ((m = fam.exec(t)) && FAMILY.test(m[3])) return { s: m[1], rel: `${m[3].toLowerCase().replace(/^(?:dad)$/, 'father').replace(/^(?:mum|mom)$/, 'mother').replace(/^boss$/, 'manager')} of`, o: m[2], fix };
   const age = new RegExp(`^(${NAME})\\s+is\\s+(\\d{1,3})(?:\\s+years?\\s+old)?$`, 'u');
   if ((m = age.exec(t)) && Number(m[2]) < 130) return { s: m[1], rel: 'age', o: m[2], fix };
+  /* something of someone's: "Anna's birthday is March 3", "Omar's job is nurse" (one value each; "my dog's name is
+     Rex" is about someone of yours, asked first by moves.ts) */
+  if ((m = new RegExp(`^(${NAME})'s\\s+([a-z]+(?:\\s+[a-z]+)?)\\s+is\\s+(.{1,60})$`, 'u').exec(t)) && OF_PERSON.test(m[2]) && !/^(?:my|your|our|his|her|their|the|this|that)$/i.test(m[1])) return { s: m[1], rel: relOf(m[2]), o: clean(m[3]), fix };
   return null;
 }
 
@@ -127,7 +140,14 @@ export const SECRET = 'I don\'t keep passwords, PINs or card numbers, even when 
 export function tell(f: { s: string; rel: string; o: string; neg?: boolean }, said: string): Item {
   /* a no replaces the yes it contradicts (and the other way round); everything reasoned from it changes with it,
      because conclusions are worked out from the facts each time they are asked, never stored (reason.ts) */
-  const many = f.s !== 'you' && !['age', 'married to', 'reports to'].includes(f.rel) && (!/ of$/.test(f.rel) || f.rel === 'part of');
+  const many = f.s !== 'you' && ['manages', 'part of', 'connects to', 'older than', 'taller than'].includes(f.rel);
+  /* "Kim is older than Sam" takes back "Sam is older than Kim" */
+  if (/^(?:older|taller) than$/.test(f.rel)) {
+    const back = (x: Item) => x.rel === f.rel && x.s.toLowerCase() === f.o.toLowerCase() && x.o.toLowerCase() === f.s.toLowerCase();
+    keep(legacy().filter(x => !back(x)));
+    Kept.remove('said', back, { s: f.o, rel: f.rel });
+    touched(l => l.filter(x => !back(x)));
+  }
   const item: Item = { id: `said-${Date.now()}-${Math.round(Math.random() * 1e6)}`, s: f.s, rel: f.rel, o: f.o, known: 'said', source: { from: 'you', said: said.slice(0, 200), at: Date.now() }, at: Date.now(), confidence: 1, ...(f.neg ? { negated: true } : {}) };
   const same = (x: Item) => x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && (f.neg || !many || x.o.toLowerCase() === f.o.toLowerCase()) && (!f.neg || x.o.toLowerCase() === f.o.toLowerCase());
   keep([...legacy().filter(x => !same(x)), item]);
@@ -137,19 +157,35 @@ export function tell(f: { s: string; rel: string; o: string; neg?: boolean }, sa
   return item;
 }
 
-/** "forget my car", "forget that John manages Sarah": how many facts went. */
+/** A comparison that the ones you told me before already turn round ("Lee is older than Sam" after "Sam is older than
+ *  Kim" and "Kim is older than Lee"): what it clashes with, said, or null. The direct reverse is a correction. */
+export function clashOf(f: { s: string; rel: string; o: string }): string | null {
+  if (!/^(?:older|taller) than$/.test(f.rel)) return null;
+  const links = all().filter(x => x.rel === f.rel && !x.negated).map(x => [x.s, x.o] as [string, string]);
+  const p = path(links, f.o, f.s);
+  if (!p || p.length < 3) return null;
+  return `That doesn't fit what you told me before: ${p.slice(0, -1).map((x, k) => `${x} is ${f.rel} ${p[k + 1]}`).join(', and ')}. Which is right? Say "forget that …" about the wrong one first.`;
+}
+
+/** "forget my car", "forget that John manages Sarah": how many facts went; 0 when it names a fact none of which was
+ *  kept; null when it is not about a fact you stated. */
 export function forgetOf(text: string): number | null {
   const m = /^\s*(?:please\s+)?forget\s+(?:that\s+)?(.+?)\s*[.!]?$/i.exec(text);
   if (!m) return null;
   const f = tellOf(m[1]);
-  let hit: (x: Item) => boolean, where: { s: string; rel: string };
+  let hit: (x: Item) => boolean, where: { s: string; rel: string }, sure = !!f;
   if (f) { hit = x => x.s.toLowerCase() === f.s.toLowerCase() && x.rel === f.rel && x.o.toLowerCase() === f.o.toLowerCase(); where = f; }
   else {
     const my = /^(?:my|about my)\s+(.+)$/i.exec(m[1]);
-    if (!my) return null;
-    const rel = relOf(my[1].replace(/^fav(?:ou?rite)?\b/i, 'favourite'));
-    hit = x => x.s === 'you' && (x.rel === rel || x.rel.startsWith(`${rel} `));
-    where = { s: 'you', rel };
+    /* "forget where I live", "forget what I do for work": the question's own thing */
+    const asked = askOf(m[1].replace(/^where\s+i\s+(live|work|come\s+from)$/i, 'where do i $1').replace(/^where\s+i(?:'m|\s+am)\s+from$/i, 'where am i from').replace(/^how\s+old\s+i\s+am$/i, 'how old am i').replace(/^what\s+i\s+drive$/i, 'what do i drive'));
+    const theirs = new RegExp(`^(${NAME})'s\\s+([a-z]+(?:\\s+[a-z]+)?)$`, 'u').exec(m[1]);
+    if (!my && !asked && !(theirs && OF_PERSON.test(theirs[2]))) return null;
+    const s0 = asked ? asked.s : theirs && !my ? theirs[1] : 'you';
+    const rel = asked ? asked.rel : theirs && !my ? relOf(theirs[2]) : relOf(my![1].replace(/^fav(?:ou?rite)?\b/i, 'favourite'));
+    hit = x => x.s.toLowerCase() === s0.toLowerCase() && (x.rel === rel || x.rel.startsWith(`${rel} `));
+    where = { s: s0, rel };
+    sure = !my;
   }
   /* forgotten from both: the one store and the old key */
   const before = legacy(), left = before.filter(x => !hit(x));
@@ -161,7 +197,8 @@ export function forgetOf(text: string): number | null {
   Kept.remove('said', hit, where);
   touched(l => l.filter(x => !hit(x)));
   const gone = Math.max(kept.length, before.length - left.length);
-  return gone || null;
+  /* (0: it was a fact of yours to forget, and none was kept; null: not one, as "forget my files" is not) */
+  return gone || (sure ? 0 : null);
 }
 
 /** What a question asks about you, from what you said: { rel } of "you", or null when it isn't one. */
@@ -184,8 +221,42 @@ export function askOf(text: string): { s: string; rel: string } | null {
     const rel = (m[1] ?? m[2] ?? m[3]).toLowerCase().replace(/^(?:mum|mom)$/, 'mother').replace(/^dad$/, 'father').replace(/^boss$/, 'manager');
     if (PERSON.test(rel) && factsOf('you', rel).some(x => !x.negated)) return { s: 'you', rel };
   }
+  /* something of someone's you told me ("when is Anna's birthday", "what is Omar's job"): only when it was kept, so
+     a question about a company in your files ("what is Acme's address?") still goes to the files */
+  if ((m = new RegExp(`^(?:what|when|where|who)(?:'s|s|\\s+is|\\s+was)\\s+(${NAME})'s\\s+([a-z]+(?:\\s+[a-z]+)?)(?:\\s+again)?$`, 'u').exec(t)) && OF_PERSON.test(m[2])) {
+    const rel = relOf(m[2]);
+    if (factsOf(m[1], rel).length || knownPerson(m[1])) return { s: m[1], rel };
+  }
   return null;
 }
+
+/** A question about someone of yours by what they are to you ("how old is my sister?"), with their name in its place
+ *  ("how old is Anna?"), when you told me who they are; else null. "Who is my sister" itself is askOf's. */
+export function namedOf(text: string): string | null {
+  let changed = false;
+  const out = text.replace(/\bmy\s+([a-z]+(?:\s+friend)?)\b(?!\s+(?:is|was)\s+(?:called|named)\b)/gi, (all, w: string) => {
+    const rel = w.toLowerCase().replace(/^(?:mum|mom)$/, 'mother').replace(/^dad$/, 'father').replace(/^boss$/, 'manager');
+    if (!PERSON.test(rel)) return all;
+    const f = factsOf('you', rel).filter(x => !x.negated).at(-1);
+    if (!f || !/^\p{Lu}/u.test(f.o)) return all;
+    changed = true;
+    return f.o;
+  });
+  return changed ? out : null;
+}
+
+/** Everything you told me about you and your people, forgotten (the facts, from the paged store and the old key).
+ *  How many went. */
+export function forgetAllSaid(): number {
+  const n = Math.max(legacy().length, saidFacts().length);
+  keep([]);
+  Kept.remove('said', () => true);
+  view = null;
+  return n;
+}
+
+/** Someone you told me about: a fact with them in it, or one of your people by that name. */
+export const knownPerson = (name: string) => { const n = name.toLowerCase(); return all().some(x => x.s.toLowerCase() === n || (x.s === 'you' && PERSON.test(x.rel) && x.o.toLowerCase() === n)); };
 
 /** The facts of one subject and relation, oldest first (one page of the store read, however many are kept). */
 export const factsOf = (s: string, rel: string) => (migrated() ? Kept.find('said', s, rel) : legacy()).filter(x => x.s.toLowerCase() === s.toLowerCase() && x.rel === rel).sort((a, b) => a.at - b.at);
@@ -193,10 +264,10 @@ export const factsOf = (s: string, rel: string) => (migrated() ? Kept.find('said
 /** The answer to a question about you from what you said (worded by compose.ts), or how to say it isn't known. */
 export function answerAbout(q: { s: string; rel: string }): { text: string; found: boolean } {
   const f = factsOf(q.s, q.rel).at(-1);
-  if (f) return { text: compose({ say: 'facts', facts: [{ s: 'you', rel: q.rel, o: f.o, neg: f.negated }] }), found: true };
-  if (q.rel === 'birthday') return { text: 'You haven\'t told me your birthday. Say "my birthday is \u2026" and I\'ll remember it.', found: false };
+  if (f) return { text: compose({ say: 'facts', facts: [{ s: q.s, rel: q.rel, o: f.o, neg: f.negated }] }), found: true };
+  if (q.rel === 'birthday' && q.s === 'you') return { text: 'You haven\'t told me your birthday. Say "my birthday is \u2026" and I\'ll remember it.', found: false };
   if (/password|passcode|pin|card|account|ssn|sin\b/.test(q.rel)) return { text: SECRET, found: false };
-  return { text: compose({ say: 'unknown', s: 'you', rel: q.rel }), found: false };
+  return { text: compose({ say: 'unknown', s: q.s, rel: q.rel }), found: false };
 }
 
 /** What a stated fact is said back as, when kept. */

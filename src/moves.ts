@@ -30,7 +30,7 @@ function echo(s: string, max = 9): string | null {
 
 const AWE = /^\s*(?:(?:oh|ah|ooh|well|so|my|good|ok|okay|yeah)\s+)*(wow+|whoa+|woah|omg|gosh|blimey|geez|jeez|nice|neat|cool|impressive|amazing|oh my god|my god|good god)\s*[!.]*\s*$/i;
 const HANDOFF = /^\s*(?:ok|okay|also|and|oh)?\s*(one more thing|one more question|quick (?:one|question)|another (?:thing|question)|can i ask (?:you )?(?:something|a question)|i have a question|got a sec(?:ond)?|you got a minute)\s*[.!?]*\s*$/i;
-const NUDGE = /^\s*(\?+|hello\s*\?+|helloo+\??|you there\s*\??|are you (?:still )?there\s*\??|anyone(?: there)?\s*\??|hey\s*\?+)\s*$/i;
+const NUDGE = /^\s*(\?+|hello\s*\?+|helloo+\??|you there\s*\??|are you (?:still )?there\s*\??|anyone(?: there)?\s*\??|hey\s*\?+|h+m+|u+m+|u+h+|e+r+m+|well+)[.…]*\s*$/i;
 const LAUGH = /^\s*(lol+|lmao+|lmfao|rofl|ha(?:ha)+h?|he(?:he)+|ha ha(?: ha)*|that'?s (?:funny|hilarious)|so funny)\s*[!.]*\s*$/i;
 const INSULT = /\b(?:you'?re|you are|ur)\s+(?:so\s+)?(?:useless|stupid|dumb|no help|rubbish|terrible|hopeless|bad at this|pointless)\b|\b(?:stupid|useless|dumb)\s+(?:bot|thing|app)\b/i;
 const VENT = /\b(?:(?:do ?n'?t|do not) (?:want|need) (?:any )?(?:advice|solutions|you to fix (?:it|anything))|just (?:want|need) to (?:vent|rant|talk)|let me (?:vent|rant)|just listen|need to get (?:this|it) off my chest)\b/i;
