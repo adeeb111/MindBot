@@ -23,6 +23,13 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   - **Open set:** failures are listed to work on. Its per-kind floors may rise, never fall.
   - **Sealed set (seed 7331, other wordings):** only run and scored. Never look at what failed, never tune to it.
     It started at 14/52 and was 46/52 after Phase 5.
+- `tests/learning/`: the Learning Exam: is MindBot learning? Each lesson is taught in conversation, then asked in
+  other words before teaching, after it, and after a restart. Counted: what was learned and kept, inferences never
+  stated, corrections that win, and "I don't know" for what was not taught.
+  - **Open set:** failures are listed to work on. Per-channel floors may rise, never fall.
+  - **Sealed set (seed 5501, other wordings):** only run and scored. Never look at what failed, never tune to it.
+    It started at 14/38 (open set 20/38).
+  - Ways MindBot cannot learn yet (rules about kinds, causes, likes) stay in it and score 0 until it can.
 - **Honest limit:** sealed sets kept in this repo can be read by any agent working here. They protect against
   tuning only because the rule says so. A truly sealed set has to live outside the repo (Phase 9).
 - The chat page's header shows both sealed scores ("Talk" and "Files") against the start (site/baseline.json).
