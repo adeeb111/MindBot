@@ -212,6 +212,8 @@ export async function respond(text: string, given: Sources): Promise<Reply> {
 }
 async function respondGuarded(text: string, given: Sources): Promise<Reply> {
   const src = guarded(given, typeof text === 'string' ? text.slice(0, MAX_TEXT) : '');
+  /* what a Windows or Linux computer printed, pasted in: read whole (not cut at MAX_TEXT), each line once */
+  if (typeof text === 'string' && text.length > 20 && text.includes('\n')) { const p = await pastedTurn(text, src); if (p) return p; }
   if (typeof text !== 'string') text = String(text ?? '');
   if (text.length > MAX_TEXT) { text = text.slice(0, MAX_TEXT); src.why?.push(`Your message is long, so only its first ${numText(MAX_TEXT, 'en-US')} characters were read.`); }
   let r = await respondTo(text, src);
@@ -222,9 +224,9 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
      read. Loaded on first use; it never throws. */
   let general = false;
   if (r.kind === 'none' && !(src as { [LATE]?: boolean })[LATE] && !src.preparing?.()) {
-    const R = await import('./runtime.ts');
-    const g = await R.answer({ text, src });
-    if (g) { r = g.reply; general = true; }
+    const g = await (await import('./runtime.ts')).answer({ text, src });
+    const k = g ? null : await knownTurn(text, src);
+    if (g) { r = g.reply; general = true; } else if (k) { r = k; general = true; }
   }
   if (src.whole !== false && !general) { try { session.removeItem('chat.asked'); } catch { /* not kept */ } }
   /* where the last answer came from, for "where did that come from?" (this conversation only) */
@@ -243,6 +245,45 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
   }
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
   return r;
+}
+/* (net/, os/: loaded only for a message that has their words, an address, or follows a paste) */
+async function pastedTurn(text: string, src: Sources): Promise<Reply | null> {
+  const P = await import('./os/paste');
+  if (!P.PASTE_HINT.test(text.slice(0, 4000))) return null;
+  const r = P.readPaste(text);
+  if (!r) return null;
+  src.why?.push(`Read as ${r.title}, every line of it; what stands out is said first.`);
+  const names = P.keptNames();
+  if (src.whole !== false) P.keep(r);
+  return { kind: 'say', text: P.describe(r, names) };
+}
+/* words that send a message to net/ and os/ (plain substrings, not one big pattern: a large pattern compiled for every
+   turn costs more memory than all of these together) */
+const TECH_WORDS = ['subnet', 'cidr', 'netmask', 'wildcard', 'vlsm', 'supernet', 'summari', ' mtu', ' mss', 'dbm', 'fspl', 'path loss', 'noise', 'fibre', 'fiber', ' dish', ' pps', 'line rate', 'eui', 'mac address', 'errno', 'sigterm', 'sigkill', 'sigsegv', 'sigint', 'sighup', 'sigabrt', 'sigpipe', 'sigstop', 'signal ', 'exit code', 'exit status', 'event id', 'stop code', 'bsod', 'blue screen', 'windows', 'linux', 'ubuntu', 'debian', 'fedora', 'powershell', ' cmd', 'command', 'cmdlet', 'systemd', ' wsl', '.exe', 'svchost', 'lsass', 'csrss', 'kworker', 'kswapd', 'vmmem', 'msmpeng', 'wmiprvse', 'tiworker', 'runtimebroker', 'searchindexer', 'ctfmon', 'conhost', 'bps', 'b/s', 'port ', 'pid ', 'binary', ' hex', 'decimal', 'octal', 'error ', 'code ', '/etc/', '/var/', '/proc/', 'ipconfig', 'netstat', 'tasklist', 'taskkill', 'nslookup', 'tracert', 'traceroute', ' sfc', ' dism', 'chkdsk', 'systemctl', 'journalctl', 'dmesg', 'lsof', 'strace', 'robocopy', 'icacls', 'powercfg', 'get-', ' os ', ' os?', 'operating system', ' ram ', ' ram?', 'memory', ' cores', ' cpus', 'battery', 'uptime', 'my pc', 'my computer', 'my laptop', 'my machine', 'this pc', 'this computer', 'this machine', ' using my', 'hosts', ' mask', 'how do i ', 'how can i ', 'how to ', 'process', 'daemon', 'service', ' dns', 'dhcp', ' nat', 'vlan', 'kernel', ' swap', 'page file', 'pagefile', 'latency', 'jitter', 'packet loss', ' ttl', 'loopback', 'localhost', ' vpn', ' proxy', ' ssh', ' tls', ' arp', ' bgp', 'ospf', 'firewall', ' tcp', ' udp', ' icmp', ' ip ', 'ip address', 'ipv6', 'ipv4', 'thread', 'registry', 'inode', 'file system', 'filesystem', 'bandwidth', 'load average', 'zombie', ' oom', 'gateway', 'router', 'routing', ' ping', 'ethernet', 'wi-fi', 'wifi', ' driver', 'virtual memory', 'permissions', 'task manager', 'event viewer', 'kernel panic', ' uefi', ' bios'];
+const techLike = (raw: string) => {
+  const l = ` ${raw.toLowerCase()} `;
+  return /\d\.\d+\.\d+\.\d|::|[0-9a-f]{2}[:-][0-9a-f]{2}[:-][0-9a-f]{2}|\s\/\d|0x[0-9a-f]|[a-z]:\\|%\w+%/.test(l.slice(0, 600)) || /\bE[A-Z]{4}/.test(raw) || TECH_WORDS.some(w => l.includes(w));
+};
+const AFTER_PASTE = ['process', 'pid', 'memory', ' ram', 'cpu', 'port', 'listen', 'connection', 'route', 'gateway', 'default', 'disk', 'full', 'suspicious', 'malware', 'copies', 'instances'];
+/* what a process, error code, command, folder or word is (os/ask.ts): asked where general knowledge is, after files */
+async function knownTurn(text: string, src: Sources): Promise<Reply | null> {
+  if (!techLike(text)) return null;
+  const got = (await import('./os/ask')).askOs(text.slice(0, 2000));
+  if (!got) return null;
+  src.why?.push(got.note);
+  return { kind: 'say', text: got.text };
+}
+async function techTurn(raw: string, src: Sources): Promise<Reply | null> {
+  const kept = !!sess.get('os.paste'), pasted = kept && AFTER_PASTE.some(w => raw.toLowerCase().includes(w)), tech = techLike(raw);
+  if (!pasted && !tech) return null;
+  /* (the Windows and Linux tables only when something was pasted: the calculators and the machine don't need them) */
+  const O = kept ? await import('./os/ask') : null;
+  let got = pasted ? O!.askPasted(raw) : null;
+  if (!got && tech) got = (await import('./net/ask')).askNet(raw, O?.keptRoutes());
+  if (!got && tech) got = await (await import('./os/env')).askMachine(raw, hostNow());
+  if (!got) return null;
+  src.why?.push(got.note);
+  return { kind: 'say', text: got.text };
 }
 /** A message of one made-up word: a single letter, or letters with no vowel, a long run of consonants, or a row of
  *  the keyboard ("asdf", "qwerty", "zxcvb"). */
@@ -277,6 +318,8 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   /* ("I'm leaving my job, find my contract" is a question for the files) */
   const out = T.techy(t) ? null : T.walkout(raw) ?? T.walkout(t);
   if (out) { note('Read as a big decision about family, a partner or a job: not weighed in on, and nothing kept.'); return { kind: 'say', text: out }; }
+  /* addresses and networks, rates and links (net/ask.ts); Windows and Linux (os/ask.ts); this machine (os/env.ts) */
+  { const k = await techTurn(raw, src); if (k) return k; }
   /* "what's it doing", "what is this": about the app itself, said from its own description before any search */
   const Tg = await import('./taught');
   if (Tg.canQuestion(text) || Tg.canQuestion(t)) { note('Read as: what can you do. Answered from its own description.'); return { kind: 'say', text: await Tg.canText() }; }

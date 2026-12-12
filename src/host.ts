@@ -77,6 +77,10 @@ export interface Host {
   /** Lets indexing run in the background (still gently and rarely). Off unless true: without it, MindBot indexes
    *  only when the app asks for a manual pass. */
   backgroundIndexing?: boolean;
+  /** The machine MindBot runs on, as the app can see it (os/env.ts Machine without `from`): memory in all and free,
+   *  CPUs, the OS, the busiest processes. Used to hold back when the machine is short of memory, and to answer "how
+   *  much memory do I have?" and "what is using my memory?". Without it, what Node or the browser lets it see. */
+  environment?(): Promise<Omit<import('./os/env').Machine, 'from'> | null> | Omit<import('./os/env').Machine, 'from'> | null;
 }
 
 let current: Host = {};

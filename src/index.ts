@@ -88,6 +88,10 @@ export interface MindBot {
   /** This MindBot's memory governor (modes.ts Governor): its estimate of MindBot's own memory against the current
    *  mode's ceiling, and what it shed the last time it went over. Read-only. */
   memory(): MemoryInfo;
+  /** The machine it runs on (os/env.ts): OS, CPUs, memory in all and free, its own memory, battery, and how short
+   *  the machine is ('ok', 'tight', 'critical'). When short, MindBot holds back by itself: after each turn it lets go
+   *  of what it can build again, and background study waits. Null when nothing can be seen. */
+  machine(): Promise<(import('./os/env').Machine & { pressure: 'ok' | 'tight' | 'critical' }) | null>;
 }
 
 /* what a turn says when something inside it failed */
@@ -144,6 +148,9 @@ export function createMindBot(o: {
    *  turn and stepping back as soon as one comes; it stops when a slice has nothing to do, until the next turn. One
    *  unref'd timer at most; no polling. On unless false. */
   autoStudy?: boolean | { afterMs?: number; gapMs?: number };
+  /** Hold back when the machine is short of memory or on a low battery (os/env.ts pressure): let go of what can be
+   *  built again after each turn, and keep background study waiting. On unless false. */
+  frugal?: boolean;
 } = {}): MindBot {
   if (o.idleMs !== undefined) setQuiet(o.idleMs);
   /* this MindBot's own mode, quiet spell and memory governor (modes.ts, idle.ts) */
@@ -157,6 +164,15 @@ export function createMindBot(o: {
   const auto = o.autoStudy === false ? null : { afterMs: (typeof o.autoStudy === 'object' ? o.autoStudy.afterMs : undefined) ?? 5 * 60_000, gapMs: (typeof o.autoStudy === 'object' ? o.autoStudy.gapMs : undefined) ?? 5_000 };
   let studyTimer: ReturnType<typeof setTimeout> | undefined, autoRunning = false;
   const quiet = new Quiet(o.idleMs ?? quietMs(), () => { modes.quiet(); });
+  /* how short the machine was after the last turn (frugal) */
+  let short: 'ok' | 'tight' | 'critical' = 'ok';
+  const frugal = async () => {
+    if (o.frugal === false) return;
+    try {
+      short = await (await import('./os/pressure')).pressureNow(host);
+      if (short !== 'ok') { release(); if (short === 'critical') freeRam(); }
+    } catch { short = 'ok'; }
+  };
   const stopStudy = () => { if (studyTimer !== undefined) { clearTimeout(studyTimer); studyTimer = undefined; } };
   const scheduleStudy = (ms: number) => {
     if (!auto) return;
@@ -175,6 +191,7 @@ export function createMindBot(o: {
     done: () => {
       quiet.touch();
       void gov.check();
+      void frugal();
       scheduleStudy((quiet.ms > 0 ? quiet.ms : 0) + (auto?.afterMs ?? 0));
     },
   };
@@ -280,6 +297,7 @@ export function createMindBot(o: {
       let end: (() => void) | undefined;
       const slices = Math.max(1, Math.min(deep ? 32 : 8, Math.floor(so?.slices ?? 1)));
       /* the governor refuses a heavier mode while what is held already passes its ceiling (after shedding) */
+      if (short === 'critical') return [{ ran: false, reviewed: 0, waited: 'memory' }];
       if (!gov.allows(deep ? 'deep-study' : 'learning')) { await gov.check(); if (!gov.allows(deep ? 'deep-study' : 'learning')) return [{ ran: false, reviewed: 0, waited: 'memory' }]; }
       /* what the background indexer read is learned first, in this pass, on the turn line, never during a turn */
       if (queued.length && idle() && (!so?.sample || mayStudy(so.sample).ok)) await onLine(async () => {
@@ -345,6 +363,7 @@ export function createMindBot(o: {
     },
     mode: () => modes.info(),
     memory: () => gov.info(),
+    machine: async () => { const E = await import('./os/env'); const m = await E.machine(host); return m ? { ...m, pressure: E.pressure(m) } : null; },
     sources: () => { try { return ledgerNow?.list() ?? []; } catch { return []; } },
     status: () => {
       const all = (() => { try { return ledgerNow?.list() ?? []; } catch { return []; } })();
@@ -404,7 +423,7 @@ export function createMindBot(o: {
   /* idle study (autoStudy): one slice when the timer fires, if no turn runs or waits, the host is not busy and the
      learning ceiling holds; the next only when that one studied something */
   async function autoSlice() {
-    if (!auto || autoRunning || turns > 0 || hostBusy() || !gov.allows('learning')) return;
+    if (!auto || autoRunning || turns > 0 || hostBusy() || short !== 'ok' || !gov.allows('learning')) return;
     autoRunning = true;
     let r: SliceReport[] = [];
     try { r = await api.study({ slices: 1 }); } catch { r = []; } finally { autoRunning = false; }
@@ -585,6 +604,9 @@ function withNext(text: string, reply: Reply): Reply {
 
 export { respondOnce as respond, type Reply, type Sources };
 export { BUDGET_MB, type Mode, type ModeInfo } from './modes';
+/** What MindBot knows about networks, Windows and Linux, and the machine it runs on (know-how.ts), for any part of
+ *  an app to use. Loaded on first call: nothing of it is held until then. */
+export const knowHow = () => import('./know-how');
 export type { KeptStore } from './space';
 export type { Forgotten } from './forget';
 export type { SourceStatus, SourceState } from './lifecycle';

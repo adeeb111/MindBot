@@ -29,6 +29,9 @@ const host: Host = {
   textUnits: (_name, bytes) => new TextDecoder().decode(bytes).split(/\r?\n/).map((t, k) => ({ where: `Line ${k + 1}`, text: t.trim() })).filter(u => u.text),
   backgroundIndexing: true,
   busy: () => Date.now() - typedAt < 4000,
+  /* the machine as Windows, macOS or Linux reports it (src-tauri system_snapshot): MindBot holds back when memory is
+     short, and answers "what is using my memory?" from it. Only in the desktop app; null in a plain browser. */
+  environment: async () => { if (!tauri) return null; try { return await invoke<Omit<import('../../src/os/env').Machine, 'from'>>('system_snapshot'); } catch { return null; } },
 };
 
 const botReady = (async () => {

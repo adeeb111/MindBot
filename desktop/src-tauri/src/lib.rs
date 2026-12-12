@@ -3,7 +3,8 @@
 //! mindbot-files, which never makes a cloud sync client download anything.
 //!
 //! The window can read only inside the folders the person picked with the folder dialog here. It has no file
-//! system, shell or network plugin.
+//! system, shell or network plugin. It can also see the machine's memory and the names and sizes of its busiest
+//! processes (system_snapshot), so MindBot holds back when memory is short.
 
 use std::fs;
 use std::path::PathBuf;
@@ -128,6 +129,50 @@ async fn read_file(state: State<'_, Folders>, path: String) -> Result<String, St
         .map_err(|e| e.to_string())?
 }
 
+#[derive(Serialize)]
+struct Proc { name: String, pid: u32, mem: u64, cpu: f32 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Snapshot {
+    os: Option<String>,
+    version: Option<String>,
+    arch: String,
+    cpus: usize,
+    cpu_model: Option<String>,
+    mem_total: u64,
+    mem_free: u64,
+    self_mem: Option<u64>,
+    uptime: u64,
+    processes: Vec<Proc>,
+}
+
+/// The machine as the OS reports it, for MindBot to hold back when memory is short and to answer "what is using my
+/// memory?": memory, CPUs, the OS, and the 40 processes using the most memory (names and sizes only, never their
+/// command lines or files).
+#[tauri::command]
+async fn system_snapshot() -> Result<Snapshot, String> {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, RefreshKind, MemoryRefreshKind, CpuRefreshKind};
+    let mut sys = System::new_with_specifics(RefreshKind::nothing().with_memory(MemoryRefreshKind::everything()).with_cpu(CpuRefreshKind::nothing())).map_err(|e| e.to_string())?;
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_memory());
+    let me = sysinfo::get_current_pid().ok();
+    let mut processes: Vec<Proc> = sys.processes().iter().filter(|(_, p)| p.thread_kind().is_none()).map(|(pid, p)| Proc { name: p.name().to_string_lossy().into_owned(), pid: pid.as_u32(), mem: p.memory(), cpu: p.cpu_usage() }).collect();
+    processes.sort_by(|a, b| b.mem.cmp(&a.mem));
+    processes.truncate(40);
+    Ok(Snapshot {
+        os: System::name().ok(),
+        version: System::os_version().ok(),
+        arch: std::env::consts::ARCH.to_string(),
+        cpus: sys.cpus().len(),
+        cpu_model: sys.cpus().first().map(|c| c.brand().trim().to_string()),
+        mem_total: sys.total_memory(),
+        mem_free: sys.available_memory(),
+        self_mem: me.and_then(|pid| sys.process(pid)).map(|p| p.memory()),
+        uptime: System::uptime().unwrap_or(0),
+        processes,
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -137,7 +182,7 @@ pub fn run() {
             app.manage(Folders::load(file));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![folders, add_folder, remove_folder, list_files, read_file])
+        .invoke_handler(tauri::generate_handler![folders, add_folder, remove_folder, list_files, read_file, system_snapshot])
         .run(tauri::generate_context!())
         .expect("MindBot could not start");
 }

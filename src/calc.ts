@@ -77,6 +77,8 @@ export function formulaOf(text: string): string | null {
   if (pct && (r = /^([\d.,]+)\s*(?:\+|plus|and)\s*([\d.,]+)\s*%(?:\s+(?:tax|tip|vat|gst|hst))?$/i.exec(s))) return `=${n(r[1])}*(1+${n(r[2])}%)`;
   if (pct && (r = /^(?:add\s+)?([\d.,]+)\s*%\s*(?:tax|tip|vat|gst|hst)\s+(?:on|to)\s+([\d.,]+)$/i.exec(s))) return /^add/i.test(s) ? `=${n(r[2])}*(1+${n(r[1])}%)` : `=${n(r[1])}%*${n(r[2])}`;
   /* plain arithmetic: numbers (4,820 is four thousand), + - * / ^ %, brackets, x and × for times */
+  /* ("0x80070005" is a hex number, an error code, not 0 times 80070005) */
+  if (/(?:^|[^\w.])0x[0-9a-f]/i.test(s)) return null;
   const e = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/\s+(?:times|multiplied by)\s+/gi, '*').replace(/\s+plus\s+/gi, '+').replace(/\s+minus\s+/gi, '-').replace(/\s+(?:divided by|over)\s+/gi, '/').replace(/\s+(?:to the power of|squared\b)/gi, m => (/squared/i.test(m) ? '^2' : '^')).replace(/(?<=[\d)\s])[x×]\s*(?=[\d(])/gi, '*').replace(/÷/g, '/').replace(/\bsqrt\s*\(/gi, 'SQRT(');
   if (/^[\d\s+\-*/^().%]*(SQRT\()?[\d\s+\-*/^().%]*$/.test(e) && /\d/.test(e) && /[+\-*/^%]|SQRT/.test(e.replace(/^\s*-/, ''))) return `=${e.replace(/\s+/g, '')}`;
   return null;
