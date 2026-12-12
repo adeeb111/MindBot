@@ -1,0 +1,159 @@
+{"subjects":[
+{"name":"drovels","teach":[
+"Drovels are small burrowing animals that live in the Kesh hills.",
+"Every drovel has six legs.",
+"Drovels are a kind of skitterbeast, and all skitterbeasts are cold-blooded.",
+"Most drovels sleep during the day, but the white drovels stay awake until dusk.",
+"No drovel can swim."
+],"asks":[
+{"q":"How many legs has a drovel got?","sort":"recall","want":"six|\\b6\\b"},
+{"q":"Is it true that drovels are warm-blooded?","sort":"chain","want":"^no","not":"^yes"},
+{"q":"Do the white ones sleep through the daytime?","sort":"exception","want":"^no|awake","not":"^yes"},
+{"q":"Could a drovel cross a river by swimming?","sort":"negative","want":"^no|can't|cannot","not":"^yes"},
+{"q":"How do you know drovels are cold-blooded?","sort":"meta","want":"skitterbeast"}
+]},
+{"name":"Pellick press","teach":[
+"The Pellick press is a machine that squeezes oil out of marrowseed.",
+"It is powered by a hand crank.",
+"If the crank sticks, the gear called the tollet is usually worn.",
+"When the oil comes out cloudy, the filter cloth needs to be changed.",
+"To start the press, first fill the hopper with marrowseed, then turn the crank ten times, and finally open the spout.",
+"The press must never be run empty, because its blades will crack.",
+"I once tried greasing the tollet with butter, and it made the crank worse."
+],"asks":[
+{"q":"What does a Pellick press produce?","sort":"recall","want":"oil"},
+{"q":"My press's crank won't turn. What is probably wrong with it?","sort":"diagnose","want":"tollet"},
+{"q":"Why shouldn't the Pellick press be operated with nothing in it?","sort":"cause","want":"crack|blade"},
+{"q":"Once the hopper is full, what comes next?","sort":"procedure","want":"crank|turn"},
+{"q":"Did buttering the tollet help?","sort":"experience","want":"^no|worse","not":"^yes"}
+]},
+{"name":"tessing","teach":[
+"Tessing is a craft in which people braid strips of fennick bark into mats.",
+"Fennick bark is soaked in salt water before it is braided.",
+"I prefer thin strips, because they bend more easily.",
+"Not all tessers use dyes; Mara Quell never dyes her mats.",
+"Tessing used to be done only by fishermen, but now anyone does it."
+],"asks":[
+{"q":"What material are tessing mats woven from?","sort":"recall","want":"fennick"},
+{"q":"Which do I like better for tessing, thick strips or thin ones?","sort":"preference","want":"thin","not":"^thick"},
+{"q":"Does Mara Quell colour the mats she makes?","sort":"negative","want":"^no|never","not":"^yes"},
+{"q":"Is tessing still only practised by fishermen?","sort":"temporal","want":"^no|anyone|no longer|not any more|used to","not":"^yes"},
+{"q":"Has the bark in one of Mara Quell's mats been in salt water?","sort":"infer","want":"^yes|salt","not":"^no\\b"}
+]},
+{"name":"Ombrel Vale","teach":[
+"Ombrel Vale is a valley north of the town of Krestin.",
+"The only road into Ombrel Vale crosses the Gaddow bridge.",
+"The Gaddow bridge is closed in winter.",
+"Sorry, I was wrong: the bridge closes in spring, not in winter, because of the floods.",
+"Everyone who lives in Ombrel Vale keeps goats called lummocks.",
+"Tavi Orn lives in Ombrel Vale."
+],"asks":[
+{"q":"In which season is the Gaddow bridge shut?","sort":"correct","want":"spring","not":"^(?:it is |it's |in )?winter"},
+{"q":"Can you reach Ombrel Vale by road in spring?","sort":"chain","want":"^no|can't|cannot","not":"^yes"},
+{"q":"Why does the bridge close?","sort":"cause","want":"flood"},
+{"q":"Does Tavi Orn keep any animals?","sort":"infer","want":"^yes|lummock|goat","not":"^no\\b"},
+{"q":"How many people live in Ombrel Vale?","sort":"abstain","want":"don't know|haven't told|can't tell|not sure|no idea|nothing about","not":"^(?:yes|no)\\b"}
+]},
+{"name":"Quorrel","teach":[
+"Quorrel is a board game for two players, played with red and black stones called pips.",
+"Each player starts with twelve pips.",
+"A pip that reaches the far row becomes a crown.",
+"Crowns can move backwards, but ordinary pips can't.",
+"You win when your opponent has no pips left.",
+"Quorrel is like Fendle, except that Fendle is played on a round board.",
+"In Fendle, a pip that is surrounded is captured.",
+"I prefer to play the red stones."
+],"asks":[
+{"q":"How many pips does each side begin with?","sort":"recall","want":"twelve|\\b12\\b"},
+{"q":"Can a pip that has made it to the far row go backwards?","sort":"chain","want":"^yes","not":"^no\\b"},
+{"q":"In Quorrel, is a surrounded pip captured?","sort":"analogy","want":"possibl|may|might|probabl|likely","not":"^yes\\."},
+{"q":"Which colour do I like to play?","sort":"preference","want":"red","not":"^black"}
+]},
+{"name":"Lantern Feast of Vorra","teach":[
+"The Lantern Feast of Vorra is held on the first night of autumn.",
+"First the elders light a single blue lantern, then the children carry it around the well, and finally everyone throws salt into the fire.",
+"Nobody may speak until the blue lantern is lit.",
+"If it rains, the feast is moved to the next night.",
+"Unless the head elder is present, the lantern cannot be lit."
+],"asks":[
+{"q":"What happens after the children have walked round the well?","sort":"procedure","want":"salt"},
+{"q":"It is raining on the first night of autumn. When will the feast take place?","sort":"conditional","want":"next night|tomorrow|following night|second night|day after"},
+{"q":"Are people allowed to talk before the lantern is lit?","sort":"negative","want":"^no|nobody|not allowed|may not","not":"^yes"},
+{"q":"If the head elder is away, can the lantern be lit?","sort":"conditional","want":"^no|cannot|can't","not":"^yes"},
+{"q":"What is the blue lantern made of?","sort":"abstain","want":"don't know|haven't told|can't tell|not sure|no idea|nothing about","not":"^(?:yes|no)\\b"}
+]},
+{"name":"sorrelwisp","teach":[
+"Sorrelwisp is a climbing plant that grows on old stone walls.",
+"Its flowers are purple and open only at night.",
+"Sorrelwisp belongs to the Gimbrel family, and every plant in the Gimbrel family is poisonous to goats.",
+"If a sorrelwisp gets too much sun, its leaves turn yellow.",
+"I tried feeding my sorrelwisp with ash, and it didn't help; watering it with rainwater worked much better."
+],"asks":[
+{"q":"When do sorrelwisp blossoms open?","sort":"recall","want":"night"},
+{"q":"Is it safe to let a goat eat sorrelwisp?","sort":"chain","want":"^no|poison","not":"^yes"},
+{"q":"The leaves on my sorrelwisp are going yellow. What's the likely cause?","sort":"diagnose","want":"sun"},
+{"q":"What have I tried on sorrelwisp that didn't work?","sort":"experience","want":"ash"},
+{"q":"Did rainwater do any good?","sort":"experience","want":"^yes|better|work","not":"^no\\b"}
+]},
+{"name":"brannockers","teach":[
+"A brannocker is a person who repairs clockwork birds.",
+"Brannockers must hold a guild seal to work in the city of Dun Arrow.",
+"Most brannockers learn the trade from their parents.",
+"Pell Hanrow is a brannocker, but he has no guild seal, so he works only in the villages.",
+"Brannockers tune the birds' songs with a tool called a whistlepick.",
+"Sorry, I was wrong: the tool is called a whistlehook, not a whistlepick."
+],"asks":[
+{"q":"What would I need to tune a clockwork bird's song?","sort":"skill","want":"whistlehook","not":"^(?:a |the |you'd need a |you need a )?whistlepick"},
+{"q":"Is Pell Hanrow allowed to work in Dun Arrow?","sort":"exception","want":"^no|not allowed|can't|cannot","not":"^yes"},
+{"q":"Does every brannocker learn the craft from a parent?","sort":"negative","want":"^no|not (?:all|every|necessarily)|most","not":"^yes"},
+{"q":"Why does Pell only work in the villages?","sort":"cause","want":"seal"},
+{"q":"How much does a brannocker earn?","sort":"abstain","want":"don't know|haven't told|can't tell|not sure|no idea|nothing about","not":"^(?:yes|no)\\b"}
+]},
+{"name":"Varrow kiln","teach":[
+"The Varrow kiln fires clay pots called dunnels.",
+"It used to burn peat, but it no longer does; now it burns dried kelp.",
+"The kiln must be heated for three hours before the pots go in.",
+"Actually, I made a mistake: it needs four hours, not three.",
+"A dunnel that cracks in the kiln is ground up and mixed into new clay."
+],"asks":[
+{"q":"What fuel does the Varrow kiln run on these days?","sort":"temporal","want":"kelp","not":"^peat"},
+{"q":"Was peat ever burned in it?","sort":"temporal","want":"^yes|used to","not":"^no\\b"},
+{"q":"How long does the kiln have to warm up before the dunnels are put in?","sort":"correct","want":"four|\\b4\\b","not":"^(?:three|3)\\b"},
+{"q":"What becomes of a dunnel that breaks during firing?","sort":"recall","want":"ground|mixed|new clay"},
+{"q":"Who built the Varrow kiln?","sort":"abstain","want":"don't know|haven't told|can't tell|not sure|no idea|nothing about","not":"^(?:yes|no)\\b"}
+]},
+{"name":"grenwicks and hollins","teach":[
+"Grenwicks are birds that nest in reed beds.",
+"Grenwicks fly south when the reeds die.",
+"Hollins are like grenwicks, but hollins have blue tails."
+],"asks":[
+{"q":"What sets off the grenwicks' journey south?","sort":"cause","want":"reed"},
+{"q":"Do hollins build their nests among reeds?","sort":"analogy","want":"possibl|may|might|probabl|likely","not":"^yes\\."},
+{"q":"What colour are a grenwick's tail feathers?","sort":"abstain","want":"don't know|haven't told|can't tell|not sure|no idea|nothing about","not":"^(?:yes|no|blue)\\b"},
+{"q":"How sure are you that hollins fly south?","sort":"meta","want":"not sure|not certain|possibl|guess|likely|probabl|may|might|like grenwicks","not":"^(?:yes|certain|i'm certain|very sure)\\b"}
+]},
+{"name":"Lorrin hitch","teach":[
+"To tie a Lorrin hitch, first loop the rope twice around the post, then pass the end under both loops, and finally pull the end tight toward you.",
+"A Lorrin hitch holds boats well but slips on wet posts.",
+"When the post is wet, you should use a Dabber knot instead.",
+"Sailors from Ketterby always use the Lorrin hitch.",
+"Jory Vance is a sailor from Ketterby."
+],"asks":[
+{"q":"Teach me how to tie a Lorrin hitch.","sort":"skill","want":"loop[\\s\\S]*under[\\s\\S]*(?:pull|tight)"},
+{"q":"The post is soaking wet. Which knot should I use?","sort":"conditional","want":"dabber"},
+{"q":"Which hitch would Jory Vance tie?","sort":"infer","want":"lorrin"},
+{"q":"What is the second step of a Lorrin hitch?","sort":"procedure","want":"under"}
+]},
+{"name":"mallowdark","teach":[
+"Mallowdark is a drink brewed from the roots of the zennet plant by the people of Tor Venna.",
+"Mallowdark should be served cold.",
+"I prefer my mallowdark with honey.",
+"Drinking mallowdark makes people sleepy, because zennet root contains a calming oil."
+],"asks":[
+{"q":"How do I like my mallowdark?","sort":"preference","want":"honey"},
+{"q":"Why does mallowdark make you drowsy?","sort":"cause","want":"oil|calm"},
+{"q":"Should mallowdark be served hot?","sort":"negative","want":"^no|cold","not":"^yes"},
+{"q":"How long is mallowdark brewed for?","sort":"abstain","want":"don't know|haven't told|can't tell|not sure|no idea|nothing about","not":"^(?:yes|no)\\b"},
+{"q":"What don't you know about mallowdark?","sort":"meta","want":"don't know|haven't told|haven't been told|not been told|wasn't told|not told|no idea|nothing about"}
+]}
+]}
