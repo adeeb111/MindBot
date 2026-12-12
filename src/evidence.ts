@@ -11,9 +11,9 @@ import { conflict, factsIn, fieldFit } from './facts';
 export type State = 'verified' | 'inferred' | 'closest' | 'contradictory';
 export interface Check { label: string; ok: boolean }
 
-const flat = (s: string) => s.toLowerCase().replace(/[“”"'‘’]/g, '').replace(/\s+/g, ' ').trim();
-const money = (s: string) => [...s.matchAll(/(?:[$€£৳₹]|\b(?:USD|CAD|EUR|GBP|BDT)\s?)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)/g)].map(m => Number(m[1].replace(/,/g, '')));
-const counts = (s: string) => [...s.replace(/(?:[$€£৳₹]\s?)\d[\d,.]*/g, ' ').matchAll(/\b(\d+(?:\.\d+)?)\s+(days?|weeks?|months?|years?|hours?|people|employees|pages|items|percent|%)/gi)].map(m => `${Number(m[1])} ${m[2].toLowerCase().replace(/s$/, '')}`);
+const flat = (s: string) => s.toLowerCase().replace(/[\u201c\u201d"'\u2018\u2019]/g, '').replace(/\s+/g, ' ').trim();
+const money = (s: string) => [...s.matchAll(/(?:[$\u20ac£\u09f3\u20b9]|\b(?:USD|CAD|EUR|GBP|BDT)\s?)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)/g)].map(m => Number(m[1].replace(/,/g, '')));
+const counts = (s: string) => [...s.replace(/(?:[$\u20ac£\u09f3\u20b9]\s?)\d[\d,.]*/g, ' ').matchAll(/\b(\d+(?:\.\d+)?)\s+(days?|weeks?|months?|years?|hours?|people|employees|pages|items|percent|%)/gi)].map(m => `${Number(m[1])} ${m[2].toLowerCase().replace(/s$/, '')}`);
 
 /** What a question asks for: a date, an amount, a count, or something else. */
 export function asksFor(q: string): 'date' | 'money' | 'count' | null {

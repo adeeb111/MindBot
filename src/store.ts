@@ -43,7 +43,7 @@ export function sameEntity(a: string, b: string): 'same' | 'related' | 'differen
 
 // ---------------------------------------------------------------- reading facts from a file
 
-const MONEY = /[$€£৳₹¥]\s?\d{1,3}(?:,\d{3})*(?:\.\d+)?|\b\d{1,3}(?:,\d{3})*(?:\.\d+)?\s?(?:CAD|USD|EUR|GBP|BDT)\b/g;
+const MONEY = /[$\u20ac£\u09f3\u20b9¥]\s?\d{1,3}(?:,\d{3})*(?:\.\d+)?|\b\d{1,3}(?:,\d{3})*(?:\.\d+)?\s?(?:CAD|USD|EUR|GBP|BDT)\b/g;
 const DATE = /\b\d{4}-\d{2}-\d{2}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}\b/gi;
 const norm = (label: string) => label.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:the|our|your|my)\s+/, '');
 

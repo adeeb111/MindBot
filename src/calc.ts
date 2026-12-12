@@ -45,7 +45,9 @@ export function formulaOf(text: string): string | null {
   /* a date or a phone number is not a subtraction */
   if (/^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|(\+?\d{1,3}[- ])?\(?\d{3}\)?[- ]\d{3}-\d{4})$/.test(s)) return null;
   let r: RegExpExecArray | null;
-  if ((r = /^convert\s+(-?[\d.,]+)\s*([a-z/° ]+?)\s+(?:to|into|in)\s+([a-z/° ]+)$/i.exec(s)) || (r = /^(-?[\d.,]+)\s*([a-z/° ]+?)\s+(?:to|into|in)\s+([a-z/° ]+)$/i.exec(s))) {
+  /* (each kind of sum is tried only when its words are there, so an ordinary message compiles none of its patterns) */
+  const low = s.toLowerCase();
+  if ((/\d/.test(s) && /\s(?:to|into|in)\s/.test(low)) && ((r = /^convert\s+(-?[\d.,]+)\s*([a-z/° ]+?)\s+(?:to|into|in)\s+([a-z/° ]+)$/i.exec(s)) || (r = /^(-?[\d.,]+)\s*([a-z/° ]+?)\s+(?:to|into|in)\s+([a-z/° ]+)$/i.exec(s)))) {
     const a = unit(r[2].replace('°', '').trim()), b = unit(r[3].replace('°', '').trim());
     const v = r[1].replace(/,/g, '');
     if (a && b && TEMP[`${a}>${b}`]) return `=${TEMP[`${a}>${b}`](v)}`;
@@ -53,19 +55,27 @@ export function formulaOf(text: string): string | null {
     return null;
   }
   /* "how many cm in an inch", "how many grams are in 2 pounds" */
-  if ((r = /^how\s+many\s+([a-z/° ]+?)\s+(?:are\s+)?(?:there\s+)?in\s+(?:a|an|one|(-?[\d.,]+))\s+([a-z/° ]+)$/i.exec(s))) {
+  if (low.startsWith('how many') && (r = /^how\s+many\s+([a-z/° ]+?)\s+(?:are\s+)?(?:there\s+)?in\s+(?:a|an|one|(-?[\d.,]+))\s+([a-z/° ]+)$/i.exec(s))) {
     const a = unit(r[3].trim()), b = unit(r[1].trim()), v = (r[2] ?? '1').replace(/,/g, '');
     if (a && b && TEMP[`${a}>${b}`]) return `=${TEMP[`${a}>${b}`](v)}`;
     return a && b ? `=CONVERT(${v},"${a}","${b}")` : null;
   }
   /* "the square root of 144", "sqrt 81", "5 cubed" */
-  if ((r = /^(?:the\s+)?(?:square\s+root|sqrt)\s+(?:of\s+)?([\d.,]+)$/i.exec(s))) return `=SQRT(${r[1].replace(/,/g, '')})`;
-  s = s.replace(/\s+cubed\b/gi, '^3');
+  if ((low.includes('sqrt') || low.includes('square root')) && (r = /^(?:the\s+)?(?:square\s+root|sqrt)\s+(?:of\s+)?([\d.,]+)$/i.exec(s))) return `=SQRT(${r[1].replace(/,/g, '')})`;
+  if (low.includes('cubed')) s = s.replace(/\s+cubed\b/gi, '^3');
   /* the same money or unit on every number ("20 dollars plus 15 dollars", "$20 + $15"): the sum of the numbers */
-  s = s.replace(/[$€£¥₹]\s?(?=\d)/g, '').replace(/(\d)\s*(?:dollars?|bucks|euros?|pounds?|rupees?|taka|cents?)\b/gi, '$1');
+  s = s.replace(/[$\u20ac£¥\u20b9]\s?(?=\d)/g, '').replace(/(\d)\s*(?:dollars?|bucks|euros?|pounds?|rupees?|taka|cents?)\b/gi, '$1');
   /* small numbers in words ("three plus four", "twelve times ten") */
   s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/gi, w => String(WORD_NUM[w.toLowerCase()]));
-  if ((r = /^([\d.,]+)\s*%\s*of\s+(-?[\d.,]+)$/i.exec(s))) return `=${r[1].replace(/,/g, '')}%*${r[2].replace(/,/g, '')}`;
+  if (/percent|per cent|pc\b/i.test(low)) s = s.replace(/(\d)\s*(?:percent|per\s+cent|pc)\b/gi, '$1%');
+  const n = (x: string) => x.replace(/,/g, ''), pct = s.includes('%');
+  if (pct && (r = /^([\d.,]+)\s*%\s*of\s+(-?[\d.,]+)$/i.exec(s))) return `=${n(r[1])}%*${n(r[2])}`;
+  /* the way people say a share off or on: "20% off 50", "50 minus 20%", "15% tip on 80", "add 13% tax to 100",
+     "100 plus 13%" (a share of the first number, not 20% as 0.2) */
+  if (pct && (r = /^([\d.,]+)\s*%\s*(?:off|discount\s+(?:on|off)|less)\s+(?:of\s+)?([\d.,]+)$/i.exec(s))) return `=${n(r[2])}*(1-${n(r[1])}%)`;
+  if (pct && (r = /^([\d.,]+)\s*(?:-|minus|less|take\s+away)\s*([\d.,]+)\s*%$/i.exec(s))) return `=${n(r[1])}*(1-${n(r[2])}%)`;
+  if (pct && (r = /^([\d.,]+)\s*(?:\+|plus|and)\s*([\d.,]+)\s*%(?:\s+(?:tax|tip|vat|gst|hst))?$/i.exec(s))) return `=${n(r[1])}*(1+${n(r[2])}%)`;
+  if (pct && (r = /^(?:add\s+)?([\d.,]+)\s*%\s*(?:tax|tip|vat|gst|hst)\s+(?:on|to)\s+([\d.,]+)$/i.exec(s))) return /^add/i.test(s) ? `=${n(r[2])}*(1+${n(r[1])}%)` : `=${n(r[1])}%*${n(r[2])}`;
   /* plain arithmetic: numbers (4,820 is four thousand), + - * / ^ %, brackets, x and × for times */
   const e = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/\s+(?:times|multiplied by)\s+/gi, '*').replace(/\s+plus\s+/gi, '+').replace(/\s+minus\s+/gi, '-').replace(/\s+(?:divided by|over)\s+/gi, '/').replace(/\s+(?:to the power of|squared\b)/gi, m => (/squared/i.test(m) ? '^2' : '^')).replace(/(?<=[\d)\s])[x×]\s*(?=[\d(])/gi, '*').replace(/÷/g, '/').replace(/\bsqrt\s*\(/gi, 'SQRT(');
   if (/^[\d\s+\-*/^().%]*(SQRT\()?[\d\s+\-*/^().%]*$/.test(e) && /\d/.test(e) && /[+\-*/^%]|SQRT/.test(e.replace(/^\s*-/, ''))) return `=${e.replace(/\s+/g, '')}`;

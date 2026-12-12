@@ -11,9 +11,6 @@
 import { saidFacts } from './said';
 import type { Item } from './contracts';
 import { compose } from './compose';
-import { factsFor } from './store';
-import { factsOf as factsOfDoc, sameName } from './ontology';
-import type { Doc } from './find';
 import { path, reach, type Truth } from './rules';
 import { deduce, type Rule as GenericRule, type Proof } from './developmental/reasoning';
 import { slug, phrase, kind, type Background } from './general';
@@ -121,7 +118,20 @@ export function reasonOf(text: string): { text: string; using: Item[]; truth?: T
     return p ? { text: p.length === 2 ? `Yes, they're connected directly.` : `Yes, through ${list(p.slice(1, -1))}: ${p.join(' \u2192 ')}.`, using: [], truth: p.length === 2 ? 'said' : 'inferred' } : { text: `Not through any link you've told me.`, using: [], truth: 'unknown' };
   }
   /* who is older, X or Y / is X older than Y / how old is X */
-  const age = (p: string) => { const f = people('age').filter(x => same(x.s, p)).at(-1); return f ? Number(f.o) : null; };
+  /* (tried only when the message speaks of age or height, so other messages compile none of these patterns) */
+  if (/old|young|tall|short/i.test(t)) { const r = byAgeOrHeight(t, N, rx); if (r) return r; }
+  /* none of the rules above: the general ones, over what you said alone (chat.ts adds MindBot's own knowledge) */
+  return reasonGeneric(t);
+}
+
+/** Who is older or taller, from the ages or the order you told me (its own function, compiled only when asked). */
+function byAgeOrHeight(t: string, N: string, rx: (s: string) => RegExp): { text: string; using: Item[]; truth?: Truth } | null {
+  let m: RegExpExecArray | null;
+  /* "me", "I", "myself": you, as kept ("you · age · 36") */
+  const ME = /^(?:me|i|myself)$/i;
+  const age = (p: string) => { const f = saidFacts().filter(x => x.rel === 'age' && !x.negated && same(x.s, ME.test(p) ? 'you' : p)).at(-1); return f ? Number(f.o) : null; };
+  /* how a name is said in a reply: "You", "you're", "your age" for you */
+  const who = (p: string) => (ME.test(p) ? 'You' : p), whose = (p: string) => (ME.test(p) ? 'your' : `${p}'s`), is = (p: string) => (ME.test(p) ? 'You are' : `${p} is`), says = (p: string) => (ME.test(p) ? 'you are' : `${p} is`);
   /* from "Sam is older than Kim" and "Kim is older than Lee", when the ages aren't both known: the order told */
   const MORE: Record<string, [string, boolean]> = { older: ['older than', true], younger: ['older than', false], taller: ['taller than', true], shorter: ['taller than', false] };
   const order = (w: string, a: string, b: string): { text: string; truth: Truth } | null => {
@@ -165,29 +175,28 @@ export function reasonOf(text: string): { text: string; using: Item[]; truth?: T
       return { text: `I can't tell who is the ${w} from what you've told me.`, using: [], truth: 'unknown' };
     }
     if (/oldest|youngest/.test(w)) {
-      const aged = people('age').map(f => ({ s: f.s, v: Number(f.o) })), byName = [...new Map(aged.map(x => [x.s.toLowerCase(), x])).values()];
+      const aged = saidFacts().filter(f => f.rel === 'age' && !f.negated).map(f => ({ s: f.s === 'you' ? 'me' : f.s, v: Number(f.o) })), byName = [...new Map(aged.map(x => [x.s.toLowerCase(), x])).values()];
       if (byName.length >= 2) {
         const best = byName.sort((a, b) => (w === 'oldest' ? b.v - a.v : a.v - b.v))[0];
-        return { text: `${best.s} is the ${w}: ${byName.map(x => `${x.s} is ${x.v}`).join(', ')}.`, using: [], truth: 'inferred' };
+        return { text: `${is(best.s)} the ${w}: ${byName.map(x => `${says(x.s)} ${x.v}`).join(', ')}.`, using: [], truth: 'inferred' };
       }
     }
   }
   if ((m = rx(`who\\s+is\\s+(older|younger),?\\s+${N}\\s+or\\s+${N}`).exec(t))) {
     const [w, a, b] = [m[1].toLowerCase(), m[2], m[3]], x = age(a), y = age(b);
-    if (x === null || y === null) return { text: `You haven't told me ${x === null ? a : b}'s age.`, using: [] };
-    if (x === y) return { text: `They're the same age, ${x}.`, using: [] };
+    if (x === null || y === null) return { text: `You haven't told me ${whose(x === null ? a : b)} age.`, using: [] };
+    if (x === y) return { text: `${ME.test(a) || ME.test(b) ? "You're" : "They're"} the same age, ${x}.`, using: [] };
     const pick = (w === 'older') === (x > y) ? a : b;
-    return { text: `${pick} is ${w}: ${a} is ${x} and ${b} is ${y}.`, using: [] };
+    return { text: `${is(pick)} ${w}: ${says(a)} ${x} and ${says(b)} ${y}.`, using: [] };
   }
-  if ((m = rx(`is\\s+${N}\\s+(older|younger)\\s+than\\s+${N}`).exec(t))) {
+  if ((m = rx(`(?:is|am|are)\\s+${N}\\s+(older|younger)\\s+than\\s+${N}`).exec(t))) {
     const [a, w, b] = [m[1], m[2].toLowerCase(), m[3]], x = age(a), y = age(b);
-    if (x === null || y === null) return { text: `You haven't told me ${x === null ? a : b}'s age.`, using: [] };
+    if (x === null || y === null) return { text: `You haven't told me ${whose(x === null ? a : b)} age.`, using: [] };
     const yes = w === 'older' ? x > y : x < y;
-    return { text: `${yes ? 'Yes' : 'No'}: ${a} is ${x} and ${b} is ${y}.`, using: [] };
+    return { text: `${yes ? 'Yes' : 'No'}: ${says(a)} ${x} and ${says(b)} ${y}.`, using: [] };
   }
-  if ((m = rx(`how\\s+old\\s+is\\s+${N}`).exec(t))) { const x = age(m[1]); return { text: x === null ? `You haven't told me ${m[1]}'s age.` : `${m[1]} is ${x}.`, using: [] }; }
-  /* none of the rules above: the general ones, over what you said alone (chat.ts adds MindBot's own knowledge) */
-  return reasonGeneric(t);
+  if ((m = rx(`how\\s+old\\s+is\\s+${N}`).exec(t))) { const x = age(m[1]); return { text: x === null ? `You haven't told me ${whose(m[1])} age.` : `${who(m[1])} is ${x}.`, using: [] }; }
+  return null;
 }
 
 // ---------------------------------------------------------------- general rules (developmental/reasoning.ts)
@@ -446,8 +455,8 @@ export function wordProblem(text: string): string | null {
   return `${shown}${take ? ' left' : ' in all'} (${money ? cash(a) : fmt(a)} ${take ? '\u2212' : '+'} ${money ? cash(b) : fmt(b)}).`;
 }
 
-const HOLIDAY: Record<string, [number, number]> = { christmas: [12, 25], xmas: [12, 25], 'christmas day': [12, 25], 'new year': [1, 1], "new year's": [1, 1], "new year's day": [1, 1], 'new years': [1, 1], halloween: [10, 31], "valentine's day": [2, 14], valentines: [2, 14], "valentine's": [2, 14], 'canada day': [7, 1], 'boxing day': [12, 26], "new year's eve": [12, 31], 'new years eve': [12, 31] };
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export const HOLIDAY: Record<string, [number, number]> = { christmas: [12, 25], xmas: [12, 25], 'christmas day': [12, 25], 'new year': [1, 1], "new year's": [1, 1], "new year's day": [1, 1], 'new years': [1, 1], halloween: [10, 31], "valentine's day": [2, 14], valentines: [2, 14], "valentine's": [2, 14], 'canada day': [7, 1], 'boxing day': [12, 26], "new year's eve": [12, 31], 'new years eve': [12, 31] };
+export const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 /** "how many days until christmas", "how long till Dec 25", "days until March 3": counted from today. */
 export function daysUntil(text: string, now: Date): string | null {
@@ -471,119 +480,3 @@ export function daysUntil(text: string, now: Date): string | null {
   return days === 0 ? `${name} is today!` : `${days} day${days === 1 ? '' : 's'} until ${name} (${dateText(target, 'en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}).`;
 }
 
-/** "what's the date tomorrow?", "what day was yesterday?", "what day will it be in 10 days?", "what day of the week
- *  was 2026-01-01?", "what date was 3 weeks ago?": worked out from today on this device's clock. */
-export function dayOf(text: string, now: Date): string | null {
-  const t = text.trim().toLowerCase().replace(/[\u2019`]/g, '\'').replace(/\?+\s*$/, '').trim();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const at = (n: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n);
-  const long = (d: Date) => dateText(d, 'en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  let m: RegExpExecArray | null;
-  /* tomorrow, yesterday, the day after tomorrow */
-  const REL: Record<string, number> = { tomorrow: 1, yesterday: -1, 'the day after tomorrow': 2, 'the day before yesterday': -2, today: 0 };
-  const rel = '(today|tomorrow|yesterday|the day after tomorrow|the day before yesterday)';
-  if ((m = new RegExp(`^(?:what(?:'s|\\s+is|\\s+was|\\s+will\\s+be)\\s+)?(?:the\\s+)?(?:date|day)\\s+(?:is\\s+|was\\s+|will\\s+be\\s+)?${rel}$`).exec(t))
-    || (m = new RegExp(`^what(?:'s|\\s+is|\\s+was)\\s+${rel}(?:'s)?\\s+(?:date|day)$`).exec(t))
-    || (m = new RegExp(`^what\\s+(?:date|day)\\s+(?:is|was|will\\s+be|will)\\s+(?:it\\s+)?${rel}(?:\\s+be)?$`).exec(t))) {
-    const k = m[1], d = at(REL[k]);
-    if (k === 'today') return null;
-    return `${k[0].toUpperCase()}${k.slice(1)} ${REL[k] < 0 ? 'was' : 'is'} ${long(d)}.`;
-  }
-  /* in 10 days, 3 weeks ago, 2 days from now */
-  const UNIT: Record<string, number> = { day: 1, days: 1, week: 7, weeks: 7 };
-  if ((m = /^what\s+(?:date|day)\s+(?:is|was|will)\s+(?:it\s+)?(?:be\s+)?(?:in\s+(\d{1,4})\s+(days?|weeks?)|(\d{1,4})\s+(days?|weeks?)\s+(from\s+(?:now|today)|ago))$/.exec(t))
-    || (m = /^what(?:'s|\s+is|\s+was)\s+the\s+date\s+(?:in\s+(\d{1,4})\s+(days?|weeks?)|(\d{1,4})\s+(days?|weeks?)\s+(from\s+(?:now|today)|ago))$/.exec(t))) {
-    const n = Number(m[1] ?? m[3]) * UNIT[m[2] ?? m[4]], back = m[5] === 'ago', d = at(back ? -n : n);
-    return `${back ? `${m[3]} ${m[4]} ago was` : `${m[1] ? `In ${m[1]} ${m[2]}` : `${m[3]} ${m[4]} from now`} it will be`} ${long(d)}.`.replace(/^(\d)/, x => x);
-  }
-  /* what day of the week is / was / will a date be */
-  if ((m = /^what\s+day(?:\s+of\s+the\s+week)?\s+(?:is|was|will\s+be|falls\s+on|does)\s+(.+?)(?:\s+(?:be|fall\s+on|on))?$/.exec(t)) || (m = /^(?:on\s+)?what\s+day\s+(?:is|was)\s+(.+)$/.exec(t))) {
-    const d = dateOfWords(m[1], today);
-    if (!d) return null;
-    const verb = d < today ? 'was' : d > today ? 'will be' : 'is';
-    return `${long(d).replace(/^(\w+), (.+)$/, '$2')} ${verb} a ${dateText(d, 'en-CA', { weekday: 'long' })}.`;
-  }
-  return null;
-}
-/* "2026-01-01", "Jan 1 2027", "1 January 2027", "March 3" (this year) */
-function dateOfWords(w: string, today: Date): Date | null {
-  const s = w.trim().replace(/^the\s+/, '').replace(/,/g, '');
-  let m: RegExpExecArray | null, y: number, mo: number, d: number;
-  const h = HOLIDAY[s.replace(/\s+(?:this|next)\s+year$/, '')] ?? HOLIDAY[s.replace(/\s+day$/, '')];
-  if (h) { const t0 = new Date(today.getFullYear(), h[0] - 1, h[1]); return t0 < today || /next year$/.test(s) ? new Date(today.getFullYear() + 1, h[0] - 1, h[1]) : t0; }
-  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) [y, mo, d] = [+m[1], +m[2], +m[3]];
-  else if ((m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?$/.exec(s)) && MONTHS.includes(m[1])) [y, mo, d] = [m[3] ? +m[3] : today.getFullYear(), MONTHS.indexOf(m[1]) + 1, +m[2]];
-  else if ((m = /^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]{3})[a-z]*(?:\s+(\d{4}))?$/.exec(s)) && MONTHS.includes(m[2])) [y, mo, d] = [m[3] ? +m[3] : today.getFullYear(), MONTHS.indexOf(m[2]) + 1, +m[1]];
-  else return null;
-  const out = new Date(y, mo - 1, d);
-  return out.getMonth() === mo - 1 && out.getDate() === d ? out : null;
-}
-
-interface FileLine { name: string; path: string; where: string; text: string }
-/** The amount the files give for a thing ("rent" -> "The monthly rent is $1,600." -> 1600), from the store (store.ts),
- *  with the line it came from. */
-function amountOf(thing: string, docs: Doc[] = []): { v: number; cur: string; at: FileLine } | null {
-  const w = thing.replace(/^(?:the|my|our)\s+/i, '').trim();
-  /* "the Acme invoice": the one document of that kind from that name, and its total */
-  const kw = /^(.+?)\s+(invoice|bill|receipt|quote|estimate)$/i.exec(w) ?? /^(invoice|bill|receipt|quote|estimate)\s+(?:from|for|to)\s+(.+)$/i.exec(w);
-  if (kw && docs.length) {
-    const [who, kind] = /^(?:invoice|bill|receipt|quote|estimate)$/i.test(kw[1]) ? [kw[2], kw[1]] : [kw[1], kw[2]];
-    const k = ({ bill: 'invoice', estimate: 'quote' } as Record<string, string>)[kind.toLowerCase()] ?? kind.toLowerCase(), first = sameName(who).split(' ')[0];
-    const fits = docs.map(d => ({ d, f: factsOfDoc(d) })).filter(x => x.f.kind === k && x.f.total && x.f.parties.some(p => sameName(p).split(' ')[0] === first));
-    if (fits.length === 1) {
-      const { d, f } = fits[0], u = d.units.find(x => x.where === f.total!.where);
-      return { v: f.total!.value, cur: f.total!.currency || '$', at: { name: d.name, path: d.path, where: f.total!.where, text: u?.text ?? '' } };
-    }
-  }
-  for (const f of factsFor(w)) {
-    const m = /([$\u20ac£\u09f3\u20b9¥])\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/.exec(f.o);
-    if (m && f.source.from === 'file') return { v: Number(m[2].replace(/,/g, '')), cur: m[1], at: { name: f.file, path: f.source.path, where: f.source.where, text: f.evidence } };
-  }
-  return null;
-}
-
-/** Sums and comparisons of amounts named in your files: "the rent plus the deposit", "which is more, the rent or
- *  the deposit?", "is the deposit bigger than the rent?". Each amount is the file's own, with where it is. */
-export function fileMath(text: string, docs: Doc[] = []): { text: string; cites: FileLine[] } | null {
-  const t = text.trim().replace(/[\u2019`]/g, '\'').replace(/\?+\s*$/, '').trimEnd();
-  let m: RegExpExecArray | null, op: '+' | '-' | 'cmp' | 'cmp-big' | 'cmp-small' | null = null, a = '', b = '';
-  if ((m = /^(?:what(?:'s|\s+is)\s+|how\s+much\s+is\s+)?(?:the\s+)?(.+?)\s+(?:plus|and|\+)\s+(?:the\s+)?(.+?)(?:\s+(?:together|combined|in\s+total|altogether))?$/i.exec(t)) && /plus|\+|together|combined|total|altogether/i.test(t)) { op = '+'; [a, b] = [m[1], m[2]]; }
-  else if ((m = /^(?:what(?:'s|\s+is)\s+)?(?:the\s+)?(?:difference\s+between\s+)?(?:the\s+)?(.+?)\s+(?:minus|and|-)\s+(?:the\s+)?(.+)$/i.exec(t)) && /minus|difference/i.test(t)) { op = '-'; [a, b] = [m[1], m[2]]; }
-  else if ((m = /^which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s*,?\s+(?:the\s+)?(.+?)\s+or\s+(?:the\s+)?(.+)$/i.exec(t))) { op = /less|smaller|lower|cheaper/i.test(t) ? 'cmp-small' : 'cmp-big'; [a, b] = [m[1], m[2]]; }
-  else if ((m = /^is\s+(?:the\s+)?(.+?)\s+(more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than\s+(?:the\s+)?(.+)$/i.exec(t))) { op = /less|smaller|lower|cheaper/i.test(m[2]) ? 'cmp-small' : 'cmp-big'; [a, b] = [m[1], m[3]]; op = op === 'cmp-big' ? 'cmp' : op; }
-  if (!op) return null;
-  const x = amountOf(a, docs), y = amountOf(b, docs);
-  if (!x || !y) return null;
-  if (x.cur !== y.cur) return { text: `They're in different currencies (${x.cur} and ${y.cur}), so I won't add or compare them.`, cites: [x.at, y.at] };
-  const name = (s: string) => s.replace(/^(?:the|my|our)\s+/i, '');
-  const plan = (o: 'sum' | 'difference' | 'more' | 'less' | 'is-more' | 'is-less') => ({ text: compose({ say: 'amounts', op: o, a: { label: name(a), v: x.v }, b: { label: name(b), v: y.v }, unit: x.cur }), cites: [x.at, y.at] });
-  if (op === '+') return plan('sum');
-  if (op === '-') return plan('difference');
-  if (op === 'cmp') return plan('is-more');
-  if (op === 'cmp-small' && /^is\s/i.test(t)) return plan('is-less');
-  return plan(op === 'cmp-big' ? 'more' : 'less');
-}
-
-/** "did I pay Acme?", "is the Acme invoice paid?": yes only when a file says it was paid; a bill is not a payment. */
-export function paidOf(text: string, lines: FileLine[]): { text: string; cites: FileLine[] } | null {
-  const t = text.trim().replace(/\?+\s*$/, '').trimEnd();
-  const m = /^(?:did\s+(?:i|we)\s+(?:already\s+)?pay|have\s+(?:i|we)\s+paid|is\s+(?:the\s+)?(.+?)\s+(?:invoice|bill)\s+paid|was\s+(?:the\s+)?(.+?)\s+(?:invoice|bill)\s+paid)\s*(?:the\s+)?(.*?)(?:\s+(?:invoice|bill))?$/i.exec(t);
-  if (!m) return null;
-  const who = (m[1] ?? m[2] ?? m[3] ?? '').trim();
-  if (!who) return null;
-  const re = new RegExp(`\\b${who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
-  const files = [...new Set(lines.filter(l => re.test(l.text) || re.test(l.name)).map(l => l.path))];
-  if (!files.length) return null;
-  const inFiles = lines.filter(l => files.includes(l.path));
-  /* the line that shows the payment best: "Paid to Acme Ltd" or "Amount paid: $1,200.00" before a bare "Receipt" */
-  const shows = inFiles.filter(l => /\b(?:paid(?:\s+in\s+full)?|payment\s+received|receipt|balance(?:\s+due)?:?\s*[$\u20ac£]?\s*0(?:\.00)?\b)/i.test(l.text) && !/\bun-?paid\b|amount\s+due|to\s+be\s+paid/i.test(l.text));
-  const worth = (l: FileLine) => (/\b(?:paid|payment\s+received)\b/i.test(l.text) ? 2 : 0) + (re.test(l.text) ? 2 : 0) + (/[$\u20ac£\u09f3\u20b9¥]\s?\d|\d[.,]\d{2}\b/.test(l.text) ? 1 : 0);
-  const paid = shows.sort((a, b) => worth(b) - worth(a))[0];
-  if (paid) {
-    /* and how much, from the same file, when the best line doesn't say */
-    const much = /\d/.test(paid.text) ? null : inFiles.find(l => l.path === paid.path && /\bpaid\b/i.test(l.text) && /[$\u20ac£\u09f3\u20b9¥]\s?\d|\d[.,]\d{2}\b/.test(l.text));
-    return { text: `Yes: ${paid.name} says "${paid.text}"${much ? ` and "${much.text}"` : ''}.`, cites: much ? [paid, much] : [paid] };
-  }
-  const due = inFiles.find(l => /amount\s+due|balance\s+due|total\s+due|due\s+date/i.test(l.text)) ?? inFiles[0];
-  return { text: `Nothing in your files shows a payment. ${due.name} only shows the bill: "${due.text}". A bill isn't a payment.`, cites: [due] };
-}

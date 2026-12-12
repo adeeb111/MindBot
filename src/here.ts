@@ -20,7 +20,7 @@ export async function chapters(h: Here): Promise<Mark[]> {
   const found: Mark[] = [];
   for (let p = 0; p < Math.min(h.pages, 1500); p++) {
     const head = (await h.text(p).catch(() => '')).trim().slice(0, 160);
-    const m = /^(chapter|part|section)\s+([0-9]+|[ivxlc]+|[a-z]+)\b[\s.:—–-]*(.{0,60})/i.exec(head);
+    const m = /^(chapter|part|section)\s+([0-9]+|[ivxlc]+|[a-z]+)\b[\s.:\u2014\u2013-]*(.{0,60})/i.exec(head);
     if (m && !Number.isNaN(numberOf(m[2]))) found.push({ title: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}${m[3] ? ` ${m[3].split(/\n|\s{2,}|(?<=[.!?:])\s/)[0].trim()}` : ''}`.trim(), page: p, level: 0 });
   }
   return found;
@@ -37,7 +37,7 @@ function spanOf(list: Mark[], k: number, pages: number): Span {
 export async function partOf(text: string, h: Here, current: number): Promise<Span | 'whole' | null> {
   const s = text.toLowerCase();
   let r: RegExpExecArray | null;
-  if ((r = /\bpages?\s+(\d+)\s*(?:-|–|to|through)\s*(\d+)\b/.exec(s))) { const a = Number(r[1]) - 1, b = Number(r[2]) - 1; return { title: `Pages ${r[1]}–${r[2]}`, from: Math.max(0, Math.min(a, b)), to: Math.min(h.pages - 1, Math.max(a, b)) }; }
+  if ((r = /\bpages?\s+(\d+)\s*(?:-|\u2013|to|through)\s*(\d+)\b/.exec(s))) { const a = Number(r[1]) - 1, b = Number(r[2]) - 1; return { title: `Pages ${r[1]}\u2013${r[2]}`, from: Math.max(0, Math.min(a, b)), to: Math.min(h.pages - 1, Math.max(a, b)) }; }
   if ((r = /\bpage\s+(\d+)\b/.exec(s))) { const p = Math.min(h.pages - 1, Math.max(0, Number(r[1]) - 1)); return { title: `Page ${p + 1}`, from: p, to: p }; }
   if (/\b(this|current) page\b/.test(s)) return { title: `Page ${current + 1}`, from: current, to: current };
   const list = await chapters(h);

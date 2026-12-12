@@ -30,7 +30,7 @@ function echo(s: string, max = 9): string | null {
 
 const AWE = /^\s*(?:(?:oh|ah|ooh|well|so|my|good|ok|okay|yeah)\s+)*(wow+|whoa+|woah|omg|gosh|blimey|geez|jeez|nice|neat|cool|impressive|amazing|oh my god|my god|good god)\s*[!.]*\s*$/i;
 const HANDOFF = /^\s*(?:ok|okay|also|and|oh)?\s*(one more thing|one more question|quick (?:one|question)|another (?:thing|question)|can i ask (?:you )?(?:something|a question)|i have a question|got a sec(?:ond)?|you got a minute)\s*[.!?]*\s*$/i;
-const NUDGE = /^\s*(\?+|hello\s*\?+|helloo+\??|you there\s*\??|are you (?:still )?there\s*\??|anyone(?: there)?\s*\??|hey\s*\?+|h+m+|u+m+|u+h+|e+r+m+|well+)[.…]*\s*$/i;
+const NUDGE = /^\s*(\?+|hello\s*\?+|helloo+\??|you there\s*\??|are you (?:still )?there\s*\??|anyone(?: there)?\s*\??|hey\s*\?+|h+m+|u+m+|u+h+|e+r+m+|well+)[.\u2026]*\s*$/i;
 const LAUGH = /^\s*(lol+|lmao+|lmfao|rofl|ha(?:ha)+h?|he(?:he)+|ha ha(?: ha)*|that'?s (?:funny|hilarious)|so funny)\s*[!.]*\s*$/i;
 const INSULT = /\b(?:you'?re|you are|ur)\s+(?:so\s+)?(?:useless|stupid|dumb|no help|rubbish|terrible|hopeless|bad at this|pointless)\b|\b(?:stupid|useless|dumb)\s+(?:bot|thing|app)\b/i;
 const VENT = /\b(?:(?:do ?n'?t|do not) (?:want|need) (?:any )?(?:advice|solutions|you to fix (?:it|anything))|just (?:want|need) to (?:vent|rant|talk)|let me (?:vent|rant)|just listen|need to get (?:this|it) off my chest)\b/i;
@@ -40,6 +40,8 @@ const SETBACK = /^\s*(?:ugh|well|so)?[\s,]*(?:i|we)\s+(?:just\s+)?(?:lost (?:my|
 const PLAN = /^\s*(?:so\s+)?(?:i'?m|i am|we'?re|we are|i'?ll be|we'?ll be)\s+(?:going|flying|moving|heading|travelling|traveling|driving|off)\s+(?:to|back to|home|abroad)\b.{0,60}$|^\s*(?:i'?m|i am|we'?re|we are)\s+starting\s+(?:a new|my new|at)\b.{0,50}$/i;
 const RECEIVING = /\bmy\s+(boss|manager|landlord|neighbou?r|teacher|client|customer|colleague|co-?worker|ex|roommate|flatmate)\s+(?:keeps?|always|never|won'?t|wouldn'?t|refuses?|ignored|ignores|yelled|shouted|blamed)\b/i;
 const PEOPLE = /\bmy\s+(sister|brother|wife|husband|son|daughter|mum|mom|mother|dad|father|partner|boss|manager|friend|best friend|dog|cat|grandma|grandpa|uncle|aunt|cousin)(?:'s name is| is called| is named|'s called| named| called)\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+)?)/u;
+/* "my wife is Priya": the same, when the whole line is just that and the name is written as a name */
+const PEOPLE_IS = /^\s*my\s+(sister|brother|wife|husband|son|daughter|mum|mom|mother|dad|father|partner|boss|manager|friend|best friend|dog|cat|grandma|grandpa|uncle|aunt|cousin)\s+is\s+(?!(?:Fine|Okay|Ok|OK|Good|Great|Well|Better|Worse|Sick|Ill|Home|Here|There|Back|Away|Busy|Tired|Angry|Happy|Sad|Upset|Dead|Gone|Out|Late|Coming|Visiting|Pregnant|Retired|Married|Single|Right|Wrong|Annoying|Mean|Nice|Amazing|Awesome|Cool)\b)([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+)?)\s*[.!]*\s*$/u;
 const RECALL = /^\s*(?:what (?:were|are|was) we (?:talking about|on|doing)|where were we|what did (?:i|we) (?:just )?ask)\s*\??\s*$/i;
 
 /* remembering a person you named ("my sister is called Meg"): "ask" first (the default), "always" or "never" */
@@ -73,7 +75,7 @@ export function moveOf(text: string, raw: string, opts: { techy: boolean; lastKi
   if (INSULT.test(t)) return { key: 'insulted' };
   if (AWE.test(t) && opts.lastKind && !['say', 'none'].includes(opts.lastKind)) return { key: 'react_awe' };
   if (LOSS.test(t)) return { key: 'loss' };
-  const who = PEOPLE.exec(raw);
+  const who = PEOPLE.exec(raw) ?? (raw.trimStart().slice(0, 3).toLowerCase() === 'my ' ? PEOPLE_IS.exec(raw) : null);
   if (who) { const rel = who[1].toLowerCase(); return { key: 'kept', v: who[2], keep: `My ${rel} is ${who[2]}.` }; }
   if (GOOD.test(t) && !/\b(not|n't|never)\b/i.test(t) && !/\?\s*$/.test(t)) { const e = echo(t.replace(/^\s*(?:guess what|good news|great news|finally)[\s,!.]*/i, '')); return { key: 'good_news', v: e ?? 'That' }; }
   if (SETBACK.test(t) && !/\?\s*$/.test(t)) return { key: 'setback', v: echo(t) ?? '' };

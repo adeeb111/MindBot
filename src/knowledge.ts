@@ -24,7 +24,7 @@ export interface Know {
   books: string[];
 }
 
-const key = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+const key = (s: string) => s.toLowerCase().replace(/[\u2019']/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
 const STOP = new Set('the a an this that these those it its he she they we you i there here what which who when where why how all some any each every no not and or but if then so as at by for from in into of on to with is was are were be been being has have had do does did will would can could should may might must our your their his her my me us them him one two three new first last next other such than very also just only more most much many'.split(' '));
 
 /* ---- spreadsheets: a header row, a column that names each row, and every other cell a fact about it */
@@ -68,7 +68,7 @@ export function csvCells(line: string, sep: string): string[] {
   return out;
 }
 function gridFacts(d: Doc, sheet: string, rows: { r: number; cells: Map<number, string> }[], whereOf?: (r: number) => string): Fact3[] {
-  const isText = (v: string) => /\p{L}/u.test(v) && !/^[\d\s.,$€£%:/-]+$/.test(v);
+  const isText = (v: string) => /\p{L}/u.test(v) && !/^[\d\s.,$\u20ac£%:/-]+$/.test(v);
   const head = rows.find(x => [...x.cells.values()].filter(isText).length >= 2);
   if (!head) return [];
   const body = rows.filter(x => x.r > head.r).slice(0, 5000);
@@ -93,7 +93,7 @@ function gridFacts(d: Doc, sheet: string, rows: { r: number; cells: Map<number, 
 /* ---- prose: what a word means, who is whose, where someone was born or something is */
 const REL = 'father|mother|son|daughter|wife|husband|brother|sister|uncle|aunt|cousin|nephew|niece|friend|servant|king|queen|prince|princess|duke|lord|lady|ceo|founder|owner|president|manager|director|head|leader|capital|author|creator|inventor|wife|widow|lover|enemy|teacher|student';
 const DEF1 = /(?:^|[.!?]\s+)([A-Z][\p{L}'-]+(?:\s+[\p{L}'-]+){0,3})\s+(?:means|refers to|is defined as|stands for|is short for)\s+(.{6,220}?)(?:[.;](?:\s|$)|$)/u;
-const DEF2 = /^\s*([A-Za-z][\p{L}'-]+(?:\s+[\p{L}'-]+){0,3})\s*(?::|—|–|\s-\s)\s+([^:]{12,220})$/u;
+const DEF2 = /^\s*([A-Za-z][\p{L}'-]+(?:\s+[\p{L}'-]+){0,3})\s*(?::|\u2014|\u2013|\s-\s)\s+([^:]{12,220})$/u;
 const DEF3 = /(?:^|[.!?]\s+)([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,3})\s+(?:is|was)\s+(an?\s+(?!few\b|lot\b|bit\b)[^.;]{4,160}?)(?:[.;](?:\s|$)|$)/u;
 const REL1 = new RegExp(`\\b([A-Z][\\p{L}'-]+(?:\\s+[A-Z][\\p{L}'-]+)?),\\s+(?:the\\s+|a\\s+|an\\s+)?(${REL})\\s+(?:of|to)\\s+([A-Z][\\p{L}'-]+(?:\\s+[A-Z][\\p{L}'-]+)?)`, 'giu');
 const REL2 = new RegExp(`\\b([A-Z][\\p{L}'-]+(?:\\s+[A-Z][\\p{L}'-]+)?)\\s+(?:is|was)\\s+(?:the\\s+)?(${REL})\\s+of\\s+([A-Z][\\p{L}'-]+(?:\\s+[A-Z][\\p{L}'-]+)?)`, 'giu');
@@ -162,7 +162,7 @@ export async function learnKnowledge(docs: Doc[], pause: () => Promise<unknown> 
       /* a book's lines worth keeping: whole, short, and about something people feel */
       if (book && kept < 40) for (const s of text.split(/(?<=[.!?])\s+/)) {
         const w = s.split(/\s+/).length, tags = Object.entries(THEMES).filter(([, r]) => r.test(s)).map(([t]) => t);
-        if (w >= 6 && w <= 26 && tags.length && /^[\p{Lu}"“']/u.test(s) && /[.!?]["”']?$/.test(s) && !/\d/.test(s)) { quotes.push({ text: s, tags, path: d.path, name: d.name, where: u.where }); if (++kept >= 40) break; }
+        if (w >= 6 && w <= 26 && tags.length && /^[\p{Lu}"\u201c']/u.test(s) && /[.!?]["\u201d']?$/.test(s) && !/\d/.test(s)) { quotes.push({ text: s, tags, path: d.path, name: d.name, where: u.where }); if (++kept >= 40) break; }
       }
     }
   }
@@ -226,7 +226,7 @@ export function askKnow(q: string, k: Know | null = know()): Found | null {
     const t = key(theme[1]), hits = k.quotes.filter(x => x.tags.includes(t) || key(x.text).includes(t)).slice(0, 60);
     if (!hits.length) return { text: `Nothing in your books about ${theme[1]} that I've kept.`, cites: [] };
     const pick = hits.sort((a, b) => a.text.length - b.text.length).filter((x, i, a) => a.findIndex(y => y.path === x.path) === i).slice(0, 3);
-    return { text: pick.map(x => `“${x.text}” (${x.name.replace(/\.[^.]+$/, '')})`).join('\n'), cites: pick };
+    return { text: pick.map(x => `\u201c${x.text}\u201d (${x.name.replace(/\.[^.]+$/, '')})`).join('\n'), cites: pick };
   }
   /* "the father of Ophelia", "Ophelia's father", "Sam Lee's phone", "what is the phone of Sam Lee" */
   const ofX = /^(?:who|what)(?:'s| is| was| are)\s+(?:the\s+)?([\p{L} ]{2,30}?)\s+of\s+(.{2,40})$/iu.exec(s);

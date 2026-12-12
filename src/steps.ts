@@ -19,12 +19,12 @@ export const asksNext = (q: string) => /^\s*(?:next|next step|go on|continue|and
  *  `max`; null when there is only one step (then it is just the answer). */
 export function stepsOf(text: string, max = 8): string[] | null {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-  const listed = lines.filter(l => /^(?:\d{1,2}[.)]|[-•*·]|step \d+[:.])\s+/i.test(l));
-  let steps = listed.length >= 2 ? listed.map(l => l.replace(/^(?:\d{1,2}[.)]|[-•*·]|step \d+[:.])\s+/i, '')) : [];
+  const listed = lines.filter(l => /^(?:\d{1,2}[.)]|[-\u2022*·]|step \d+[:.])\s+/i.test(l));
+  let steps = listed.length >= 2 ? listed.map(l => l.replace(/^(?:\d{1,2}[.)]|[-\u2022*·]|step \d+[:.])\s+/i, '')) : [];
   if (!steps.length) {
     /* (a "short: line" run, as the app's own Learn cards are written, is one step each) */
     const colon = text.split(/(?<=[.!?])\s+(?=[A-Z][\w ]{2,30}:\s)/);
-    const sents = colon.length >= 3 ? colon : text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/);
+    const sents = colon.length >= 3 ? colon : text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z0-9\u201c"(])/);
     for (const s of sents.map(x => x.trim()).filter(Boolean)) {
       const last = steps[steps.length - 1];
       if (last && (last.split(/\s+/).length < 7 || s.split(/\s+/).length < 5)) steps[steps.length - 1] = `${last} ${s}`;

@@ -35,7 +35,7 @@ const money = (v: number, unit: string) => `${unit}${numText(v, 'en-US', { minim
 const YOU: Record<string, (o: string) => string> = {
   car: o => `You drive ${an(o)} ${o}.`, home: o => `You live in ${o}.`, from: o => `You're from ${o}.`,
   employer: o => `You work at ${o}.`, job: o => `You're ${an(o)} ${o}.`, prefers: o => `You prefer ${o}.`,
-  isp: o => `Your internet provider is ${o}.`, name: o => `You're ${o}.`,
+  isp: o => `Your internet provider is ${o}.`, name: o => `You're ${o}.`, age: o => `You're ${o}.`,
 };
 function aboutYou(f: Fact, style: Style): string {
   const two = /^favourite /.test(f.rel) ? null : /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(f.rel);
@@ -62,7 +62,11 @@ export function realize(p: Plan, style: Style = styleNow()): string {
       if (/ of$/.test(f.rel) && f.rel !== 'part of') return style === 'short' ? `${list(p.facts.map(x => x.s))}.` : `${list(p.facts.map(x => x.s))} ${p.facts.length > 1 ? 'are' : 'is'} ${f.o}'s ${f.rel.slice(0, -3)}${p.facts.length > 1 ? 's' : ''}.`;
       if (f.rel === 'age') return style === 'short' ? `${f.o}.` : `${f.s} is ${f.o}.`;
       /* something of theirs ("Anna's birthday is March 3"): not a relation between two */
-      if (!RELATIONS.has(f.rel)) return style === 'short' ? `${f.o}.` : `${f.s}'s ${f.rel} ${f.neg ? "isn't" : 'is'} ${f.o}.`;
+      if (!RELATIONS.has(f.rel)) {
+        if (style === 'short') return `${f.o}.`;
+        const theirs = !f.neg && ({ home: o => `${f.s} lives in ${o}.`, employer: o => `${f.s} works at ${o}.`, job: o => `${f.s} is ${/^[aeiou]/i.test(o) ? 'an' : 'a'} ${o}.` } as Record<string, (o: string) => string>)[f.rel];
+        return theirs ? theirs(f.o) : `${f.s}'s ${f.rel} ${f.neg ? "isn't" : 'is'} ${f.o}.`;
+      }
       /* the same relation and object: the subjects joined ("Sarah and Omar manage David") */
       const sameO = p.facts.every(x => x.o === f.o && x.rel === f.rel), sameS = p.facts.every(x => x.s === f.s && x.rel === f.rel);
       if (style === 'short') return `${list(sameO ? p.facts.map(x => x.s) : p.facts.map(x => x.o))}.`;
@@ -71,7 +75,7 @@ export function realize(p: Plan, style: Style = styleNow()): string {
       return p.facts.map(x => `${x.s} ${verb(x.rel, false, !!x.neg)} ${x.o}.`).join(' ');
     }
     case 'unknown': {
-      if (p.s !== 'you') return `You haven't told me ${p.rel === 'manages' ? `who manages ${p.s}` : `${p.s}'s ${p.rel}`}.`;
+      if (p.s !== 'you') return `You haven't told me ${p.rel === 'manages' ? `who manages ${p.s}` : ({ home: `where ${p.s} lives`, employer: `where ${p.s} works`, job: `what ${p.s} does`, age: `how old ${p.s} is`, from: `where ${p.s} is from` } as Record<string, string>)[p.rel] ?? `${p.s}'s ${p.rel}`}.`;
       const two = /^favourite /.test(p.rel) ? null : /^(\S+) (colour|year|make|model|size|brand|kind|type)$/.exec(p.rel);
       return two ? `You haven't told me what ${two[2]} your ${two[1]} is.` : p.rel === 'age' ? 'You haven\'t told me how old you are.' : `You haven't told me ${({ isp: 'your internet provider', home: 'where you live', from: 'where you\'re from', employer: 'where you work', job: 'what you do' } as Record<string, string>)[p.rel] ?? `your ${p.rel}`} yet.`;
     }

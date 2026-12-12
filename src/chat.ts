@@ -238,7 +238,7 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
     const none = !(await src.docs().catch(() => [])).length;
     /* keys mashed, or a word no one uses ("asdfghjkl", "x"): said plainly that it wasn't understood */
     if (gibberish(text)) return { ...r, kind: 'say', text: 'Sorry, I didn\'t catch that. Could you say it another way?' };
-    if (!T.techy(text) && !/\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|tell|show|find|give|list)\b/i.test(text) && text.trim().split(/\s+/).length <= 20) return { ...r, kind: 'say', text: 'Okay. If you want me to keep that, say "remember …".' };
+    if (!T.techy(text) && !/\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would|tell|show|find|give|list)\b/i.test(text) && text.trim().split(/\s+/).length <= 20) return { ...r, kind: 'say', text: 'Okay. If you want me to keep that, say "remember \u2026".' };
     if (!T.techy(text) && /\?\s*$|^\s*(?:what|who|where|when|why|how|which|is|are|was|were|do|does|did|can|could|will|would)\b/i.test(text)) return { ...r, text: none ? 'I don\'t know that. I only know what you tell me and what\'s in the files you add.' : 'I don\'t know that, and it isn\'t in your files.' };
   }
   if (r.kind === 'none' && src.whole !== false && r.text !== NO_INDEX) { const Tg = await import('./taught'); if (Tg.againUnanswered(text)) return { ...r, text: `${r.text} ${Tg.TEACH_HINT}` }; }
@@ -266,7 +266,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   const Vo = VoM.vocab();
   if (Vo) P.keepWordsOf(Vo, () => [...Object.keys(Vo.acronyms), ...Object.keys(Vo.near)]);
   const raw = text.slice(0, 2000), pl = P.plain(raw), t = pl.text;
-  if (pl.changes.length) note(`Read as typed in plain words: ${pl.changes.map(([a, b]) => `${a} → ${b}`).join(', ')}.`);
+  if (pl.changes.length) note(`Read as typed in plain words: ${pl.changes.map(([a, b]) => `${a} \u2192 ${b}`).join(', ')}.`);
   /* a crisis gets a person to reach, and nothing else; it is never kept */
   const c = T.crisis(raw) ?? T.crisis(t);
   if (c) { note('Read as someone who may be in danger: the crisis line, nothing else, and nothing kept.'); return { kind: 'say', text: c }; }
@@ -296,12 +296,18 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
      checks above, so it never stands in for them) */
   /* things and people you name (entity-talk.ts): which one a name means, merges you state or undo, facts with dates;
      only a message about a named thing, and only a question about one you told it about */
-  { const En = await import('./entity-talk.ts'); const e = En.entityTurn(text, src.now ?? new Date()); if (e) { note(e.note); return { kind: 'say', text: e.text }; } }
+  {
+    const En = await import('./entity-talk.ts'), now = src.now ?? new Date();
+    /* ("my wife works at Shopify" when you told me your wife is Priya: about Priya) */
+    const n = /\bmy\s+[a-z]/i.test(text) ? (await import('./said')).namedOf(text) : null;
+    const e = En.entityTurn(text, now) ?? (n ? En.entityTurn(n, now) : null);
+    if (e) { note(e.note); return { kind: 'say', text: e.text }; }
+  }
   /* what you tell it about you and your people (said.ts): forgotten, kept, or asked back */
   { const Sd = await import('./said');
     /* "forget what I told you about my car" is "forget my car"; "forget everything I said about Sam" takes every fact
        you stated with Sam in it (forget.ts forgetAbout) */
-    const about = /^\s*(?:please\s+)?forget\s+(?:what|everything|all(?:\s+that)?|anything)\s+(?:i(?:'ve|\s+have)?|i)\s+(?:told\s+you|said(?:\s+to\s+you)?|mentioned)\s+about\s+(.{1,80}?)\s*[.!]?$/i.exec(text.replace(/[’`]/g, "'"));
+    const about = /^\s*(?:please\s+)?forget\s+(?:what|everything|all(?:\s+that)?|anything)\s+(?:i(?:'ve|\s+have)?|i)\s+(?:told\s+you|said(?:\s+to\s+you)?|mentioned)\s+about\s+(.{1,80}?)\s*[.!]?$/i.exec(text.replace(/[\u2019`]/g, "'"));
     if (about) {
       const what = about[1].replace(/^(?:the|a|an)\s+/i, '');
       const n = /^my\s+/i.test(what) ? Sd.forgetOf(`forget ${what}`) ?? 0 : await (await import('./forget')).forgetAbout(what);
@@ -311,42 +317,22 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     const gone = Sd.forgetOf(text);
     if (gone) { note(`Forgot ${gone} fact${gone === 1 ? '' : 's'} you had stated.`); return { kind: 'say', text: 'Done, I\'ve forgotten that.' }; }
     if (gone === 0) { note('Asked to forget a fact that was never kept.'); return { kind: 'say', text: 'You hadn\'t told me that, so there\'s nothing to forget.' }; }
-    /* "forget everything": asked first, since it can't be undone; then what you told me (facts, notes, dates, names,
-       taught answers) goes. Your files and what was learned from them stay: the app's own Forget does that. */
-    if (/^\s*(?:please\s+)?(?:forget|erase|delete|clear|wipe)\s+(?:everything|all(?:\s+of\s+it)?|it\s+all|all\s+(?:my\s+)?(?:data|memories|memory))(?:\s+(?:i(?:'ve|\s+have)?\s+)?(?:told|said\s+to)\s+you)?(?:\s+about\s+me)?\s*[.!]?\s*$/i.test(t)) {
-      sess.set(WIPE, '1');
-      note('Asked to forget everything: asked to confirm first.');
-      return { kind: 'say', text: 'That erases everything you told me: facts about you and your people, your name, dates, notes and answers you taught. It can\'t be undone. Say "yes, forget everything" to go ahead.' };
-    }
-    if (sess.get(WIPE) && /^\s*(?:yes|yeah|yep|sure|ok(?:ay)?|do\s+it|go\s+ahead|confirm)\b[,!.\s]*(?:(?:please\s+)?(?:forget|erase|delete|clear|wipe)\s+(?:everything|it\s+all|all))?\s*[.!]?\s*$/i.test(t)) {
-      try { session.removeItem(WIPE); } catch { /* not kept */ }
-      const n = Sd.forgetAllSaid(), { store } = await import('./memory'), Tg2 = await import('./taught');
-      store('life', []);
-      for (const a of Tg2.taughtAnswers()) Tg2.forgetAnswer(a.q);
-      note(`Forgot everything you told me (${n} fact${n === 1 ? '' : 's'}, every note, date and taught answer).`);
-      return { kind: 'say', text: 'Done. I\'ve forgotten everything you told me. We start fresh.' };
-    }
-    if (sess.get(WIPE)) { try { session.removeItem(WIPE); } catch { /* not kept */ } }
+    if (sess.get(WIPE) || /\b(?:forget|erase|delete|clear|wipe)\b/i.test(t)) { const w = await wipeTurn(t, Sd, note); if (w) return w; }
     if (/^\s*(?:what(?:'s|s|\s+is)\s+my\s+name|what\s+do\s+you\s+call\s+me|who\s+am\s+i|do\s+you\s+(?:know|remember)\s+my\s+name|remind\s+me\s+(?:of\s+)?my\s+name)(?:\s+again)?\s*\??\s*$/i.test(t)) {
       const n = (await import('./voice')).lifeGet('name')?.a;
       note(n ? 'Answered from the name you gave.' : 'No name was given.');
-      return { kind: 'say', text: n ? `You're ${n}.` : 'You haven\'t told me your name yet. Say "call me …".' };
+      return { kind: 'say', text: n ? `You're ${n}.` : 'You haven\'t told me your name yet. Say "call me \u2026".' };
     }
     if (Sd.secretSaid(text)) { note('A secret: not kept.'); return { kind: 'say', text: Sd.SECRET }; }
-    const told = Sd.tellOf(text);
+    /* ("my wife works at Shopify" when you told me your wife is Priya: about Priya) */
+    const told = Sd.tellOf(text) ?? (() => { const n = Sd.namedOf(text); return n ? Sd.tellOf(n) : null; })();
     const clash = told && Sd.clashOf(told);
     if (clash) { note('Not kept: it contradicts what you stated before.'); return { kind: 'say', text: clash }; }
     if (told) { if (told.s === 'you') sess.set(TOPIC, JSON.stringify({ rel: told.rel, said: text })); const it = Sd.tell(told, text); if (told.s === 'you' && !told.neg) { try { (await import('./entity-talk.ts')).noteYours(told.rel, told.o); } catch { /* the fact is kept either way */ } } note(`Kept as a fact you stated: ${it.s} · ${it.rel} · ${it.o}${told.fix ? ' (replacing the one before)' : ''}.`); return { kind: 'say', text: Sd.keptLine(told) }; }
     const q = Sd.askOf(text);
     if (q) { sess.set(TOPIC, JSON.stringify({ rel: q.rel, said: text })); const a = Sd.answerAbout(q); if (a.found || q.s !== 'you') { note(a.found ? 'Answered from what you stated, not from your files.' : `Nothing you stated says ${q.s}'s ${q.rel}.`); return { kind: 'say', text: a.text }; } }
     /* "how old is my sister?" when you told me your sister is Anna: asked as "how old is Anna?" */
-    const named = Sd.namedOf(t);
-    if (named) {
-      const q2 = Sd.askOf(named), a2 = q2 && Sd.answerAbout(q2);
-      if (a2?.found) { note(`Read as "${named}", from who you told me they are.`); return { kind: 'say', text: a2.text }; }
-      const why = (await import('./reason')).reasonOf(named);
-      if (why) { note(`Read as "${named}", from who you told me they are. Reasoned from what you stated.`); return { kind: 'say', text: why.text }; }
-    }
+    if (/\bmy\s/i.test(t)) { const r = await namedTurn(t, Sd, note); if (r) return r; }
   }
   /* reasoned from what you said about people (reason.ts) */
   { const why = (await import('./reason')).reasonOf(text); if (why) { note(`Reasoned from what you stated: no files used.${why.truth ? ` (${({ said: 'as you said it', inferred: 'worked out through other facts', false: 'you said it does not hold', unknown: 'nothing you said settles it', conflicting: 'what you said disagrees', outdated: 'no longer holds' } as Record<string, string>)[why.truth]})` : ''}`); return { kind: 'say', text: why.text }; } }
@@ -354,7 +340,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   { const R = await import('./reason');
     const wp = R.wordProblem(t); if (wp) { note('A word problem, worked out from its numbers.'); return { kind: 'say', text: wp }; }
     const du = R.daysUntil(t, src.now ?? new Date()); if (du) { note('Counted from today on this device\'s clock.'); return { kind: 'say', text: du }; }
-    const dy = R.dayOf(t, src.now ?? new Date()); if (dy) { note('Worked out from today on this device\'s clock.'); return { kind: 'say', text: dy }; }
+    const dy = /\b(?:tomorrow|yesterday|ago|from\s+now|in\s+\d+\s+(?:days?|weeks?)|what\s+(?:date|day)|the\s+date)\b/i.test(t) ? (await import('./day-math')).dayOf(t, src.now ?? new Date()) : null; if (dy) { note('Worked out from today on this device\'s clock.'); return { kind: 'say', text: dy }; }
     /* two files giving different values for the same thing: both shown, the newer first, never one picked (store.ts) */
     { const ask = /^\s*(?:how\s+much\s+(?:is|was|does)|what(?:'s|\s+is|\s+was)|what\s+does)\s+(?:the\s+|my\s+|our\s+)?(.{2,40}?)(?:\s+(?:cost|come\s+to|say))?\s*\??\s*$/i.exec(t);
       if (ask) {
@@ -367,11 +353,11 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
         }
       }
     }
-    if (/\b(?:pay|paid)\b/i.test(t)) { const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text }))); const pd = lines.length ? R.paidOf(t, lines) : null; if (pd) { note('Paid only when a file says so; a bill alone is not a payment.'); return { kind: 'answer', text: pd.text, cites: pd.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; } }
+    if (/\b(?:pay|paid)\b/i.test(t)) { const ds = await src.docs().catch(() => []), lines = ds.filter(d => !d.path.startsWith('pack:')).flatMap(d => d.units.map(u => ({ name: d.name, path: d.path, where: u.where, text: u.text }))); const pd = lines.length ? (await import('./file-math')).paidOf(t, lines) : null; if (pd) { note('Paid only when a file says so; a bill alone is not a payment.'); return { kind: 'answer', text: pd.text, cites: pd.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; } }
     if (/\b(?:plus|minus|together|combined|altogether|difference|which\s+is\s+(?:more|bigger|higher|larger|less|smaller|lower|cheaper)|(?:more|bigger|higher|larger|less|smaller|lower|cheaper)\s+than)\b/i.test(t)) {
       const ds = await src.docs().catch(() => []);
       (await import('./store')).sync(ds);
-      const fm = R.fileMath(t, ds.filter(d => !d.path.startsWith('pack:')));
+      const fm = (await import('./file-math')).fileMath(t, ds.filter(d => !d.path.startsWith('pack:')));
       if (fm) { note('Each amount is the file\'s own; the sum or comparison is worked out exactly.'); return { kind: 'answer', text: fm.text, cites: fm.cites.map(c => ({ path: c.path, name: c.name, where: c.where })), from: 'files', fixed: [], state: 'verified' } as Reply; }
     }
   }
@@ -406,7 +392,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   if (src.languages && !L.packsRead()) await L.loadPacks(src.languages).catch(() => undefined);
   const speak = /^\s*(?:please\s+)?(?:speak|talk|reply|answer)\s+(?:to me\s+)?(?:in\s+)?(.+?)(?:\s+(?:please|from now on))?\s*[.!]?$/i.exec(t);
   if (speak && /^(english|en)$/i.test(speak[1].trim())) { L.setLanguage(''); return { kind: 'say', text: 'OK, English from now on.' }; }
-  const said = speak ? { code: ({ bangla: 'bn', bengali: 'bn', 'বাংলা': 'bn', arabic: 'ar', hindi: 'hi', chinese: 'zh', japanese: 'ja', korean: 'ko', russian: 'ru', french: 'fr', spanish: 'es', german: 'de', urdu: 'ur', tamil: 'ta', thai: 'th', greek: 'el', hebrew: 'he' } as Record<string, string>)[speak[1].trim().toLowerCase()] ?? '', name: speak[1].trim() } : null;
+  const said = speak ? { code: ({ bangla: 'bn', bengali: 'bn', '\u09ac\u09be\u0982\u09b2\u09be': 'bn', arabic: 'ar', hindi: 'hi', chinese: 'zh', japanese: 'ja', korean: 'ko', russian: 'ru', french: 'fr', spanish: 'es', german: 'de', urdu: 'ur', tamil: 'ta', thai: 'th', greek: 'el', hebrew: 'he' } as Record<string, string>)[speak[1].trim().toLowerCase()] ?? '', name: speak[1].trim() } : null;
   const wrote = said?.code ? said : L.scriptOf(t);
   if (wrote && src.languages && L.language() !== wrote.code) {
     const { dir } = await L.loadPacks(src.languages);
@@ -437,7 +423,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   }
   /* "run the Invoices workflow", "open the redact tool": the Terminal command that does it, run, and shown */
   if (src.shell) {
-    const fl = /^\s*(?:please\s+)?(?:run|start)\s+(?:my\s+|the\s+)?["“]?(.+?)["”]?\s+(?:workflow|flow)\b(?:\s+on\s+(?:this|these|the open)\s+files?)?\s*[.!]?$/i.exec(t);
+    const fl = /^\s*(?:please\s+)?(?:run|start)\s+(?:my\s+|the\s+)?["\u201c]?(.+?)["\u201d]?\s+(?:workflow|flow)\b(?:\s+on\s+(?:this|these|the open)\s+files?)?\s*[.!]?$/i.exec(t);
     if (fl) { const line = `flow ${JSON.stringify(fl[1])} /files/*`; note(`Read as a workflow to run: ${line}`); return { kind: 'shell', line, ...(await src.shell(line)) }; }
     const tl = /^\s*(?:please\s+)?(?:open|use|start|show)\s+(?:the\s+)?(.+?)\s+tool\s*[.!]?$/i.exec(t);
     if (tl) {
@@ -455,9 +441,9 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   if (/^\s*(?:\/stoic|(?:give me |share |tell me )?(?:a |another )?stoic (?:thought|quote|line)|what would (?:a stoic|epictetus|marcus aurelius) say\??)\s*[.!?]*\s*$/i.test(t)) {
     const St = await import('./stoic'), th = await St.thought();
     note('A short passage from the Stoics, from the public-domain texts MindBot comes with.');
-    if (th) return { kind: 'answer', text: `“${th.text}”\n${St.AUTHOR[th.book]}, ${th.book}`, cites: [{ path: `pack:stoic:${th.book.toLowerCase()}`, name: `${th.book} · ${St.AUTHOR[th.book]}`, where: th.where }], from: 'files', fixed: [], state: 'verified', checks: [{ label: 'Quoted from the text, public domain', ok: true }] } as Reply;
+    if (th) return { kind: 'answer', text: `\u201c${th.text}\u201d\n${St.AUTHOR[th.book]}, ${th.book}`, cites: [{ path: `pack:stoic:${th.book.toLowerCase()}`, name: `${th.book} · ${St.AUTHOR[th.book]}`, where: th.where }], from: 'files', fixed: [], state: 'verified', checks: [{ label: 'Quoted from the text, public domain', ok: true }] } as Reply;
   }
-  if (/^\s*(?:no more|stop (?:the|with the)|no) (?:quotes|philosophy|stoic(?: quotes| lines)?)\s*[.!]*\s*$/i.test(t)) { (await import('./stoic')).quotesOff(true); return { kind: 'say', text: 'Okay, no more quotes from me. Ask for “a Stoic thought” any time.' }; }
+  if (/^\s*(?:no more|stop (?:the|with the)|no) (?:quotes|philosophy|stoic(?: quotes| lines)?)\s*[.!]*\s*$/i.test(t)) { (await import('./stoic')).quotesOff(true); return { kind: 'say', text: 'Okay, no more quotes from me. Ask for \u201ca Stoic thought\u201d any time.' }; }
   const shaped = S.shapeCommand(t);
   if (shaped) { note('Read as how you want to be talked to: kept.'); return { kind: 'say', text: shaped }; }
   const back = Th.earlier(t);
@@ -469,16 +455,7 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
   const perm = /^\s*(?:always remember (?:the )?people(?: i mention)?|remember people automatically)\s*[.!]*\s*$/i.test(t) ? 'always' : /^\s*(?:never remember (?:the )?people(?: i mention)?|don'?t remember people)\s*[.!]*\s*$/i.test(t) ? 'never' : /^\s*ask (?:me )?before (?:you )?remember(?:ing)? people\s*[.!]*\s*$/i.test(t) ? 'ask' : null;
   if (perm) { M0.setKeepPeople(perm); return { kind: 'say', text: perm === 'always' ? `Okay, I'll remember people you mention. ${removeIt('them')}`.trim() : perm === 'never' ? "Okay, I won't remember people you mention." : "Okay, I'll ask first." }; }
   /* "what reminders do I have?", "when is my birthday?" (said as "on Oct 22 wish me…"): what you set, said back */
-  if (src.whole !== false && /^\s*(?:what|which)\s+reminders?\s+(?:do\s+i\s+have|have\s+i\s+set|are\s+(?:there|set|on))|^\s*(?:show|list)\s+(?:me\s+)?(?:my\s+|all\s+)?reminders|^\s*(?:my\s+)?reminders\s*\??\s*$|^\s*do\s+i\s+have\s+any\s+reminders/i.test(t)) {
-    const rs = V.reminders(), dated = V.told(T.sayDate).filter(x => x.q.startsWith('wish ') && /^Remind me/.test(x.label));
-    note('Your reminders, as you set them.');
-    return { kind: 'say', text: rs.length || dated.length ? `Your reminders:\n${[...rs.map(r => `· ${V.ruleSay(r.e.rule)} at ${r.e.at}: ${r.e.what}`), ...dated.map(x => `· ${x.label.replace(/^Remind me:?\s*/, '')}`)].join('\n')}${removeIt('any of them') ? `\n${removeIt('any of them')}` : ''}` : 'You have no reminders. Say "remind me every day at 9am to …" to set one.' };
-  }
-  if (src.whole !== false && /^\s*when\s+(?:is|was)\s+my\s+(?:birthday|b-?day)\s*\??\s*$/i.test(t)) {
-    const b = V.lifeGet('birthday'), w = V.told(T.sayDate).find(x => x.q.startsWith('wish ') && /birthday/i.test(x.label));
-    if (b) { note('Your birthday, as you told it.'); return { kind: 'say', text: `Your birthday is ${T.sayDate(b.a)}.` }; }
-    if (w) { note('From the birthday wish you set.'); return { kind: 'say', text: `You asked me to wish you a happy birthday on ${T.sayDate(w.q.slice(5))}, so I take that as your birthday.` }; }
-  }
+  if (src.whole !== false && /reminder|birthday|b-?day/i.test(t)) { const r = remindersTurn(t, V, T, note); if (r) return r; }
   const ins = src.whole === false ? null : V.instruction(t, T.lastKey(), T.mdOf);
   if (ins) { note('Read as something you told me about how to talk, or a date to remember.'); return toldAsk(ins, T, V); }
   if (H.ASKS_LEARNED.test(t)) {
@@ -603,6 +580,57 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
 }
 
 /** What you told Ask, kept, and said back in a line you can undo. */
+/** "forget everything", and the yes after it (its own function, compiled only when asked). */
+async function wipeTurn(t: string, Sd: typeof import('./said'), note: (s: string) => void): Promise<Reply | null> {
+  /* "forget everything": asked first, since it can't be undone; then what you told me (facts, notes, dates, names,
+     taught answers) goes. Your files and what was learned from them stay: the app's own Forget does that. */
+  if (/^\s*(?:please\s+)?(?:forget|erase|delete|clear|wipe)\s+(?:everything|all(?:\s+of\s+it)?|it\s+all|all\s+(?:my\s+)?(?:data|memories|memory))(?:\s+(?:i(?:'ve|\s+have)?\s+)?(?:told|said\s+to)\s+you)?(?:\s+about\s+me)?\s*[.!]?\s*$/i.test(t)) {
+    sess.set(WIPE, '1');
+    note('Asked to forget everything: asked to confirm first.');
+    return { kind: 'say', text: 'That erases everything you told me: facts about you and your people, your name, dates, notes and answers you taught. It can\'t be undone. Say "yes, forget everything" to go ahead.' };
+  }
+  if (sess.get(WIPE) && /^\s*(?:yes|yeah|yep|sure|ok(?:ay)?|do\s+it|go\s+ahead|confirm)\b[,!.\s]*(?:(?:please\s+)?(?:forget|erase|delete|clear|wipe)\s+(?:everything|it\s+all|all))?\s*[.!]?\s*$/i.test(t)) {
+    try { session.removeItem(WIPE); } catch { /* not kept */ }
+    const n = Sd.forgetAllSaid(), { store } = await import('./memory'), Tg2 = await import('./taught');
+    store('life', []);
+    for (const a of Tg2.taughtAnswers()) Tg2.forgetAnswer(a.q);
+    note(`Forgot everything you told me (${n} fact${n === 1 ? '' : 's'}, every note, date and taught answer).`);
+    return { kind: 'say', text: 'Done. I\'ve forgotten everything you told me. We start fresh.' };
+  }
+  if (sess.get(WIPE)) { try { session.removeItem(WIPE); } catch { /* not kept */ } }
+  return null;
+}
+
+/** A question about someone of yours, asked by their name (its own function, compiled only when asked). */
+async function namedTurn(t: string, Sd: typeof import('./said'), note: (s: string) => void): Promise<Reply | null> {
+  const named = Sd.namedOf(t);
+  if (!named) return null;
+  const q2 = Sd.askOf(named), a2 = q2 && Sd.answerAbout(q2);
+  if (a2?.found) { note(`Read as "${named}", from who you told me they are.`); return { kind: 'say', text: a2.text }; }
+  const why = (await import('./reason')).reasonOf(named);
+  if (why) { note(`Read as "${named}", from who you told me they are. Reasoned from what you stated.`); return { kind: 'say', text: why.text }; }
+  /* you told me who they are, not this about them: said plainly, not the note that names them */
+  if (a2) { note(`Read as "${named}", from who you told me they are; you haven't told me that about them.`); return { kind: 'say', text: a2.text }; }
+  const whom = named.split(/\s+/).find(w => /^\p{Lu}/u.test(w) && !t.split(/\s+/).includes(w))?.replace(/[^\p{L}'-]+$/u, '').replace(/'s$/, '');
+  if (whom && /\?\s*$|^\s*(?:what|who|where|when|how|which|is|does|did|do)\b/i.test(t)) { note(`Read as "${named}", from who you told me they are; you haven't told me that about them.`); return { kind: 'say', text: `You haven't told me that about ${whom}.` }; }
+  return null;
+}
+
+/** Your reminders, and your birthday, said back (its own function, compiled only when asked). */
+function remindersTurn(t: string, V: typeof import('./voice'), T: typeof import('./talk'), note: (s: string) => void): Reply | null {
+  if (/^\s*(?:what|which)\s+reminders?\s+(?:do\s+i\s+have|have\s+i\s+set|are\s+(?:there|set|on))|^\s*(?:show|list)\s+(?:me\s+)?(?:my\s+|all\s+)?reminders|^\s*(?:my\s+)?reminders\s*\??\s*$|^\s*do\s+i\s+have\s+any\s+reminders/i.test(t)) {
+    const rs = V.reminders(), dated = V.told(T.sayDate).filter(x => x.q.startsWith('wish ') && /^Remind me/.test(x.label));
+    note('Your reminders, as you set them.');
+    return { kind: 'say', text: rs.length || dated.length ? `Your reminders:\n${[...rs.map(r => `· ${V.ruleSay(r.e.rule)} at ${r.e.at}: ${r.e.what}`), ...dated.map(x => `· ${x.label.replace(/^Remind me:?\s*/, '')}`)].join('\n')}${removeIt('any of them') ? `\n${removeIt('any of them')}` : ''}` : 'You have no reminders. Say "remind me every day at 9am to \u2026" to set one.' };
+  }
+  if (/^\s*when\s+(?:is|was)\s+my\s+(?:birthday|b-?day)\s*\??\s*$/i.test(t)) {
+    const b = V.lifeGet('birthday'), w = V.told(T.sayDate).find(x => x.q.startsWith('wish ') && /birthday/i.test(x.label));
+    if (b) { note('Your birthday, as you told it.'); return { kind: 'say', text: `Your birthday is ${T.sayDate(b.a)}.` }; }
+    if (w) { note('From the birthday wish you set.'); return { kind: 'say', text: `You asked me to wish you a happy birthday on ${T.sayDate(w.q.slice(5))}, so I take that as your birthday.` }; }
+  }
+  return null;
+}
+
 function toldAsk(ins: import('./voice').Instruction, T: typeof import('./talk'), V: typeof import('./voice')): Reply {
   const was = (q: string) => { const c = V.lifeGet(q); return c ? { a: c.a, year: c.year } : undefined; };
   if (ins.kind === 'told') {
@@ -620,8 +648,8 @@ function toldAsk(ins: import('./voice').Instruction, T: typeof import('./talk'),
   }
   if (ins.kind === 'line') {
     const q = `line ${ins.key}`, prev = was(q); V.lifeSet(q, ins.words);
-    const when = ins.key.startsWith('said:') ? `you say “${ins.key.slice(5)}”` : V.MOMENT_NAME[ins.key] ?? 'that comes up again';
-    return { kind: 'say', text: `Got it. When ${when}, I'll say “${ins.words}”.`, undo: { q, prev } };
+    const when = ins.key.startsWith('said:') ? `you say \u201c${ins.key.slice(5)}\u201d` : V.MOMENT_NAME[ins.key] ?? 'that comes up again';
+    return { kind: 'say', text: `Got it. When ${when}, I'll say \u201c${ins.words}\u201d.`, undo: { q, prev } };
   }
   if (ins.kind === 'fact') {
     const q = `fact ${Date.now()}`;
@@ -640,7 +668,7 @@ function toldAsk(ins: import('./voice').Instruction, T: typeof import('./talk'),
   const day = T.sayDate(ins.md), when = ins.once ? `on ${day}` : `every year on ${day}`;
   return {
     kind: 'say', undo: { q, prev },
-    text: ins.how === 'remind' ? `Got it. I'll remind you ${when}${ins.what ? `: ${ins.what.replace(/\.$/, '')}` : ''}.` : ins.how === 'say' ? `Got it. I'll say “${ins.what}” ${when}.` : `Got it. I'll wish you${ins.what ? ` ${ins.what.replace(/^happy/i, 'a happy')}` : ''} ${when}.`,
+    text: ins.how === 'remind' ? `Got it. I'll remind you ${when}${ins.what ? `: ${ins.what.replace(/\.$/, '')}` : ''}.` : ins.how === 'say' ? `Got it. I'll say \u201c${ins.what}\u201d ${when}.` : `Got it. I'll wish you${ins.what ? ` ${ins.what.replace(/^happy/i, 'a happy')}` : ''} ${when}.`,
   };
 }
 
@@ -674,7 +702,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   if (bits.length > 1 && !sidesOf(text)) {
     note(`Asks ${bits.length} things: each is answered on its own.`);
     const out: { q: string; reply: Reply }[] = [];
-    for (const [k, q] of bits.entries()) { const why: string[] = []; out.push({ q, reply: await respond(q, { ...src, whole: false, why }) }); note(`Part ${k + 1}, “${q}”: ${why.join(' ')}`); }
+    for (const [k, q] of bits.entries()) { const why: string[] = []; out.push({ q, reply: await respond(q, { ...src, whole: false, why }) }); note(`Part ${k + 1}, \u201c${q}\u201d: ${why.join(' ')}`); }
     return { kind: 'multi', parts: out };
   }
   /* "how do you work?", "are you online?": said plainly, with what is on now */
@@ -736,7 +764,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     note(`Looked for tools named like "${q}": ${list.length} found.`);
     if (list.length) return { kind: 'tools', tools: list };
   }
-  const look = /^(?:find|search(?: for)?|look for|locate|where (?:is|are|does it (?:say|mention)|do(?:es)? it talk about)|show me where(?: it says)?)\s+["“']?(.+?)["”']?(?:\s+(?:in|on) (?:this|the) (?:file|book|document|pdf|page|text))?\s*\??$/i.exec(text.trim());
+  const look = /^(?:find|search(?: for)?|look for|locate|where (?:is|are|does it (?:say|mention)|do(?:es)? it talk about)|show me where(?: it says)?)\s+["\u201c']?(.+?)["\u201d']?(?:\s+(?:in|on) (?:this|the) (?:file|book|document|pdf|page|text))?\s*\??$/i.exec(text.trim());
   if (look && src.here && src.findHere) {
     const hits = await src.findHere(look[1].trim()).catch(() => []);
     note(`Looked for "${look[1].trim()}" in ${src.here.name}: ${hits.length} found${hits.length ? '' : ', so I looked in your folders next'}.`);
@@ -749,7 +777,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   const elsewhere = part === null && !/\b(chapter|part|section|pages?)\b/i.test(text) && (d?.kind === 'go' || terms(text).some(w => !SUMMING.has(w)));
   if (d && src.here && !elsewhere) {
     const h = src.here;
-    note(`About the open file (${h.name}): ${d.kind === 'go' ? 'go to' : 'sum up'} ${part === 'whole' ? 'all of it' : part ? `${part.title} (pages ${part.from + 1}–${part.to + 1})` : 'a part I could not find'}.`);
+    note(`About the open file (${h.name}): ${d.kind === 'go' ? 'go to' : 'sum up'} ${part === 'whole' ? 'all of it' : part ? `${part.title} (pages ${part.from + 1}\u2013${part.to + 1})` : 'a part I could not find'}.`);
     if (part !== null) note(part === 'whole' || (part && /chapter|part|section/i.test(part.title)) ? 'Chapters from the file\'s contents list, or its "Chapter N" headings.' : 'Pages as numbered in the file.');
     const named = /\b(chapter|part|section|page|pages)\b/i.test(text);
     if (d.kind === 'go') {
@@ -773,8 +801,8 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   let what = intent(text, hasSteps);
   /* the nearest example in meaning decides when it is clearly near; doing still needs bricks to do */
   if (src.meaning) { const n = nearestIntent(src.meaning, text); if (n.score >= 0.7 && (n.intent !== 'act' || hasSteps)) what = n.intent; }
-  note(what === 'act' ? `Read as something to do: ${own.steps.map(x => labelOf(x.step)).join(' → ') || 'no bricks found'}.` : what === 'find' ? 'Read as: find files.' : what === 'ask' ? 'Read as a question.' : `Read as: ${what}.`);
-  if (own.fixed.length) note(`Spelling: ${own.fixed.map(x => `${x.said} → ${x.word}`).join(', ')}.`);
+  note(what === 'act' ? `Read as something to do: ${own.steps.map(x => labelOf(x.step)).join(' \u2192 ') || 'no bricks found'}.` : what === 'find' ? 'Read as: find files.' : what === 'ask' ? 'Read as a question.' : `Read as: ${what}.`);
+  if (own.fixed.length) note(`Spelling: ${own.fixed.map(x => `${x.said} \u2192 ${x.word}`).join(', ')}.`);
   if (what === 'hello') return { kind: 'say', text: HELLO };
   if (what === 'help') return { kind: 'say', text: await (await import('./taught')).canText() };
   /* "last month", "in March", "since Monday": only files from then */
@@ -883,7 +911,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   const facts = askOf(text, mine, src.now) ?? (FL && due ? FL.dueFacts(text, due, mine, src.now) : null);
   if (facts) {
     const rows = filterBy(facts, mine);
-    note(`Read the facts of each file (kind, names, totals, dates): ${[facts.kind && `kind ${facts.kind}`, facts.party && `from or for ${facts.party}`, facts.over !== undefined && `over ${facts.over}`, facts.under !== undefined && `under ${facts.under}`].filter(Boolean).join(', ') || 'all'} → ${rows.length} file${rows.length === 1 ? '' : 's'}.`);
+    note(`Read the facts of each file (kind, names, totals, dates): ${[facts.kind && `kind ${facts.kind}`, facts.party && `from or for ${facts.party}`, facts.over !== undefined && `over ${facts.over}`, facts.under !== undefined && `under ${facts.under}`].filter(Boolean).join(', ') || 'all'} \u2192 ${rows.length} file${rows.length === 1 ? '' : 's'}.`);
     if (facts.sum) note('Added up each file\'s own total in code; files without a total are named, not guessed.');
     if (!rows.length) return { kind: 'none', text: 'No file in your indexed folders fits that.', addFolders: true };
     if (FL && due && facts.kind === 'invoice') { const r = FL.byDue(text, due, rows, note); if (r) return r; }
@@ -1000,7 +1028,7 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
     const how = toolsFor(); if (how) return how;
   }
   /* a name that no file has ("how much did we pay Initech?"): other people's lines are not an answer */
-  const nobody = ps.absent.filter(w => [...unsaid.matchAll(/(?<=\S\s+)\p{Lu}[\p{L}\p{N}'’.-]*/gu)].some(m => terms(m[0])[0] === w)).map(w => [...unsaid.matchAll(/\p{Lu}[\p{L}\p{N}]*/gu)].find(m => terms(m[0])[0] === w)?.[0] ?? w);
+  const nobody = ps.absent.filter(w => [...unsaid.matchAll(/(?<=\S\s+)\p{Lu}[\p{L}\p{N}'\u2019.-]*/gu)].some(m => terms(m[0])[0] === w)).map(w => [...unsaid.matchAll(/\p{Lu}[\p{L}\p{N}]*/gu)].find(m => terms(m[0])[0] === w)?.[0] ?? w);
   /* "is Kanata in Toronto?" when a file says "Kanata is in Ottawa": not a yes, not a made-up no; what the file says */
   if (a.found && nobody.length && a.from === 'files' && /^\s*(?:is|are|was|were|does|do|did)\b/i.test(unsaid) && a.cites[0] && !isPack(a.cites[0].path)) {
     const line = a.text.split('\n')[0];
@@ -1070,9 +1098,9 @@ async function answerTo(text: string, src: Sources): Promise<Reply> {
   const lineFacts = a.from === 'files' && asksFor(unsaid) ? a.cites.flatMap((p, i) => factsIn(lines[i] ?? p.text)) : [];
   const otherField = lineFacts.length && !lineFacts.some(f => Math.max(fieldFit(unsaid, f), fieldFit(text, f)) > 0) ? lineFacts[0].field : undefined;
   /* "is theft covered" may find only "Flood is not covered": a word no file has is said, unless the line means the same */
-  const asWritten = (w: string) => unsaid.toLowerCase().split(/[^\p{L}\p{N}'’.-]+/u).find(x => terms(x)[0] === w)?.replace(/[.'’-]+$/, '') ?? w;
+  const asWritten = (w: string) => unsaid.toLowerCase().split(/[^\p{L}\p{N}'\u2019.-]+/u).find(x => terms(x)[0] === w)?.replace(/[.'\u2019-]+$/, '') ?? w;
   const absent = a.from === 'files' && !a.cites.some(p => (p.near ?? 0) >= NEAR_SURE || (p.line ?? 0) >= NEAR_LINE || isPack(p.path)) ? ps.absent.map(asWritten) : [];
-  const verdict = judge({ from: a.from === 'model' ? 'model' : 'files', text: a.text, sources: a.cites.map(p => p.text), numbersChecked: /\d/.test(a.text), quotesChecked: /["“]/.test(a.text), contradictory: split, hidden: ps.length - safe.length, absent, otherField, note: a.cites.every(p => p.path.startsWith('pin:')), changed });
+  const verdict = judge({ from: a.from === 'model' ? 'model' : 'files', text: a.text, sources: a.cites.map(p => p.text), numbersChecked: /\d/.test(a.text), quotesChecked: /["\u201c]/.test(a.text), contradictory: split, hidden: ps.length - safe.length, absent, otherField, note: a.cites.every(p => p.path.startsWith('pin:')), changed });
   if (cell) verdict.checks.push({ label: `Read from a table: row ${cell.row}, column ${cell.col}`, ok: true });
   note(verdict.state === 'contradictory' ? 'Your files give different values for this: both are shown, with their sources.' : verdict.state === 'closest' ? (otherField && !absent.length ? `These lines give the ${otherField}, not what was asked: they are the closest, and may not be the answer.` : `No file has the word${absent.length === 1 ? '' : 's'} ${absent.join(', ')}: these are the closest lines, and may not be the answer.`) : verdict.state === 'verified' ? 'Verified: every line is in the sources.' : 'Inferred: worded by the model; its numbers and quotes were found in the sources.');
   return { kind: 'answer', text: a.text, cites, from: a.from === 'model' ? 'model' : 'files', fixed: followed ? [followed, ...a.fixed] : a.fixed, note: caveat, state: verdict.state, checks: verdict.checks };

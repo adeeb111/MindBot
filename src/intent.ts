@@ -17,7 +17,7 @@ const EXAMPLES: Record<Act, string[]> = {
   bored: ['i am bored', 'so bored', 'nothing to do'],
   frust: ['ugh', 'this is annoying', 'so annoying', 'still not working', 'this is frustrating', 'come on', 'not again'],
   cancel: ['never mind', 'forget it', 'cancel', 'stop', 'forget that', 'no need', 'leave it', 'skip it', 'drop it', 'ignore that'],
-  correct: ['that is not what i meant', 'that is wrong', 'not what i asked', 'wrong answer', 'that is not right', 'no i meant something else', 'you got it wrong', 'that is incorrect'],
+  correct: ['that is not what i meant', 'that is wrong', 'not what i asked', 'wrong answer', 'that is not right', 'no i meant something else', 'you got it wrong', 'that is incorrect', "that's wrong", "you're wrong", 'you are wrong', "that's not right", 'no that is wrong', 'wrong', 'incorrect', 'not right', "that's incorrect", 'nope wrong'],
   doubt: ['are you sure', 'really', 'is that right', 'is that correct', 'show me the proof', 'where did you get that', 'how do you know', 'double check that', 'check again', 'prove it', 'you sure', 'you sure about that', 'sure about that'],
   clarify: ['what do you mean', 'explain that', 'i do not understand', 'say that again', 'what', 'huh', 'explain again', 'in simple words'],
   yes: ['yes', 'yes please', 'sure', 'go ahead', 'ok', 'okay', 'alright', 'sounds good', 'absolutely', 'do it', 'ok cool', 'cool', 'great thanks'],

@@ -80,6 +80,8 @@ const VERB_REL: [RegExp, string][] = [
 /* "X is Y's father": the family words, and what the relation is called */
 /* what is said of someone by name ("Anna's birthday"); not their name, nor a word for a person (that is a relation) */
 const OF_PERSON = /^(?:birthday|job|employer|company|car|home|city|hometown|email|favou?rite\s+[a-z]+|nickname|team|role|title|school|address|hobby|dog|cat|pet)$/i;
+/* jobs, so "Priya is a doctor" is kept for someone not met before (anyone else is kept once you told me of them) */
+const JOBS = /^(?:doctor|nurse|teacher|lawyer|engineer|developer|programmer|designer|accountant|dentist|pharmacist|chef|cook|driver|pilot|student|professor|manager|scientist|writer|artist|architect|electrician|plumber|carpenter|mechanic|farmer|police officer|firefighter|soldier|cashier|lawyer|banker|consultant|analyst|researcher|therapist|surgeon|vet|veterinarian|journalist|photographer|musician|actor|actress|salesperson|realtor|librarian|paramedic|software engineer|software developer|web developer|data scientist|civil engineer|project manager)$/i;
 const FAMILY = /^(father|dad|mother|mum|mom|son|daughter|brother|sister|wife|husband|manager|boss|grandfather|grandmother|uncle|aunt|friend)$/i;
 
 /** A fact you stated, or null. `fix`: it corrects one said before ("actually", "no wait"). */
@@ -94,14 +96,12 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
     const thing = m[1].replace(/^fav\b/i, 'favourite').replace(/^favorite\b/i, 'favourite');
     if (PERSON.test(thing)) return null;
     const v = clean(m[2]);
-    if (!/^\p{Lu}/u.test(v) && !/^favourite/i.test(thing) && !COLOURS.test(v)) return null;
+    if (!/^\p{Lu}/u.test(v) && !/^favourite/i.test(thing) && !COLOURS.test(v)) return thing === 'age' ? moreTold(t, fix) : null;
     if (COLOURS.test(v) && !/colou?r$/i.test(thing)) return { s: 'you', rel: `${relOf(thing)} colour`, o: v.toLowerCase(), fix };
     return { s: 'you', rel: relOf(thing), o: v, fix };
   }
   if ((m = /^i\s+(?:drive|have)\s+(?:a|an)\s+(.{1,40})$/i.exec(t)) && /^(?:drive)/i.test(t.split(/\s+/)[1])) return { s: 'you', rel: 'car', o: clean(m[1]), fix };
   if ((m = /^i\s+(?:now\s+|still\s+)?live\s+in\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix };
-  /* a move replaces where you live: "I moved to Toronto", "we just moved to Calgary" */
-  if ((m = /^(?:i|we)(?:'ve|\s+have)?\s+(?:just\s+|recently\s+)?(?:moved|relocated)\s+to\s+(\p{Lu}.{0,59})$/iu.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix: true };
   if ((m = /^i(?:'m|m| am)\s+from\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'from', o: cap(clean(m[1])), fix };
   if ((m = /^i\s+work\s+(?:at|for)\s+(.{1,60})$/i.exec(t))) return { s: 'you', rel: 'employer', o: clean(m[1]), fix };
   if ((m = /^i(?:'m|m| am)\s+(?:a|an)\s+([a-z]+(?:\s+[a-z]+)?)$/i.exec(t)) && !/\b(?:bit|little|lot)\b/i.test(m[1])) return { s: 'you', rel: 'job', o: clean(m[1]), fix };
@@ -116,18 +116,31 @@ export function tellOf(text: string): { s: string; rel: string; o: string; fix: 
   const THING = '\\p{Lu}[\\p{L}\\p{N}\'-]*(?:\\s+[\\p{Lu}\\p{N}][\\p{L}\\p{N}\'-]*)?';
   if ((m = new RegExp(`^(${THING})\\s+is\\s+(?:a\\s+)?part\\s+of\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'part of', o: m[2], fix };
   if ((m = new RegExp(`^(${THING})\\s+(?:connects|is\\s+connected|links)\\s+to\\s+(${THING})$`, 'u').exec(t))) return { s: m[1], rel: 'connects to', o: m[2], fix };
-  /* who is older or taller than whom: kept one way round ("Kim is younger than Sam" is Sam · older than · Kim) */
-  if ((m = new RegExp(`^(${NAME})\\s+is\\s+(?:a\\s+(?:bit|little|lot)\\s+|much\\s+)?(older|younger|taller|shorter)\\s+than\\s+(${NAME})$`, 'u').exec(t))) {
-    const w = m[2].toLowerCase(), up = w === 'older' || w === 'taller';
-    return { s: up ? m[1] : m[3], rel: `${w === 'younger' ? 'older' : w === 'shorter' ? 'taller' : w} than`, o: up ? m[3] : m[1], fix };
-  }
   const fam = new RegExp(`^(${NAME})\\s+is\\s+(${NAME})'s\\s+([a-z]+)$`, 'u');
   if ((m = fam.exec(t)) && FAMILY.test(m[3])) return { s: m[1], rel: `${m[3].toLowerCase().replace(/^(?:dad)$/, 'father').replace(/^(?:mum|mom)$/, 'mother').replace(/^boss$/, 'manager')} of`, o: m[2], fix };
   const age = new RegExp(`^(${NAME})\\s+is\\s+(\\d{1,3})(?:\\s+years?\\s+old)?$`, 'u');
   if ((m = age.exec(t)) && Number(m[2]) < 130) return { s: m[1], rel: 'age', o: m[2], fix };
+  /* (the rest in their own function, compiled only when tried) */
+  return moreTold(t, fix);
+}
+
+/** What tellOf reads past the first patterns: a move, your age, who is older, someone's job or something of theirs. */
+function moreTold(t: string, fix: boolean): { s: string; rel: string; o: string; fix: boolean; neg?: boolean } | null {
+  let m: RegExpExecArray | null;
+  /* a move replaces where you live: "I moved to Toronto", "we just moved to Calgary" */
+  if (/moved|relocated/i.test(t) && (m = /^(?:i|we)(?:'ve|\s+have)?\s+(?:just\s+|recently\s+)?(?:moved|relocated)\s+to\s+(\p{Lu}.{0,59})$/iu.exec(t))) return { s: 'you', rel: 'home', o: cap(clean(m[1])), fix: true };
+  /* your age: "I'm 36", "I am 36 years old", "my age is 36", "I just turned 36" (a new one replaces the old) */
+  if (/\d/.test(t) && (m = /^(?:i(?:'m|m| am)(?:\s+now)?|my\s+age\s+is|i(?:\s+just)?\s+turned)\s+(\d{1,3})(?:\s+years?(?:\s+old)?|\s+yrs?(?:\s+old)?)?(?:\s+now)?$/i.exec(t)) && Number(m[1]) > 0 && Number(m[1]) < 130) return { s: 'you', rel: 'age', o: m[1], fix: true };
+  /* who is older or taller than whom: kept one way round ("Kim is younger than Sam" is Sam · older than · Kim) */
+  if (t.includes(' than ') && (m = new RegExp(`^(${NAME})\\s+is\\s+(?:a\\s+(?:bit|little|lot)\\s+|much\\s+)?(older|younger|taller|shorter)\\s+than\\s+(${NAME})$`, 'u').exec(t))) {
+    const w = m[2].toLowerCase(), up = w === 'older' || w === 'taller';
+    return { s: up ? m[1] : m[3], rel: `${w === 'younger' ? 'older' : w === 'shorter' ? 'taller' : w} than`, o: up ? m[3] : m[1], fix };
+  }
+  /* what someone does: "Priya is a doctor" (where they live or work, with dates: entity-talk.ts) */
+  if ((t.includes(' is a ') || t.includes(' is an ')) && (m = new RegExp(`^(${NAME})\\s+is\\s+(?:a|an)\\s+([a-z]+(?:\\s+[a-z]+)?)$`, 'u').exec(t)) && !/^(?:my|your|our|he|she|they|it|this|that|there)$/i.test(m[1]) && !/\b(?:bit|little|lot|good|great|bad|nice|real|total|big)\b/i.test(m[2]) && (knownPerson(m[1]) || JOBS.test(m[2]))) return { s: m[1], rel: 'job', o: clean(m[2]), fix: true };
   /* something of someone's: "Anna's birthday is March 3", "Omar's job is nurse" (one value each; "my dog's name is
      Rex" is about someone of yours, asked first by moves.ts) */
-  if ((m = new RegExp(`^(${NAME})'s\\s+([a-z]+(?:\\s+[a-z]+)?)\\s+is\\s+(.{1,60})$`, 'u').exec(t)) && OF_PERSON.test(m[2]) && !/^(?:my|your|our|his|her|their|the|this|that)$/i.test(m[1])) return { s: m[1], rel: relOf(m[2]), o: clean(m[3]), fix };
+  if (t.includes("'s ") && (m = new RegExp(`^(${NAME})'s\\s+([a-z]+(?:\\s+[a-z]+)?)\\s+is\\s+(.{1,60})$`, 'u').exec(t)) && OF_PERSON.test(m[2]) && !/^(?:my|your|our|his|her|their|the|this|that)$/i.test(m[1])) return { s: m[1], rel: relOf(m[2]), o: clean(m[3]), fix };
   return null;
 }
 
@@ -164,7 +177,7 @@ export function clashOf(f: { s: string; rel: string; o: string }): string | null
   const links = all().filter(x => x.rel === f.rel && !x.negated).map(x => [x.s, x.o] as [string, string]);
   const p = path(links, f.o, f.s);
   if (!p || p.length < 3) return null;
-  return `That doesn't fit what you told me before: ${p.slice(0, -1).map((x, k) => `${x} is ${f.rel} ${p[k + 1]}`).join(', and ')}. Which is right? Say "forget that …" about the wrong one first.`;
+  return `That doesn't fit what you told me before: ${p.slice(0, -1).map((x, k) => `${x} is ${f.rel} ${p[k + 1]}`).join(', and ')}. Which is right? Say "forget that \u2026" about the wrong one first.`;
 }
 
 /** "forget my car", "forget that John manages Sarah": how many facts went; 0 when it names a fact none of which was
@@ -220,6 +233,11 @@ export function askOf(text: string): { s: string; rel: string } | null {
   if ((m = /^(?:who(?:'s|s|\s+is)\s+my\s+([a-z]+(?:\s+friend)?)|what(?:'s|s|\s+is)\s+my\s+([a-z]+(?:\s+friend)?)(?:'s\s+name|\s+called)|what\s+is\s+my\s+([a-z]+(?:\s+friend)?)\s+called)(?:\s+again)?$/i.exec(t))) {
     const rel = (m[1] ?? m[2] ?? m[3]).toLowerCase().replace(/^(?:mum|mom)$/, 'mother').replace(/^dad$/, 'father').replace(/^boss$/, 'manager');
     if (PERSON.test(rel) && factsOf('you', rel).some(x => !x.negated)) return { s: 'you', rel };
+  }
+  /* where someone lives or works, what they do: only for someone you told me about */
+  if (/^(?:where does|what does|is) /i.test(t) && (m = new RegExp(`^where\\s+does\\s+(${NAME})\\s+(live|work)$|^what\\s+does\\s+(${NAME})\\s+do(?:\\s+for\\s+(?:a\\s+)?(?:living|work))?$|^is\\s+(${NAME})\\s+(?:a|an)\\s+[a-z]+(?:\\s+[a-z]+)?$`, 'u').exec(t))) {
+    const who = m[1] ?? m[3] ?? m[4], rel = m[2] ? (/live/i.test(m[2]) ? 'home' : 'employer') : 'job';
+    if (factsOf(who, rel).length || knownPerson(who)) return { s: who, rel };
   }
   /* something of someone's you told me ("when is Anna's birthday", "what is Omar's job"): only when it was kept, so
      a question about a company in your files ("what is Acme's address?") still goes to the files */
