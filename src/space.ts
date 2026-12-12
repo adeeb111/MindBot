@@ -29,11 +29,14 @@ let given: KeptStore | undefined;
 /*  Another store under the same namespace name is another MindBot's memory: what modules hold for the one before is
     let go, as a change of namespace does. */
 export const setStore = (store: KeptStore | undefined) => { if (store === given) return; given = store; for (const r of resets) { try { r(); } catch { /* the rest still go */ } } };
+/* Reading never throws: where there is no storage (Node without a store, a browser that blocks it), nothing is kept,
+   so every reader sees "nothing" rather than failing the turn (13 readers in src/ had no try of their own). Writing still
+   throws, so a full store is noticed (memory.ts store() says so). */
 const wrap = (store: () => Backing, at: () => string = () => ns): Kept => ({
-  getItem: k => store().getItem(`${at()}.${k}`),
+  getItem: k => { try { return store().getItem(`${at()}.${k}`); } catch { return null; } },
   setItem: (k, v) => store().setItem(`${at()}.${k}`, v),
   removeItem: k => store().removeItem(`${at()}.${k}`),
-  keys: () => keysOf(store(), `${at()}.`).map(x => x.slice(at().length + 1)),
+  keys: () => { try { return keysOf(store(), `${at()}.`).map(x => x.slice(at().length + 1)); } catch { return []; } },
   /** everything this namespace keeps, and nothing else */
   clear: () => { const b = store(); for (const k of keysOf(b, `${at()}.`)) b.removeItem(k); },
 });

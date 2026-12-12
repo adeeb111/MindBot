@@ -28,7 +28,7 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   stated, corrections that win, and "I don't know" for what was not taught.
   - **Open set:** failures are listed to work on. Per-channel floors may rise, never fall.
   - **Sealed set (seed 5501, other wordings):** only run and scored. Never look at what failed, never tune to it.
-    It started at 14/38 (open set 20/38).
+    It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38).
   - Ways MindBot cannot learn yet (rules about kinds, causes, likes) stay in it and score 0 until it can.
 - **Honest limit:** sealed sets kept in this repo can be read by any agent working here. They protect against
   tuning only because the rule says so. A truly sealed set has to live outside the repo (Phase 9).
@@ -47,6 +47,13 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
 ## Shapes
 `src/contracts.ts` holds what everything known is made of (Item, Source, Frame, Evidence, Gap). New memory and
 reasoning code reads and writes these.
+
+## What was told, and checks on every reply
+- A question about what you told MindBot that no step answered goes to `src/recall.ts`: read once into a frame, looked
+  up in every store of told knowledge (said.ts, entity-talk.ts, taught.ts, memory.ts glossary). A new store of told
+  knowledge must be reachable from there, or what it keeps is only found in the words its own patterns expect.
+- `checked()` in `src/chat.ts` holds for every reply, whichever step made it. Add a rule there for a kind of mistake
+  (like "no folders" for a question not about files) rather than patching the one wording that showed it.
 
 ## Comments: never `//` after code
 A `// note` at the end of a line of code is a trap: code added later to the end of that line becomes part of the

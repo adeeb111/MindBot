@@ -55,6 +55,8 @@ interface Told {
   attrs?: Record<string, string>;
   /** "Rogers is my ISP": the relation, as said */
   yours?: string;
+  /** said as a correction ("actually", "no wait"): it replaces what was said before, rather than following it */
+  fix?: boolean;
   fact?: { rel: string; o: string; past?: boolean; scope?: Scope; interval?: Interval; when?: string };
 }
 interface Pending { kind: 'tell' | 'ask'; mention: string; said: string; told?: Told; question?: string; options: { id: string; name: string; label: string }[] }
@@ -62,6 +64,14 @@ interface Pending { kind: 'tell' | 'ask'; mention: string; said: string; told?: 
 /** A statement about a named thing or person, or null. */
 export function toldOf(text: string): Told | null {
   let t = text.trim().replace(/[\u2019`]/g, '\'').replace(/[.!]+$/, '').trim();
+  /* "actually", "no wait", "sorry": a correction, read like anything else said (as said.ts does) */
+  const fix = /^(?:actually|no wait|wait|correction|sorry|oops|no)\b[,!.\s]*/i.test(t);
+  t = t.replace(/^(?:actually|no wait|wait|correction|sorry|oops|no|well|so|ok|okay|btw|by the way|fyi|just so you know)\b[,!.\s]*/i, '');
+  const told = toldOfPlain(t);
+  return told && fix ? { ...told, fix } : told;
+}
+function toldOfPlain(text: string): Told | null {
+  let t = text;
   const remember = /^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i.test(t);
   t = t.replace(/^(?:please\s+)?(?:remember|note|keep in mind)(?:\s+that)?\s+/i, '');
   if (/\?\s*$/.test(t)) return null;
@@ -220,7 +230,12 @@ function settle(book: E.Book, id: string, told: Told, said: string): { kept: str
     ...(f.interval ? { interval: f.interval, when: f.when } : f.past ? { when: 'before now' } : {}),
   };
   const same = (x: Item) => x.s === id && x.rel === item.rel && E.forms(x.o).core.join(' ') === E.forms(item.o).core.join(' ') && JSON.stringify(x.interval ?? null) === JSON.stringify(item.interval ?? null);
-  book.facts = [...book.facts.filter(x => !same(x)), item];
+  /* where someone lives or works holds one value at a time: said now without dates, it replaces the one said before
+     when it corrects it, and otherwise moves it into the past ("lived in"), so neither answer is given as now */
+  const now1 = (x: Item) => x.s === id && x.rel === item.rel && !x.interval && x.when !== 'before now' && E.forms(x.o).core.join(' ') !== E.forms(item.o).core.join(' ');
+  const single = /^(?:lives in|works at)$/.test(item.rel) && !item.interval && !item.when;
+  const kept = single ? book.facts.filter(x => !(told.fix && now1(x))).map(x => now1(x) ? { ...x, when: 'before now' } : x) : book.facts;
+  book.facts = [...kept.filter(x => !same(x)), item];
   return { kept: `Got it: ${line(book, item, new Date())}.`, note: `Kept as a fact you stated about ${e.name}${item.interval ? `, holding ${item.when}` : ''}${item.scoped ? ` (${W.scopeString(item.scoped)})` : ''}.` };
 }
 
@@ -374,6 +389,20 @@ export function noteYours(rel: string, name: string) {
 export function entityFacts(): { id: string; name: string; rel: string; o: string; at: number; when?: string }[] {
   const b = load();
   return b.facts.map(f => ({ id: f.id, name: E.entity(b, f.s)?.name ?? f.s, rel: f.rel, o: f.o, at: f.at, ...(f.when ? { when: f.when } : {}) }));
+}
+/** The facts about named people and things, for recall.ts: each with its words in the tense today gives it, and
+ *  whether it held in a given year (true when it has no dates: said as holding now). */
+export function recallFacts(now: Date): { name: string; rel: string; o: string; past: boolean; dated: boolean; text: string; inYear(y: number): boolean; nowHolds: boolean }[] {
+  const b = load(), t = W.today(now);
+  return b.facts.filter(f => !f.negated).map(f => {
+    const i = f.interval;
+    return {
+      name: E.entity(b, f.s)?.name ?? f.s, rel: f.rel, o: f.o, dated: !!i, past: !!(i ? W.relation(i, t) === 'after' : f.when === 'before now'),
+      text: line(b, f, now),
+      inYear: (y: number) => !i ? f.when !== 'before now' : (!i.from || i.from <= `${y}-12-31`) && (!i.to || i.to >= `${y}-01-01`),
+      nowHolds: i ? W.relation(i, t) === 'during' : f.when !== 'before now',
+    };
+  });
 }
 /** Takes one such fact away, or puts another value in its place; false when it is not kept. */
 export function changeEntityFact(id: string, o: string | null): boolean {

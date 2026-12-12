@@ -19,7 +19,7 @@ import { whenSaid, fromThen, timeSaid } from './when';
 import { formulaOf, calculate } from './calc';
 import { aboutCode, devSystem } from './packs';
 import { commandsFor } from './commands';
-import { KEYS, store, clearPart, teaching, teach, spelledOut, usedFor, wrongFor, pins } from './memory';
+import { KEYS, store, clearPart, teaching, teach, spelledOut, usedFor, wrongFor, pins, glossary } from './memory';
 import { askOf, filterBy, totals, settledBy, KIND_LABEL, showMoney, planOf, runPlan, type Facts } from './ontology';
 import { isPack } from './packs';
 import { docAsk, partOf, summarize, inOwnWords, type Here } from './here';
@@ -237,7 +237,23 @@ function proofTurn(text: string): Promise<{ reply: Reply; why: string } | null> 
 
 export async function respond(text: string, given: Sources): Promise<Reply> {
   useCorpus(null);
-  try { return await respondGuarded(text, given); } finally { useCorpus(null); }
+  try { return await checked(text, await respondGuarded(text, given)); } finally { useCorpus(null); }
+}
+/* whether recall.ts could answer: about you, or something is kept it could answer from (it is loaded only then) */
+/* (the store of named people is saved even when empty: only facts in it count) */
+async function mayRecall(text: string): Promise<boolean> {
+  if (/\b(?:i|me|my|mine)\b/i.test(text) || glossary().length || /"facts":\[\{/.test(local.getItem('entities.v1') ?? '')) return true;
+  if ((await import('./taught')).taughtAnswers().length) return true;
+  return (await import('./said')).saidFacts().some(f => f.s !== 'you');
+}
+/* what any reply must hold, whichever step made it: a check at the end catches a whole kind of mistake, not one wording.
+   A question about you or someone you named is never answered "no folders are indexed": it was never about files
+   (unless it names them: "my invoices", "Sam's contract"). */
+const FILE_WORDS = /\b(?:files?|folders?|documents?|docs?|pdfs?|invoices?|receipts?|contracts?|statements?|reports?|bills?|leases?|letters?|forms?|spreadsheets?|sheets?|slides?|scans?|photos?|pictures?|images?|emails?|pages?|policy|policies|quotes?|orders?|payments?|totals?|amounts?|due)\b|\.(?:pdf|docx?|xlsx?|csv|txt|pptx?)\b/i;
+async function checked(text: string, r: Reply): Promise<Reply> {
+  if (typeof text !== 'string' || r.kind !== 'none' || !r.text.startsWith(NO_INDEX) || FILE_WORDS.test(text)) return r;
+  const personal = /\b(?:i|me|my|mine|myself)\b/i.test(text) || await (await import('./recall')).namedIn(text);
+  return personal ? { kind: 'say', text: 'I don\'t know. You haven\'t told me that.' } : r;
 }
 async function respondGuarded(text: string, given: Sources): Promise<Reply> {
   /* text saved as UTF-16 (PowerShell's ">") and read as bytes: a byte-order mark and a NUL after every letter */
@@ -255,6 +271,8 @@ async function respondGuarded(text: string, given: Sources): Promise<Reply> {
   /* nothing found the old way: what MindBot knows itself (general.ts), then the general rules over that and what you
      said (reason.ts). Files always come first, so only when they had nothing, they all arrived and none is still being
      read. Loaded on first use; it never throws. */
+  /* nothing answered: what you told MindBot, asked in any words, from every store of it (recall.ts) */
+  if (r.kind === 'none' && src.whole !== false && await mayRecall(text)) { const rc = await (await import('./recall')).recall(text, src.now ?? new Date()); if (rc) { src.why?.push(rc.why); r = { kind: 'say', text: rc.text }; } }
   let general = false;
   if (r.kind === 'none' && !(src as { [LATE]?: boolean })[LATE] && !src.preparing?.()) {
     const g = await (await import('./runtime.ts')).answer({ text, src });

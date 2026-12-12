@@ -7,7 +7,7 @@ import { lessons, run, report, CHANNELS, type Respond } from './learning';
 
 /* kept after restart, per channel: the first run's scores; they may rise, never fall */
 /* 20/38 kept at the start */
-const FLOOR: Record<string, number> = { you: 3, people: 5, family: 3, places: 4, dates: 0, answers: 1, words: 0, definitions: 2, kinds: 1, causes: 0, likes: 0, corrections: 1 };
+const FLOOR: Record<string, number> = { you: 5, people: 5, family: 4, places: 5, dates: 3, answers: 3, words: 2, definitions: 2, kinds: 1, causes: 0, likes: 0, corrections: 3 };
 
 const load = async (): Promise<Respond> => { vi.resetModules(); const C = await import('../../src/chat'); return t => C.respond(t, { docs: async () => [], attached: [], model: false, why: [] } as never); };
 const fresh = async () => { localStorage.clear(); sessionStorage.clear(); return load(); };
