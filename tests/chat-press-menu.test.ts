@@ -21,8 +21,8 @@ function setup(answers: (text: string, n: number) => Reply) {
   } as unknown as MindBot;
   chatView({ chat, form, q, bot: Promise.resolve(bot), docs: async () => [], storageKey: 'press-test', empty: '' });
   const say = async (text: string) => { q.value = text; form.dispatchEvent(new Event('submit', { cancelable: true })); await settle(); };
-  const press = (bubble: Element) => { (bubble as HTMLElement).click(); return [...chat.querySelectorAll('.tapmenu button')].map(b => b.textContent); };
-  const pick = async (label: string) => { ([...chat.querySelectorAll('.tapmenu button')].find(b => b.textContent === label) as HTMLElement).click(); await settle(); };
+  const press = (bubble: Element) => { (bubble as HTMLElement).click(); return [...document.querySelectorAll('.tapmenu button')].map(b => b.textContent); };
+  const pick = async (label: string) => { ([...document.querySelectorAll('.tapmenu button')].find(b => b.textContent === label) as HTMLElement).click(); await settle(); };
   return { chat, form, q, say, press, pick };
 }
 
@@ -37,11 +37,14 @@ describe('press menu', () => {
     await say('hi');
     const me = chat.querySelector('.msg.me')!, reply = chat.querySelector('.msg.bot')!;
     expect(press(me)).toEqual(['Copy', 'Reply', 'Edit', 'Delete']);
-    const bar = chat.querySelector('.tapbar')!, menu = chat.querySelector('.tapmenu')!;
-    expect(bar.nextElementSibling).toBe(me);
-    expect(me.nextElementSibling).toBe(menu);
+    /* since the press reworked to a layer over the chat: nothing is put between messages, the pill comes before the
+       card in the layer */
+    const bar = document.querySelector('.tapbar')!, menu = document.querySelector('.tapmenu')!;
+    expect(bar.closest('.press')).toBe(menu.closest('.press'));
+    expect(bar.nextElementSibling).toBe(menu);
+    expect(me.nextElementSibling?.classList.contains('mark')).toBe(true);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(chat.querySelector('.tapmenu, .tapbar')).toBeNull();
+    expect(document.querySelector('.tapmenu, .tapbar')).toBeNull();
     expect(press(reply)).toEqual(['Copy', 'Reply', 'Retry']);
   });
 

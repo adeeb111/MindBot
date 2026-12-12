@@ -41,18 +41,18 @@ describe('tapbacks on screen', () => {
 
     reply.click();
     expect(reply.classList.contains('lifted')).toBe(true);
-    const bar = chat.querySelector('.tapbar.bot') as HTMLElement;
+    const bar = document.querySelector('.tapbar.bot') as HTMLElement;
     expect(bar.querySelectorAll('button').length).toBe(5);
     (bar.querySelector('button[aria-label="Dislike"]') as HTMLElement).click();
     await settle();
-    expect(chat.querySelector('.tapbar')).toBeNull();
+    expect(document.querySelector('.tapbar')).toBeNull();
     expect(reply.classList.contains('lifted')).toBe(false);
     expect(reply.querySelector('.tapback')?.textContent).toBe('👎');
     expect(fed).toEqual([['The bus leaves at 9.', false]]);
     expect(chat.textContent).toContain('What should I have said?');
 
     reply.click();
-    (chat.querySelector('.tapbar button[aria-label="Dislike"]') as HTMLElement).click();
+    (document.querySelector('.tapbar button[aria-label="Dislike"]') as HTMLElement).click();
     await settle();
     expect(reply.querySelector('.tapback')).toBeNull();
     expect(fed.length).toBe(1);
@@ -65,11 +65,11 @@ describe('tapbacks on screen', () => {
     await settle(); await settle();
     let mine = chat.querySelector('.msg.me') as HTMLElement;
     mine.click();
-    expect(chat.querySelector('.tapbar.me')).not.toBeNull();
+    expect(document.querySelector('.tapbar.me')).not.toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(chat.querySelector('.tapbar')).toBeNull();
+    expect(document.querySelector('.tapbar')).toBeNull();
     mine.click();
-    (chat.querySelector('.tapbar button[aria-label="Funny"]') as HTMLElement).click();
+    (document.querySelector('.tapbar button[aria-label="Funny"]') as HTMLElement).click();
     await settle();
     expect(mine.querySelector('.tapback')?.textContent).toBe('😂');
     expect(fed).toEqual([]);

@@ -1,10 +1,12 @@
 // The chat screen, shared by the chat page (site/main.ts) and the desktop app (desktop/ui/main.ts): short bubbles,
 // MindBot's mark under your message (👀 while it works, then ✓), typing dots only while it is really working,
-// tapbacks (tap a message: reactions above it, Copy / Reply / Edit / Delete / Retry / Forget this below it), reply chips,
+// the press (click, or press and hold: the chat dims, reactions above, Copy / Reply / Edit / Delete / Retry / Forget
+// this below; site/press.ts), reply chips,
 // jump to the newest message, and the last 2000 turns kept and drawn a page at a time.
 // Each page gives it its own MindBot, its own files and its own key to keep the chat under.
 import type { MindBot, Reply, Doc } from '../src/index';
 import { MARKS, TAPBACKS, markFor, tapback, tapbackOf, type Mark, type Tapback } from './reactions';
+import { openPress } from './press';
 
 export interface Turn { me: string; reply?: Reply; why: string[]; ms: number; /** your reaction on the reply (👍 or 👎 from before tapbacks included) */ rated?: Tapback; /** your reaction on your own message */ mine?: Tapback; /** the message you replied to (its first words) */ quote?: string; /** you edited and sent it again */ edited?: boolean; /** the turn went wrong (no done mark) */ failed?: boolean }
 
@@ -173,25 +175,49 @@ export function chatView(o: ChatViewOptions): ChatView {
     b.setAttribute('role', 'img'); b.setAttribute('aria-label', `You reacted: ${tb.label}`);
     bubble.append(b);
   }
-  /* Tapbacks: a tap or click on a message lifts it a little and puts the reaction bar beside it. Only one bar is open
-     at a time; a tap elsewhere or Escape closes it. A tap on a link, a button, the "how" notes or selected text does
-     not open it. */
-  let openBar: { bubble: HTMLElement; bar: HTMLElement; close: () => void } | null = null;
+  /* The press: a click (mouse), a press and hold (touch or pen), a right click, or Enter on a focused message opens it:
+     the chat dims, the message lifts with reactions above and actions below (site/press.ts). A short tap on a touch
+     screen does nothing, as in a messaging app, so scrolling never opens it. Only one is open at a time; a tap
+     outside, Escape or a choice closes it. A press on a link, a button, the "how" notes or selected text does not. */
+  let openBar: { bubble: HTMLElement; close: (now?: boolean) => void } | null = null;
+  const HOLD = 380, SLOP = 10;
+  const blocked = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.('a, button, summary, details, input, textarea');
   function tappable(bubble: HTMLElement, first: HTMLElement, anchor: HTMLElement, t: Turn, side: 'me' | 'bot') {
     bubble.tabIndex = 0;
-    bubble.setAttribute('aria-haspopup', 'true');
+    bubble.setAttribute('aria-haspopup', 'dialog');
+    const open = () => { if (openBar?.bubble !== bubble) showBar(bubble, first, anchor, t, side); };
     const toggle = () => { if (openBar?.bubble === bubble) openBar.close(); else showBar(bubble, first, anchor, t, side); };
+    let timer: ReturnType<typeof setTimeout> | undefined, x = 0, y = 0, touch = false;
+    const stop = () => { if (timer !== undefined) { clearTimeout(timer); timer = undefined; } };
+    bubble.addEventListener('pointerdown', e => {
+      touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+      if (!touch || blocked(e)) return;
+      x = e.clientX; y = e.clientY; stop();
+      timer = setTimeout(() => { timer = undefined; open(); }, HOLD);
+    });
+    bubble.addEventListener('pointermove', e => { if (timer !== undefined && Math.hypot(e.clientX - x, e.clientY - y) > SLOP) stop(); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave'] as const) bubble.addEventListener(k, stop);
+    bubble.addEventListener('contextmenu', e => { if (blocked(e)) return; e.preventDefault(); stop(); open(); });
     bubble.addEventListener('click', e => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('a, button, summary, details, input, textarea')) return;
+      if (touch) { touch = false; return; }
+      if (blocked(e)) return;
       if (String(globalThis.getSelection?.() ?? '').trim()) return;
       toggle();
     });
     bubble.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === bubble) { e.preventDefault(); toggle(); } });
   }
+  /** The bubbles of one message, top to bottom (a reply can be a few short bubbles). */
+  function group(first: HTMLElement, anchor: HTMLElement): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    for (let n: Element | null = first; n; n = n.nextElementSibling) {
+      if (n instanceof HTMLElement && n.classList.contains('msg')) out.push(n);
+      if (n === anchor) break;
+    }
+    return out.length ? out : [anchor];
+  }
   function showBar(bubble: HTMLElement, first: HTMLElement, anchor: HTMLElement, t: Turn, side: 'me' | 'bot') {
-    openBar?.close();
-    const bar = el(`tapbar ${side}`);
+    openBar?.close(true);
+    const bar = el(`tapbar press-pill ${side}`);
     bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'React to this message');
     const current = side === 'me' ? t.mine : t.rated;
     for (const x of TAPBACKS) {
@@ -201,11 +227,12 @@ export function chatView(o: ChatViewOptions): ChatView {
       bar.append(b);
     }
     /* below it: what you can do with the message, each with its name in view */
-    const menu = el(`tapmenu ${side}`);
+    const menu = el(`tapmenu press-card ${side}`);
     menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Message actions');
     const item = (icon: string, label: string, act: (b: HTMLButtonElement) => void | Promise<void>) => {
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem');
-      b.innerHTML = `${svg(icon)}<span>${esc(label)}</span>`;
+      if (icon === 'delete') b.className = 'danger';
+      b.innerHTML = `<span>${esc(label)}</span>${svg(icon)}`;
       b.addEventListener('click', () => void act(b));
       menu.append(b);
     };
@@ -213,7 +240,7 @@ export function chatView(o: ChatViewOptions): ChatView {
     item('copy', 'Copy', b => {
       void navigator.clipboard?.writeText(text).catch(() => undefined);
       const label = b.querySelector('span'); if (label) label.textContent = 'Copied';
-      setTimeout(close, 700);
+      setTimeout(close, 450);
     });
     item('reply', 'Reply', () => { close(); editing = null; quoting = short(text.replace(/\s+/g, ' ').trim()); showPending(); q.focus(); });
     if (side === 'me') {
@@ -223,18 +250,28 @@ export function chatView(o: ChatViewOptions): ChatView {
       if (t.me && !t.failed) item('retry', 'Retry', () => { close(); void retry(t); });
       if (t.reply?.kind === 'say' && t.reply.undo) item('forget', 'Forget this', () => { close(); void forgetTurn(t, anchor); });
     }
+    const pressed = openPress({ host: document.body, bubbles: group(first, anchor), side, bar, menu, onOutside: () => close(), onClose: () => {
+      bubble.classList.remove('lifted');
+      document.removeEventListener('keydown', onKey, true);
+      if (openBar?.bubble === bubble) openBar = null;
+    } });
     bubble.classList.add('lifted');
-    first.before(bar);
-    anchor.after(menu);
-    const outside = (e: PointerEvent) => { const n = e.target as Node | null; if (n && !bar.contains(n) && !menu.contains(n) && !bubble.contains(n)) close(); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); bubble.focus(); } };
-    function close() {
-      bubble.classList.remove('lifted'); bar.remove(); menu.remove();
-      document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', onKey, true);
-      if (openBar?.bar === bar) openBar = null;
-    }
-    document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', onKey, true);
-    openBar = { bubble, bar, close };
+    /* the keyboard stays inside: arrows move along the pill or down the card, Tab goes round both, Escape closes */
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); bubble.focus({ preventScroll: true }); return; }
+      const all = [...bar.querySelectorAll('button'), ...menu.querySelectorAll('button')] as HTMLElement[];
+      const at = all.indexOf(document.activeElement as HTMLElement);
+      const inBar = at >= 0 && at < TAPBACKS.length;
+      const go = (k: number) => { e.preventDefault(); all[(k + all.length) % all.length]?.focus({ preventScroll: true }); };
+      if (e.key === 'Tab') go(at < 0 ? 0 : at + (e.shiftKey ? -1 : 1));
+      else if (e.key === 'ArrowRight' && inBar) go(at + 1 < TAPBACKS.length ? at + 1 : 0);
+      else if (e.key === 'ArrowLeft' && inBar) go(at > 0 ? at - 1 : TAPBACKS.length - 1);
+      else if (e.key === 'ArrowDown') go(inBar ? TAPBACKS.length : at + 1 < all.length ? at + 1 : TAPBACKS.length);
+      else if (e.key === 'ArrowUp' && !inBar && at >= 0) go(at - 1 >= TAPBACKS.length ? at - 1 : all.length - 1);
+    };
+    function close(now = false) { pressed.close(now); }
+    document.addEventListener('keydown', onKey, true);
+    openBar = { bubble, close };
     (bar.querySelector('button[aria-pressed="true"]') as HTMLElement | null ?? bar.querySelector('button'))?.focus({ preventScroll: true });
   }
   async function choose(t: Turn, side: 'me' | 'bot', id: Tapback, anchor: HTMLElement) {
@@ -307,6 +344,7 @@ export function chatView(o: ChatViewOptions): ChatView {
   }
 
   function draw() {
+    openBar?.close(true);
     chat.innerHTML = '';
     drawn = Math.min(PAGE, turns.length);
     if (!turns.length) chat.innerHTML = o.empty;

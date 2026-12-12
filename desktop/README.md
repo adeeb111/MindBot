@@ -55,13 +55,22 @@ app will use: just chat, teaching, likes and your folders, with nothing app-spec
 ## The chat screen
 
 - MindBot puts 👀 under your message as soon as it starts on it, and a small ✓ when it has answered.
-- Tap or click any message, yours or MindBot's, and it lifts a little with a bar of reactions: ❤️ 👍 👎 😂 ❓. Your
-  pick shows as a small badge on the message's corner; tap it again to take it off. On MindBot's replies ❤️ and 👍
-  are a like, and 👎 is feedback MindBot learns from (it asks what it should have said). Enter opens the bar from the
-  keyboard, Escape closes it.
-- Under a pressed message is what you can do with it: Copy and Reply on any message (a reply shows the quote), Edit
-  and Delete on yours (an edit is answered again), Retry on MindBot's replies, and Forget this on a reply that kept
-  something (a name, a rule, a remembered line), which takes it back.
+- Click a message, or press and hold it on a touch screen (a short tap does nothing, so scrolling never opens it), or
+  right click it. The chat dims, the message lifts a little, reactions sit in a pill above it (❤️ 👍 👎 😂 ❓) and
+  what you can do with it in a card below: Copy and Reply on any message (a reply shows the quote), Edit and Delete
+  on yours (an edit is answered again), Retry on MindBot's replies, and Forget this on a reply that kept something
+  (a name, a rule, a remembered line), which takes it back. Your reaction shows as a small badge on the message's
+  corner; pick it again to take it off. On MindBot's replies ❤️ and 👍 are a like, and 👎 is feedback MindBot learns
+  from. Enter opens it from the keyboard, arrows and Tab move inside, Escape or a tap outside closes it.
+
+  ```
+  press ─► chat dims ─► copy of the message lifts (spring, ~0.3 s) ─► pill above, card below, kept on screen
+  close ─► buttons go at once ─► same motion backwards (~0.17 s) ─► message back in its place
+  ```
+
+  Nothing in the chat moves or is added between messages, and only transform and opacity animate. With reduced
+  motion only opacity fades. To time it frame by frame, open the chat page with `?frames` (or set
+  `localStorage['mindbot.frames'] = '1'`): the last opens and closes show in the corner.
 
 ## The window's build
 
