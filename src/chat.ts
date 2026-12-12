@@ -2,7 +2,7 @@
 // index, each answer with the file and page it came from; when the files do not hold the answer, it says so. A
 // request to do something becomes a flow card (the agent's bricks), on the files you attached or the files the request
 // names. Nothing runs until Run is pressed, and nothing leaves this computer.
-import { local, session } from './space';
+import { local, session, readFailed, clearReadFailed } from './space';
 import { lifeLine } from './graph';
 import { understand, labelOf } from './understand';
 import { propose } from './agent';
@@ -237,6 +237,7 @@ function proofTurn(text: string): Promise<{ reply: Reply; why: string } | null> 
 
 export async function respond(text: string, given: Sources): Promise<Reply> {
   useCorpus(null);
+  clearReadFailed();
   try { return await checked(text, await respondGuarded(text, given)); } finally { useCorpus(null); }
 }
 /* whether recall.ts could answer: about you, or something is kept it could answer from (it is loaded only then) */
@@ -251,6 +252,9 @@ async function mayRecall(text: string): Promise<boolean> {
    (unless it names them: "my invoices", "Sam's contract"). */
 const FILE_WORDS = /\b(?:files?|folders?|documents?|docs?|pdfs?|invoices?|receipts?|contracts?|statements?|reports?|bills?|leases?|letters?|forms?|spreadsheets?|sheets?|slides?|scans?|photos?|pictures?|images?|emails?|pages?|policy|policies|quotes?|orders?|payments?|totals?|amounts?|due)\b|\.(?:pdf|docx?|xlsx?|csv|txt|pptx?)\b/i;
 async function checked(text: string, r: Reply): Promise<Reply> {
+  /* "you haven't told me" while memory could not be read is not known: it may be kept and unreadable */
+  if (readFailed() && 'text' in r && typeof r.text === 'string' && /^(?:I don't know\b|You haven't told me)|\byou haven't told me\b/i.test(r.text) || readFailed() && r.kind === 'none' && r.text.startsWith(NO_INDEX) && !FILE_WORDS.test(text))
+    return { kind: 'say', text: 'I can\'t read what I keep right now, so I can\'t tell whether you told me that.' };
   if (typeof text !== 'string' || r.kind !== 'none' || !r.text.startsWith(NO_INDEX) || FILE_WORDS.test(text)) return r;
   const personal = /\b(?:i|me|my|mine|myself)\b/i.test(text) || await (await import('./recall')).namedIn(text);
   return personal ? { kind: 'say', text: 'I don\'t know. You haven\'t told me that.' } : r;

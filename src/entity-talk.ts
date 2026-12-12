@@ -67,6 +67,8 @@ export function toldOf(text: string): Told | null {
   /* "actually", "no wait", "sorry": a correction, read like anything else said (as said.ts does) */
   const fix = /^(?:actually|no wait|wait|correction|sorry|oops|no)\b[,!.\s]*/i.test(t);
   t = t.replace(/^(?:actually|no wait|wait|correction|sorry|oops|no|well|so|ok|okay|btw|by the way|fyi|just so you know)\b[,!.\s]*/i, '');
+  /* "Raj also works at Globex", "Lena lives in Denver too": read without the "also" (settle() sees it in what was said) */
+  t = t.replace(/^(\S+(?:\s+\p{Lu}\S*)?)\s+also\s+(?=[a-z])/u, '$1 ').replace(/,?\s+(?:too|as well)$/i, '');
   const told = toldOfPlain(t);
   return told && fix ? { ...told, fix } : told;
 }
@@ -230,13 +232,19 @@ function settle(book: E.Book, id: string, told: Told, said: string): { kept: str
     ...(f.interval ? { interval: f.interval, when: f.when } : f.past ? { when: 'before now' } : {}),
   };
   const same = (x: Item) => x.s === id && x.rel === item.rel && E.forms(x.o).core.join(' ') === E.forms(item.o).core.join(' ') && JSON.stringify(x.interval ?? null) === JSON.stringify(item.interval ?? null);
-  /* where someone lives or works holds one value at a time: said now without dates, it replaces the one said before
-     when it corrects it, and otherwise moves it into the past ("lived in"), so neither answer is given as now */
+  /* where someone lives or works, said now without dates, next to another value said before as now. The words say which:
+     "also", "too", "another", "second" keep both (two jobs, two homes); a correction drops the old one; "moved", "now",
+     "left" move it into the past. Said with none of these, it is taken as a change, and the reply says so, so a wrong
+     guess is seen and put right rather than kept silently. */
   const now1 = (x: Item) => x.s === id && x.rel === item.rel && !x.interval && x.when !== 'before now' && E.forms(x.o).core.join(' ') !== E.forms(item.o).core.join(' ');
   const single = /^(?:lives in|works at)$/.test(item.rel) && !item.interval && !item.when;
-  const kept = single ? book.facts.filter(x => !(told.fix && now1(x))).map(x => now1(x) ? { ...x, when: 'before now' } : x) : book.facts;
+  const both = /\b(?:also|too|as well|another|second|other|both)\b/i.test(said);
+  const changed = told.fix || /\b(?:moved|now|nowadays|these days|left|quit|changed|switched|new job|no longer|any ?more|instead)\b/i.test(said);
+  const older = single && !both ? book.facts.filter(now1) : [];
+  const kept = book.facts.filter(x => !(told.fix && older.includes(x))).map(x => older.includes(x) ? { ...x, when: 'before now' } : x);
   book.facts = [...kept.filter(x => !same(x)), item];
-  return { kept: `Got it: ${line(book, item, new Date())}.`, note: `Kept as a fact you stated about ${e.name}${item.interval ? `, holding ${item.when}` : ''}${item.scoped ? ` (${W.scopeString(item.scoped)})` : ''}.` };
+  const guessed = older.length && !changed ? ` I've taken that as replacing ${older.map(x => x.o).join(' and ')}; if both hold, say "${e.name} also ${item.rel === 'lives in' ? 'lives in' : 'works at'} ${older[0].o}".` : '';
+  return { kept: `Got it: ${line(book, item, new Date())}.${guessed}`, note: `Kept as a fact you stated about ${e.name}${item.interval ? `, holding ${item.when}` : ''}${item.scoped ? ` (${W.scopeString(item.scoped)})` : ''}.` };
 }
 
 /* a fact in words, in the tense today gives it */

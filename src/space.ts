@@ -32,11 +32,16 @@ export const setStore = (store: KeptStore | undefined) => { if (store === given)
 /* Reading never throws: where there is no storage (Node without a store, a browser that blocks it), nothing is kept,
    so every reader sees "nothing" rather than failing the turn (13 readers in src/ had no try of their own). Writing still
    throws, so a full store is noticed (memory.ts store() says so). */
+/* A read that failed is not the same as nothing kept: it is noted, so a reply of "you haven't told me" can say instead
+   that memory could not be read (chat.ts checked()). Cleared at the start of each turn. */
+let failed = false;
+export const readFailed = () => failed;
+export const clearReadFailed = () => { failed = false; };
 const wrap = (store: () => Backing, at: () => string = () => ns): Kept => ({
-  getItem: k => { try { return store().getItem(`${at()}.${k}`); } catch { return null; } },
+  getItem: k => { try { return store().getItem(`${at()}.${k}`); } catch { failed = true; return null; } },
   setItem: (k, v) => store().setItem(`${at()}.${k}`, v),
   removeItem: k => store().removeItem(`${at()}.${k}`),
-  keys: () => { try { return keysOf(store(), `${at()}.`).map(x => x.slice(at().length + 1)); } catch { return []; } },
+  keys: () => { try { return keysOf(store(), `${at()}.`).map(x => x.slice(at().length + 1)); } catch { failed = true; return []; } },
   /** everything this namespace keeps, and nothing else */
   clear: () => { const b = store(); for (const k of keysOf(b, `${at()}.`)) b.removeItem(k); },
 });
