@@ -621,6 +621,11 @@ async function respondTo(text: string, src: Sources): Promise<Reply> {
     }
     /* said another way than the fixed patterns know ("cheers mate", "nah forget it", "hmm you sure?"): the nearest kind
        of message, when it is near enough (intent.ts) */
+    /* "how well do you know Tambers?", "why can't you tell me whether...": about what was taught, not a doubt (lessons.ts) */
+    if (/\b(?:how\s+(?:well|much|sure|confident)|(?:do\s+you\s+not|don't\s+you)\s+know|gaps?|why\s+(?:can't|cannot|can\s+not|couldn't)\s+you|unsure|teach\s+you\s+next)\b/i.test(t) && /"said"/.test(local.getItem('lessons.v1') ?? '')) {
+      const a = await (await import('./lessons')).reflect(t);
+      if (a) { src.why?.push(a.why); return { kind: 'say', text: a.text }; }
+    }
     const said = !talk && !(tf && T.techy(tf.rest)) && !T.techy(g ? g.rest : t) ? I.intentOf(g ? g.rest : t) : null;
     if (said) {
       note(`Read as ${said.act} (${Math.round(said.score * 100)}% like the examples).`);

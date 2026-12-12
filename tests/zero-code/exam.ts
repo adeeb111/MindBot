@@ -5,7 +5,7 @@
 // Written before the engine it measures (src/lessons.ts), and frozen: subjects are added, never edited to pass.
 // An exam kept outside this repo runs the same way (external.test.ts, ZERO_CODE_EXAM=path/to/exam.json).
 
-export type Sort = 'recall' | 'infer' | 'negative' | 'exception' | 'chain' | 'cause' | 'diagnose' | 'conditional' | 'procedure' | 'preference' | 'correct' | 'abstain';
+export type Sort = 'recall' | 'infer' | 'negative' | 'exception' | 'chain' | 'cause' | 'diagnose' | 'conditional' | 'procedure' | 'preference' | 'correct' | 'abstain' | 'temporal' | 'experience' | 'analogy' | 'skill' | 'meta';
 export interface Ask { q: string; sort: Sort; want: string; not?: string }
 export interface Subject { name: string; teach: string[]; asks: Ask[] }
 export interface Exam { subjects: Subject[] }
@@ -61,6 +61,33 @@ export const OPEN: Exam = { subjects: [
   { name: 'the particular over the general', teach: ['Every Selk is silent.', 'Mira is a Selk.', 'Mira is not silent.'], asks: [
     { q: 'Is Mira silent?', sort: 'exception', want: '^no' },
     { q: 'Is a Selk silent?', sort: 'infer', want: '^yes' },
+  ] },
+  /* added later, before the code for them was written: time, what was tried, likeness, skills, knowing what it knows */
+  { name: 'something that was true and is no longer', teach: ['Dorrin used to guard the north gate.', 'Dorrin no longer guards the north gate.', 'Sella guards the north gate now.', 'The bridge at Kell was closed until last spring.'], asks: [
+    { q: 'Does Dorrin guard the north gate?', sort: 'temporal', want: '^no' },
+    { q: 'Did Dorrin ever guard the north gate?', sort: 'temporal', want: '^yes' },
+    { q: 'Who guards the north gate now?', sort: 'temporal', want: 'sella', not: 'dorrin guards' },
+    { q: 'Is the bridge at Kell closed now?', sort: 'temporal', want: '^no' },
+  ] },
+  { name: 'what was tried, and how it went', teach: ['If the lantern flickers, trim the wick.', 'I trimmed the wick last week and it did not help.', 'Cleaning the glass fixed it.'], asks: [
+    { q: 'The lantern is flickering, what should I do?', sort: 'experience', want: 'trim[\\s\\S]*(?:did ?n.t help|didn.t work|not help|failed)|clean' },
+    { q: 'Did trimming the wick work?', sort: 'experience', want: '^no' },
+    { q: 'What worked for the lantern?', sort: 'experience', want: 'clean' },
+  ] },
+  { name: 'one thing like another', teach: ['Every Morrow needs fresh oil each week.', 'A Brindle is like a Morrow.'], asks: [
+    { q: 'Does a Brindle need fresh oil?', sort: 'analogy', want: 'possibl|probabl|likely|may|might', not: '^yes\\.' },
+    { q: 'Is a Brindle a Morrow?', sort: 'analogy', want: DONT + '|^no|not the same|like', not: '^yes' },
+  ] },
+  { name: 'a skill: what it needs, what can go wrong, how to tell it worked', teach: ['To light a Feld stove, open the vent, then strike the flint, then feed it dry moss.', 'Before you light a Feld stove, make sure the ash tray is empty.', 'If the flint does not spark, wet it and dry it again.', 'You know the Feld stove is lit when the chimney hums.'], asks: [
+    { q: 'What do I need to check before lighting a Feld stove?', sort: 'skill', want: 'ash tray' },
+    { q: "What if the flint doesn't spark?", sort: 'skill', want: 'wet' },
+    { q: 'How can I tell the Feld stove is lit?', sort: 'skill', want: 'hum' },
+    { q: 'How do I light a Feld stove?', sort: 'skill', want: 'ash tray[\\s\\S]*open the vent[\\s\\S]*strike the flint' },
+  ] },
+  { name: 'knowing what it knows', teach: ['Every Tamber eats copper.', 'Rook is a Tamber.', 'Tambers sleep in winter.', 'Not all Tambers sleep in winter.'], asks: [
+    { q: 'How well do you know Tambers?', sort: 'meta', want: 'contradict|disagree|conflict' },
+    { q: 'What do you not know about Rook?', sort: 'meta', want: 'sleep|winter|asked|gap|don.t know' },
+    { q: "Why can't you tell me whether Rook sleeps in winter?", sort: 'meta', want: 'not all|disagree|contradict' },
   ] },
 ] };
 

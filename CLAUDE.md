@@ -30,7 +30,9 @@ PDFBrick commit ebdbfe4 (9 December 2026), and goes back into PDFBrick when it i
   - **Sealed set (seed 5501, other wordings):** only run and scored. Never look at what failed, never tune to it.
     It started at 14/38 (open set 20/38); after the recall path, 23/38 (open 33/38); after lessons, 25/38 (open 38/38); after reading with WordNet, 27/38.
 - `tests/zero-code/`: the zero-code exam: invented subjects taught in plain sentences, with no code for any of them.
-  - **Open set** (exam.ts): written before the engine, frozen; subjects are added, never edited to pass.
+  - **Open set** (exam.ts): written before the engine, frozen; subjects are added, never edited to pass. 29 asks at
+    first (4/29 before lessons); five subjects added before their code (time, tried, likeness, skills, knowing what it
+    knows): 33/45, then 45/45.
   - **Development exam** (development-exam.json, development.test.ts): written by an agent that never read the code,
     then studied. 4/45 at first, 33/45 after reading with WordNet. Others can be run with `ZERO_CODE_DEV=path`.
   - **Held-out exam** (external.test.ts, `ZERO_CODE_EXAM=path`): written the same way, kept outside the repo, only run
@@ -61,6 +63,10 @@ reasoning code reads and writes these.
 - Anything taught in plain sentences that no other step took (rules about kinds, causes, what to do, steps,
   preferences) is read by its grammar in `src/lessons.ts` into MIR atoms and rules, and answered with `deduce`, with a
   proof and how it is known (told, worked out, possible, contradicted, not known). Never add words for one subject there.
+- lessons.ts also keeps what held once and doesn't now (`was`), what was tried and how it went (`tried`), what is like
+  what (`likes`: answered only as "possibly"), what to do before a task, if a step fails and how to tell it worked
+  (advice `k`), and what it could not answer (`gaps`), for "how well do you know X". Every kept thing has where it came
+  from (`src`: you, or the teachers who agreed), and what was replaced or forgotten goes to `history`.
 - `checked()` in `src/chat.ts` holds for every reply, whichever step made it. Add a rule there for a kind of mistake
   (like "no folders" for a question not about files) rather than patching the one wording that showed it.
 

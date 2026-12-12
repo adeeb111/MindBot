@@ -5,7 +5,7 @@ import { it, expect } from 'vitest';
 import { OPEN, report } from './exam';
 import { sit } from './harness';
 
-const FLOOR = 29;
+const FLOOR = 45;
 
 it('learns unfamiliar subjects from plain sentences, with no code for them', async () => {
   const rs = await sit(OPEN);
