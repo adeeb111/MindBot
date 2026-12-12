@@ -40,6 +40,8 @@ export interface TeachRequest { want: 'explain' | 'examples' | 'exceptions' | 'c
 export interface Teacher { name: string; ask(req: TeachRequest, signal: AbortSignal): Promise<string> }
 
 export interface Host {
+  /** The app's thread was held 3 s or more while MindBot was working (pace.ts): for a line in the app's hang.log. */
+  onHang?(h: { lateMs: number; doing: string; at: number }): void;
   /** teachers to study with ("study Tambers"); none: it learns only from you */
   teachers?: Teacher[];
   /** what it says when asked what it is ("what's this", "what can you do") */

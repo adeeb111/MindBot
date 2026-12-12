@@ -8,11 +8,21 @@
 import { DatabaseSync } from 'node:sqlite';
 import { resolve } from 'node:path';
 import type { KeptStore } from './space.ts';
+import { batched } from './batched.ts';
 
-/** A store for createMindBot({ store }) kept in a SQLite file at `path` (the app's own data directory). Each write is
- *  its own transaction. Keys are listed by prefix with an index, so a namespace's keys are found without reading the
+/** A store for createMindBot({ store }) kept in a SQLite file at `path` (the app's own data directory). Writes go in
+ *  batches at most every 10 s (`everyMs`; false: each write at once, its own transaction), at the end of each turn
+ *  and on close(). Keys are listed by prefix with an index, so a namespace's keys are found without reading the
  *  values. Throws only when the file cannot be opened. */
-export function sqliteStorage(path: string): KeptStore & { close(): void } {
+export function sqliteStorage(path: string, o: { everyMs?: number | false } = {}): KeptStore & { close(): void; flush(): void } {
+  const plain = sqlitePlain(path);
+  if (o.everyMs === false) return { ...plain, flush: () => undefined };
+  const b = batched(plain, o.everyMs ?? 10_000);
+  return { ...b, close: () => { b.flush(); plain.close(); } };
+}
+
+/* each write its own transaction, at once */
+function sqlitePlain(path: string): KeptStore & { close(): void } {
   if (!path || path === ':memory:') throw new Error('sqliteStorage needs a file path the app chose');
   const db = new DatabaseSync(resolve(path));
   db.exec('PRAGMA busy_timeout=2000; PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA cache_size=-256; CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID');

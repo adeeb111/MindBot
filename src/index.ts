@@ -101,6 +101,9 @@ export interface MindBot {
 
 /* what a turn says when something inside it failed */
 const FAILED = 'Something went wrong while answering that. Try again, or ask it another way.';
+/* the hang watchdog, for a host with onHang */
+let pace: typeof import('./pace.ts') | undefined;
+const busyWith = (what: string) => pace?.busy(what) ?? (() => undefined);
 /* one turn at a time, for every MindBot on the page */
 let line: Promise<unknown> = Promise.resolve();
 /* turns being answered or waiting: indexing steps back while there are any */
@@ -108,7 +111,11 @@ let turns = 0;
 function inTurn<T>(host: Host, space: string, store: KeptStore | undefined, work: () => Promise<T>, own?: { begin(): void; done(): void }): Promise<T> {
   turns++;
   own?.begin();
-  const turn = line.then(() => { setHost(host); setStore(store); setSpace(space); return work(); }).finally(() => { turns--; own?.done(); });
+  const turn = line.then(() => { setHost(host); setStore(store); setSpace(space); const end = busyWith('answering'); return work().finally(end); }).finally(() => {
+    /* what a turn kept is on disk with its reply */
+    try { (store as { flush?: () => void } | undefined)?.flush?.(); } catch { /* the next batch */ }
+    turns--; own?.done();
+  });
   line = turn.catch(() => undefined);
   return turn;
 }
@@ -157,6 +164,7 @@ export function createMindBot(o: {
    *  built again after each turn, and keep background study waiting. On unless false. */
   frugal?: boolean;
 } = {}): MindBot {
+  if (o.host?.onHang) void import('./pace.ts').then(m => { pace = m; m.onHang(h => o.host?.onHang?.(h)); }, () => undefined);
   if (o.idleMs !== undefined) setQuiet(o.idleMs);
   /* this MindBot's own mode, quiet spell and memory governor (modes.ts, idle.ts) */
   const modes = new ModeState(o.memory?.budgets);
@@ -265,7 +273,7 @@ export function createMindBot(o: {
   const hostBusy = () => { try { return host.busy?.() === true; } catch { return true; } };
   const onLine = <T>(work: () => Promise<T>): Promise<T> => {
     /* (in this MindBot's own host, store and namespace, as a turn is: what study reads or keeps is its own) */
-    const job = line.then(() => { setHost(host); setStore(o.store); setSpace(space); return work(); });
+    const job = line.then(() => { setHost(host); setStore(o.store); setSpace(space); const end = busyWith('studying'); return work().finally(end); });
     line = job.catch(() => undefined);
     return job;
   };
@@ -364,7 +372,8 @@ export function createMindBot(o: {
       /* a pass that starts while nothing else runs is learning; one that starts during a conversation steps back on
          its own (restraint.ts) and changes no mode */
       const end = gov.allows('learning') ? modes.beginLearning(false, turns, hostBusy()) : null;
-      try { return await indexing().run(lived(job), io); } finally { end?.(); }
+      const watched = busyWith('indexing');
+      try { return await indexing().run(lived(job), io); } finally { end?.(); watched(); }
     },
     mode: () => modes.info(),
     memory: () => gov.info(),

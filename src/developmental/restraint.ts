@@ -11,7 +11,7 @@
    Background passes are off unless the host turns them on. Browser-safe: it imports nothing from Node.
    Node hosts list and read granted folders with node-files.ts. */
 import { localIn, onSpace, type Kept } from "../space.ts";
-import { mayStudy, type ResourceSample, type ResourcePolicy } from "./resources.ts";
+import type { ResourceSample, ResourcePolicy } from "./resources.ts";
 
 export type IndexPolicy = {
   /** Days to wait after a full index before looking for new or changed files. */
@@ -30,6 +30,14 @@ export type IndexPolicy = {
   maxHeapGrowthMB: number;
   /** The share of time indexing may work, 0..1. It rests between slices to keep to it. */
   maxDutyCycle: number;
+  /** A read that takes longer than this is given up and the file passed over (a stuck network or sync read). */
+  readTimeoutMs: number;
+  /** Reading speed, bytes a second at most: it rests after a file to keep to it, so the disk stays free for the app. */
+  maxBytesPerSecond: number;
+  /** A text file with a line longer than this is minified or generated, not written by a person: passed over. */
+  maxLineChars: number;
+  /** After the person clicks or types, indexing waits this long before it goes on. */
+  inputQuietMs: number;
 };
 
 export const DEFAULT_INDEX_POLICY: Readonly<IndexPolicy> = Object.freeze({
@@ -43,6 +51,10 @@ export const DEFAULT_INDEX_POLICY: Readonly<IndexPolicy> = Object.freeze({
   sliceMs: 20,
   maxHeapGrowthMB: 64,
   maxDutyCycle: 0.15,
+  readTimeoutMs: 30_000,
+  maxBytesPerSecond: 4 * 1048576,
+  maxLineChars: 5000,
+  inputQuietMs: 2000,
 });
 
 /** One file the host offers. local must be true (or the host's isLocal must say so) for it to be read. */
@@ -65,9 +77,9 @@ export type IndexJob = {
   /** What to do with a file's content (turn it into text units, learn from it). */
   take(entry: IndexEntry, content: IndexContent): void | Promise<void>;
 };
-export type SkipReason = "remote" | "host-remote" | "placeholder" | "not-local" | "unsure" | "symlink" | "too-big" | "error";
+export type SkipReason = "remote" | "host-remote" | "placeholder" | "not-local" | "unsure" | "symlink" | "too-big" | "error" | "timeout" | "binary" | "minified";
 export type IndexStatus = "done" | "partial" | "cooling" | "off" | "busy" | "paused" | "running" | "daily-cap";
-export type StopReason = "files" | "bytes" | "day-files" | "day-bytes" | "memory" | "busy" | "device" | "error";
+export type StopReason = "files" | "bytes" | "day-files" | "day-bytes" | "memory" | "busy" | "input" | "device" | "error";
 export type IndexReport = {
   status: IndexStatus;
   /** One plain line for the person or the host's log. */
@@ -114,6 +126,8 @@ export type IndexerOptions = {
   background?: () => boolean;
   /** The host is busy (a long job, the person typing): stop and resume later. */
   busy?: () => boolean;
+  /** When the person last clicked or typed (ms, the same clock as now). In a browser it is watched without this. */
+  lastInput?: () => number | undefined;
   /** The host's own check that a file's data is on this device (true), or not (false), or unknown (undefined). */
   isLocal?: (path: string) => boolean | undefined;
   /** Device samples for mayStudy (resources.ts); a pass waits when it says no. */
@@ -131,8 +145,7 @@ export type IndexerOptions = {
 const KEY = "index.state";
 const DAY = 86400000;
 const fresh = (day: string): State => ({ v: 1, lastFull: null, cursor: null, inPass: false, day, dayFiles: 0, dayBytes: 0, paused: null });
-const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
-const dateOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+export const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 /* Where localStorage is missing (Node), state is kept here, per namespace, for the life of the process. */
 const memory = new Map<string, string>();
@@ -152,21 +165,12 @@ function defaultStore(ns: string): Pick<Kept, "getItem" | "setItem" | "removeIte
   };
 }
 
-function defaultHeap(): number | undefined {
-  try {
-    const p = (globalThis as { process?: { memoryUsage?: () => { heapUsed: number } } }).process;
-    if (p?.memoryUsage) return p.memoryUsage().heapUsed;
-    const m = (globalThis.performance as unknown as { memory?: { usedJSHeapSize?: number } } | undefined)?.memory;
-    return typeof m?.usedJSHeapSize === "number" ? m.usedJSHeapSize : undefined;
-  } catch { return undefined; }
-}
-const defaultRest = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, Math.max(0, ms)));
-const defaultClock = () => (globalThis.performance?.now ? globalThis.performance.now() : Date.now());
 
 /** A cloud placeholder by its name: iCloud keeps a file that is not downloaded as ".name.icloud". */
 export function isPlaceholderName(path: string): boolean {
   return path.split(/[\\/]/).some(part => /\.icloud$/i.test(part));
 }
+
 
 const count = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : 0);
 /** Kept state as read back, each part checked: a damaged value never lifts a cap or the wait. A full index dated in
@@ -188,9 +192,9 @@ const valid = (p: IndexPolicy) => Object.values(p).every(n => typeof n === "numb
 
 export class Indexer {
   readonly policy: IndexPolicy;
-  private readonly o: IndexerOptions;
-  private readonly store: Pick<Kept, "getItem" | "setItem" | "removeItem">;
-  private readonly ns: string;
+  /** @internal */ readonly o: IndexerOptions;
+  /** @internal */ readonly store: Pick<Kept, "getItem" | "setItem" | "removeItem">;
+  /** @internal */ readonly ns: string;
 
   constructor(options: IndexerOptions) {
     const policy = { ...DEFAULT_INDEX_POLICY, ...(options.policy ?? {}) };
@@ -200,9 +204,9 @@ export class Indexer {
     this.store = options.store ?? defaultStore(this.ns);
   }
 
-  private now() { try { return this.o.now?.() ?? Date.now(); } catch { return Date.now(); } }
+  /** @internal */ now() { try { return this.o.now?.() ?? Date.now(); } catch { return Date.now(); } }
 
-  private load(): State {
+  /** @internal */ load(): State {
     if (cached?.ns === this.ns && !this.o.store) return { ...cached.state };
     let state: State | undefined;
     try {
@@ -214,12 +218,12 @@ export class Indexer {
     return state;
   }
 
-  private save(state: State) {
+  /** @internal */ save(state: State) {
     if (!this.o.store) cached = { ns: this.ns, state: { ...state } };
     try { this.store.setItem(KEY, JSON.stringify(state)); } catch { /* kept in memory for now */ }
   }
 
-  private until(state: State): number | null {
+  /** @internal */ until(state: State): number | null {
     return state.lastFull === null ? null : state.lastFull + this.policy.cooldownDays * DAY;
   }
 
@@ -248,7 +252,7 @@ export class Indexer {
     if (running.has(this.ns)) return { ...report, status: "running", message: "Indexing is already running." };
     running.add(this.ns);
     try {
-      return await this.pass(job, options.manual === true, report);
+      return await (await import("./index-pass.ts")).pass(this, job, options.manual === true, report);
     } catch (error) {
       /* Anything unexpected: record it and pause. The host never sees a throw from here. */
       const detail = (error instanceof Error ? error.message : String(error)).slice(0, 200);
@@ -259,145 +263,9 @@ export class Indexer {
     }
   }
 
-  private ask<T>(f: (() => T) | undefined, fallback: T, onError: T): T {
+  /** @internal */ ask<T>(f: (() => T) | undefined, fallback: T, onError: T): T {
     if (!f) return fallback;
     try { return f(); } catch { return onError; }
   }
 
-  private async pass(job: IndexJob, manual: boolean, report: IndexReport): Promise<IndexReport> {
-    const p = this.policy, now = this.now();
-    const state = this.load();
-    const today = dayOf(now);
-    if (state.day !== today) { state.day = today; state.dayFiles = 0; state.dayBytes = 0; }
-
-    if (!manual && !this.ask(this.o.background, false, false)) return { ...report, status: "off", message: "Background indexing is off." };
-    if (!manual && state.paused) return { ...report, status: "paused", detail: state.paused, message: "Indexing is paused: " + state.paused };
-    /* A busy hook that fails counts as busy: when unsure, MindBot steps back. */
-    const busy = () => this.ask(this.o.busy, false, true);
-    if (busy()) return { ...report, status: "busy", message: "The app is busy; indexing waits." };
-    const device = () => {
-      if (!this.o.sample) return null;
-      const d = this.ask(() => mayStudy(this.o.sample!(), this.o.resourcePolicy), { ok: false, reason: "invalid" } as const, { ok: false, reason: "invalid" } as const);
-      return d.ok ? null : d.reason;
-    };
-    const held = device();
-    if (held) return { ...report, status: "busy", stoppedBy: "device", detail: held, message: "Indexing waits (" + held + ")." };
-    const until = this.until(state);
-    if (!manual && !state.inPass && until !== null && now < until) {
-      return { ...report, status: "cooling", until, message: "Cooling down until " + dateOf(until) + "." };
-    }
-    if (state.dayFiles >= p.maxFilesPerDay || state.dayBytes >= p.maxBytesPerDay) {
-      return { ...report, status: "daily-cap", stoppedBy: state.dayFiles >= p.maxFilesPerDay ? "day-files" : "day-bytes", message: "Today's indexing limit is used; it goes on tomorrow." };
-    }
-    if (manual) state.paused = null;
-    if (!state.inPass) { state.inPass = true; state.cursor = null; }
-    this.save(state);
-
-    const clock = () => this.ask(this.o.clock, defaultClock(), defaultClock());
-    const heap = () => this.ask(this.o.heapBytes ?? defaultHeap, undefined, undefined);
-    const restFor = this.o.rest ?? defaultRest;
-    const startHeap = heap();
-    let sliceStart = clock();
-    /* Ends a slice when it is used up: yields, then rests long enough to keep to the duty cycle. */
-    const slice = async (force = false) => {
-      const worked = clock() - sliceStart;
-      if (!force && worked < p.sliceMs) return;
-      report.workMs += Math.max(0, worked);
-      const rest = Math.max(0, worked) * (1 - p.maxDutyCycle) / p.maxDutyCycle;
-      const before = clock();
-      await restFor(rest);
-      report.restMs += Math.max(rest, clock() - before);
-      sliceStart = clock();
-    };
-    const skip = (path: string, reason: SkipReason) => {
-      report.skippedCount++;
-      if (report.skipped.length < 100) report.skipped.push({ path: path.slice(0, 1024), reason });
-    };
-    const stop = (by: StopReason, detail?: string): IndexReport => {
-      report.workMs += Math.max(0, clock() - sliceStart);
-      this.save(state);
-      return { ...report, status: "partial", stoppedBy: by, ...(detail ? { detail } : {}),
-        message: "Indexed " + report.files + " files; the rest waits for the next pass (" + by + ")." };
-    };
-
-    /* Listing: bounded, in slices, nothing opened. Sorted so the cursor means the same thing next time. */
-    const entries: IndexEntry[] = [];
-    let truncated = false;
-    try {
-      const listed = await job.list();
-      for await (const e of listed as AsyncIterable<IndexEntry>) {
-        if (!e || typeof e.path !== "string" || !e.path) continue;
-        if (entries.length >= p.maxEntries) { truncated = true; break; }
-        entries.push(e);
-        await slice();
-        if (busy()) return stop("busy");
-      }
-    } catch (error) {
-      const detail = "listing failed: " + (error instanceof Error ? error.message : String(error)).slice(0, 160);
-      state.paused = detail;
-      return { ...stop("error", detail), status: "paused", message: "Indexing paused: " + detail };
-    }
-    entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-    const from = state.cursor === null ? 0 : entries.findIndex(e => e.path > state.cursor!);
-
-    for (let i = from < 0 ? entries.length : from; i < entries.length; i++) {
-      const e = entries[i];
-      await slice();
-      if (busy()) return stop("busy");
-      const d = device();
-      if (d) return stop("device", d);
-      const h = heap();
-      if (startHeap !== undefined && h !== undefined && h - startHeap > p.maxHeapGrowthMB * 1048576) return stop("memory");
-      const size = typeof e.size === "number" && Number.isFinite(e.size) && e.size >= 0 ? e.size : undefined;
-      /* files that are never opened are passed over first: they cost nothing and use no cap */
-      const why = this.notLocal(e);
-      if (why) { skip(e.path, why); state.cursor = e.path; continue; }
-      if (size !== undefined && size > p.maxFileBytes) { skip(e.path, "too-big"); state.cursor = e.path; continue; }
-      if (report.files >= p.maxFilesPerPass) return stop("files");
-      if (state.dayFiles >= p.maxFilesPerDay) return stop("day-files");
-      /* (bytes already read count even when the listing gave no sizes) */
-      if (report.bytes >= p.maxBytesPerPass || (size !== undefined && report.files > 0 && report.bytes + size > p.maxBytesPerPass)) return stop("bytes");
-      if (state.dayBytes >= p.maxBytesPerDay || (size !== undefined && report.files > 0 && state.dayBytes + size > p.maxBytesPerDay)) return stop("day-bytes");
-      try {
-        const content = await job.read(e);
-        const n = typeof content === "string" ? content.length : content?.byteLength ?? 0;
-        if (n > p.maxFileBytes) skip(e.path, "too-big");
-        else {
-          await job.take(e, content);
-          report.files++; report.bytes += n;
-          state.dayFiles++; state.dayBytes += n;
-        }
-      } catch (error) {
-        /* The file is passed over, so a resume does not hit it again, and indexing pauses. */
-        const detail = e.path.slice(0, 120) + ": " + (error instanceof Error ? error.message : String(error)).slice(0, 120);
-        skip(e.path, "error");
-        state.cursor = e.path;
-        state.paused = detail;
-        return { ...stop("error", detail), status: "paused", message: "Indexing paused after an error in " + detail };
-      }
-      state.cursor = e.path;
-    }
-    await slice(true);
-    state.inPass = false;
-    state.cursor = null;
-    state.lastFull = this.now();
-    this.save(state);
-    const next = this.until(state)!;
-    return { ...report, status: "done",
-      message: "Indexed " + report.files + " files" + (report.skippedCount ? ", skipped " + report.skippedCount : "") +
-        (truncated ? " (listing cut at " + p.maxEntries + ")" : "") + ". Next look for new files after " + dateOf(next) + "." };
-  }
-
-  /** Why a file must not be opened, or null when it is safe to read. Detection uses only what was listed and the
-   *  host's own check: nothing here opens the file. */
-  private notLocal(e: IndexEntry): SkipReason | null {
-    if (e.remote) return "remote";
-    if (isPlaceholderName(e.path)) return "placeholder";
-    if (e.why === "symlink") return "symlink";
-    const said = this.ask(this.o.isLocal ? () => this.o.isLocal!(e.path) : undefined, undefined, false);
-    if (said === true) return null;
-    if (said === false) return "host-remote";
-    if (e.local === true) return null;
-    return e.why ?? (e.local === false ? "not-local" : "unsure");
-  }
 }
